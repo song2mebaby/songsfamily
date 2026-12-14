@@ -104,7 +104,7 @@ export function nextMilestone(start) {
 
 // ---------- 큰 생신·결혼기념일 이름 ----------
 // 칠순 이상 기준: 'traditional' = 전통 세는나이 (칠순 만 69세) / 'man' = 만 나이 (칠순 만 70세)
-export const MILESTONE_BASIS = 'traditional';
+export const MILESTONE_BASIS = 'man';
 const AGE_MS = {
   traditional: [[60, '환갑'], [69, '칠순'], [79, '팔순'], [89, '구순'], [98, '백수']],
   man: [[60, '환갑'], [70, '칠순'], [80, '팔순'], [90, '구순'], [99, '백수']],
