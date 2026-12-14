@@ -3,7 +3,7 @@
 const W = (term, label = term) =>
   `<a class="wiki" href="https://ko.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(term)}&amp;go=Go" target="_blank" rel="noopener">${label}<span class="sr-only"> (위키백과, 새 창)</span></a>`;
 
-const HANGNYEOL = [
+export const HANGNYEOL = [
   [24, '종', '鍾', '앞'], [25, '호', '浩', '뒤'], [26, '영', '榮', '앞'], [27, '섭', '燮', '뒤'],
   [28, '기', '基', '앞'], [29, '현', '鉉', '뒤'], [30, '락', '洛', '앞'], [31, '화', '和', '뒤'],
   [32, '형', '炯', '앞'], [33, '균', '均', '뒤'], [34, '석', '錫', '앞'], [35, '수', '洙', '뒤'],

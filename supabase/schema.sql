@@ -14,6 +14,7 @@ create table if not exists public.persons (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,
   name_hanja  text,
+  generation  int check (generation between 1 and 99),   -- 세(世)
   gender      text check (gender in ('M','F')),
   birth_year  int  check (birth_year between 1700 and 2200),
   birth_md    text check (birth_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
@@ -22,6 +23,7 @@ create table if not exists public.persons (
   death_year  int  check (death_year between 1700 and 2200),
   death_md    text check (death_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   death_lunar boolean not null default false,
+  death_place text,
   marriage_year int check (marriage_year between 1700 and 2200),
   marriage_md text check (marriage_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   father_id   uuid references public.persons(id) on delete set null,
@@ -216,9 +218,9 @@ $$;
 drop function if exists public.list_persons();
 create or replace function public.list_persons()
 returns table (
-  id uuid, name text, name_hanja text, gender text,
+  id uuid, name text, name_hanja text, generation int, gender text,
   birth_year int, birth_md text, birth_lunar boolean,
-  is_deceased boolean, death_year int, death_md text, death_lunar boolean,
+  is_deceased boolean, death_year int, death_md text, death_lunar boolean, death_place text,
   marriage_year int, marriage_md text,
   father_id uuid, mother_id uuid, spouse_id uuid, sort_order int, bio text,
   photo_path text, phone text, region text, email text, kakao_id text,
@@ -228,10 +230,11 @@ language sql stable security definer set search_path = public as $$
   -- 출생·사망 공개 범위: full(월일까지) / year(연도만) / none(비공개)
   -- 관리자·본인·직계(ce)는 항상 전체를 봄. 나이는 보이는 값으로만 계산
   select
-    p.id, p.name, p.name_hanja, p.gender,
+    p.id, p.name, p.name_hanja, p.generation, p.gender,
     v.by, v.bmd, p.birth_lunar,
     p.is_deceased or p.death_year is not null,
     v.dy, v.dmd, p.death_lunar,
+    case when e.ce or lv.dl <> 'none' then p.death_place end,
     v.my, v.mmd,
     p.father_id, p.mother_id, p.spouse_id, p.sort_order, p.bio,
     case when e.ce or (p.vis->>'photo')::boolean  then p.photo_path end,

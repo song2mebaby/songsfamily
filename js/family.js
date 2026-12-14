@@ -5,6 +5,7 @@ import {
 } from './core.js';
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
+import { HANGNYEOL } from './origin.js';
 
 let zoom = 1;
 let mode = 'tree';      // tree | list
@@ -116,6 +117,7 @@ function personBtn(p) {
     ${kinLabel ? `<span class="kin${isRef ? ' is-ref' : ''}">${esc(kinLabel)}</span>` : ''}
     <span class="nm">${esc(p.name)}</span>
     ${p.name_hanja ? `<span class="hj" lang="zh">${esc(p.name_hanja)}</span>` : ''}
+    ${p.generation ? `<span class="yr">${p.generation}세(世)</span>` : ''}
     ${yrs ? `<span class="yr">${esc(yrs)}</span>` : ''}
     ${ageText(p) ? `<span class="yr">${esc(ageText(p))}</span>` : ''}
   </button>`;
@@ -227,7 +229,7 @@ export function openDetail(id) {
       ${img ? `<img class="detail-photo" src="${esc(img)}" alt="${esc(p.name)} 사진">` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       <div>
         <h2>${esc(p.name)}${p.name_hanja ? ` <span class="hanja" lang="zh">${esc(p.name_hanja)}</span>` : ''}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}</h2>
-        <p class="muted">${esc([p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
+        <p class="muted">${esc([p.generation ? `${p.generation}세(世)` : '', p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
       </div>
     </div>
     ${ref && k && k.side !== 'self' ? `<div class="kin-box">
@@ -237,9 +239,11 @@ export function openDetail(id) {
       <p class="muted">${esc(k.desc)}</p>
     </div>` : ''}
     <dl class="kv">
+      ${row('항렬', hangHtml(p))}
       ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar)].filter(Boolean).join(' ')), 'birth')}
       ${row('결혼', esc([p.marriage_year ? `${p.marriage_year}년` : '', mdText(p.marriage_md, false), s && p.marriage_year ? `(배우자 ${s.name})` : ''].filter(Boolean).join(' ')), 'marriage')}
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
+      ${p.is_deceased ? row('별세 장소', esc(p.death_place), 'death') : ''}
       ${row('거주지', esc(p.region), 'region')}
       ${row('휴대전화', p.phone ? `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : '', 'phone')}
       ${row('이메일', p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '', 'email')}
@@ -279,7 +283,8 @@ export function openDetail(id) {
     if (act === 'child') {
       const father = p.gender === 'F' ? s : p;
       const mother = p.gender === 'F' ? p : s;
-      return openEdit(null, { father_id: father?.id, mother_id: mother?.id });
+      const g = (father || mother)?.generation ?? p.generation;
+      return openEdit(null, { father_id: father?.id, mother_id: mother?.id, generation: g ? g + 1 : null });
     }
     if (act === 'spouse') return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null });
     if (act === 'delete') {
@@ -292,6 +297,20 @@ export function openDetail(id) {
       await refresh();
     }
   };
+}
+
+// ---------------- 항렬 ----------------
+function hangOf(gen) {
+  const r = HANGNYEOL.find(([se]) => se === gen);
+  return r ? { se: r[0], k: r[1], h: r[2], pos: r[3] } : null;
+}
+function hangHtml(p) {
+  const h = hangOf(p.generation);
+  if (!h) return '';
+  const nameH = (p.name_hanja || '').replace(/^宋/, '');
+  const ok = nameH && (h.pos === '앞' ? nameH[0] === h.h : nameH.slice(-1) === h.h);
+  const state = !p.name_hanja ? '' : ok ? ' <span class="tag ok">항렬 일치</span>' : ' <span class="tag">항렬자 다름</span>';
+  return `${esc(h.k)}(${esc(h.h)}) · 이름 ${h.pos}${state}`;
 }
 
 // ---------------- 디데이 ----------------
@@ -318,7 +337,7 @@ function ddayHtml(p) {
 
 // ---------------- 변경 이력 ----------------
 const FIELD_LABEL = {
-  name: '이름', name_hanja: '한자 이름', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
+  name: '이름', name_hanja: '한자 이름', generation: '세(世)', death_place: '별세 장소', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
   is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
   marriage_year: '결혼연도', marriage_md: '결혼기념일',
   father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
@@ -392,6 +411,10 @@ export function openEdit(p, preset = {}) {
           <label>이름 <span class="req">(필수)</span><input type="text" name="name" required value="${esc(v.name)}"></label>
           <label>한자 이름 <input type="text" name="name_hanja" lang="zh" placeholder="예: 宋承賢" value="${esc(v.name_hanja)}"></label>
         </div>
+        <div class="grid2">
+          <label>세(世) <input type="number" name="generation" inputmode="numeric" min="1" max="99" placeholder="예: 25" value="${esc(v.generation)}"></label>
+          <p class="hint-row muted" id="hangHint" aria-live="polite"></p>
+        </div>
         <div class="radios" role="radiogroup" aria-label="성별">
           <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
           <label><input type="radio" name="gender" value="F" ${v.gender === 'F' ? 'checked' : ''}> 여</label>
@@ -410,6 +433,7 @@ export function openEdit(p, preset = {}) {
             <label class="vis"><input type="checkbox" name="death_lunar" ${v.death_lunar ? 'checked' : ''}> 음력</label>
             ${levelSel('death', '사망', vis)}
           </div>
+          <label>별세 장소 <input type="text" name="death_place" placeholder="예: 전북 전주시 완산구 풍남동 3가" value="${esc(v.death_place)}"></label>
         </div>
       </fieldset>
 
@@ -453,6 +477,12 @@ export function openEdit(p, preset = {}) {
 
   const form = body.querySelector('#personForm');
   form.is_deceased.onchange = () => (form.querySelector('.death').hidden = !form.is_deceased.checked);
+  const hint = () => {
+    const h = hangOf(parseInt(form.generation.value, 10));
+    form.querySelector('#hangHint').textContent = h ? `지신공파 ${h.se}세 항렬자: ${h.k}(${h.h}) · 이름 ${h.pos}` : '';
+  };
+  form.generation.oninput = hint;
+  hint();
   form.photo.onchange = () => {
     const f = form.photo.files[0];
     const err = f && checkPhoto(f);
@@ -509,6 +539,7 @@ async function savePerson(form, p) {
   const row = {
     name: val('name'),
     name_hanja: val('name_hanja'),
+    generation: num('generation'),
     gender: form.querySelector('[name=gender]:checked')?.value || null,
     birth_year: num('birth_year'),
     birth_md,
@@ -516,6 +547,7 @@ async function savePerson(form, p) {
     is_deceased: deceased,
     death_year: deceased ? num('death_year') : null,
     death_md,
+    death_place: deceased ? val('death_place') : null,
     death_lunar: deceased && form.death_lunar.checked,
     father_id: form.father_id.value || null,
     mother_id: form.mother_id.value || null,
@@ -526,6 +558,7 @@ async function savePerson(form, p) {
     bio: val('bio'),
     vis,
   };
+  if (row.generation != null && (row.generation < 1 || row.generation > 99)) return fail('세(世)는 1~99 사이 숫자로 입력해 주세요.', form.generation);
   if (row.birth_year && row.death_year && row.death_year < row.birth_year) return fail('사망연도가 출생연도보다 빨라요.', form.death_year);
   const photoFile = form.photo.files[0];
   const photoErr = photoFile && checkPhoto(photoFile);

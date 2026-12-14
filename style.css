@@ -366,6 +366,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .dday-box li .muted { grid-column: 2; }
 .dd-label { grid-row: span 2; color: var(--muted); font-size: .88rem; }
 .dday-box p { padding: 0 14px 10px; margin: 0; }
+.tag.ok { border-color: #9bd1b2; color: var(--ok); }
 .hint-row { font-size: .88rem; margin: 10px 0 4px; }
 .detail-head p { margin: 4px 0 0; }
 .detail-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
