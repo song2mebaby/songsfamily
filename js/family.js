@@ -583,7 +583,7 @@ function setupPickers(form, selfId, selfGen) {
       const other = { father_id: 'mother_id', mother_id: 'father_id' }[name];
       const chosen = state.byId.get(b.dataset.pick);
       const opk = other && form.querySelector(`.picker[data-name="${other}"]`);
-      const sp = chosen && state.byId.get(chosen.spouse_id);
+      const sp = chosen && (state.byId.get(chosen.spouse_id) || state.persons.find((x) => x.spouse_id === chosen.id));
       if (opk && sp && !opk._val()) {
         opk._set(sp.id);
         toast(`${other === 'mother_id' ? '어머니' : '아버지'}를 ${sp.name} 님으로 함께 채웠어요`);
