@@ -289,7 +289,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .gen-badge.oh-fire  { background: #b4232a; }   /* 火 */
 .gen-badge.oh-earth { background: #7a4a1e; }   /* 土 */
 .person .nm { display: block; font-weight: 600; font-size: .92rem; }
-.person .hj { display: block; font-size: .78rem; color: var(--sub); margin-top: -1px; }
+.person .hj { display: inline; font-size: .74rem; font-weight: 400; color: var(--sub); white-space: nowrap; }
 .person .yr { display: block; font-size: .75rem; color: var(--muted); }
 .person.M { border-bottom: 3px solid #de2682; }
 .person.F { border-bottom: 3px solid #f9a8d4; }

@@ -119,8 +119,7 @@ function personBtn(p) {
       ${genBadge(p.generation)}
     </span>
     ${kinLabel ? `<span class="kin${isRef ? ' is-ref' : ''}">${esc(kinLabel)}</span>` : ''}
-    <span class="nm">${esc(p.name)}</span>
-    ${p.name_hanja ? `<span class="hj" lang="zh">${esc(p.name_hanja)}</span>` : ''}
+    <span class="nm">${esc(p.name)}${p.name_hanja ? ` <span class="hj" lang="zh">${esc(p.name_hanja)}</span>` : ''}</span>
 
     ${yrs ? `<span class="yr">${esc(yrs)}</span>` : ''}
     ${ageText(p) ? `<span class="yr">${esc(ageText(p))}</span>` : ''}
