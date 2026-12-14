@@ -5,6 +5,7 @@ import { renderFamily } from './family.js';
 import { renderNotices, renderIssues } from './board.js';
 import { renderPolls } from './polls.js';
 import { renderAdmin } from './admin.js';
+import { renderOrigin } from './origin.js';
 
 document.title = SITE_TITLE;
 $('#siteTitle').textContent = SITE_TITLE;
@@ -139,6 +140,7 @@ async function refreshPending() {
 const ROUTES = {
   '': renderDashboard,
   family: renderFamily,
+  origin: renderOrigin,
   notices: renderNotices,
   issues: renderIssues,
   polls: renderPolls,

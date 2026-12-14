@@ -406,6 +406,26 @@ code { font-size: .9em; background: var(--bg); padding: 1px 5px; border-radius: 
   .help-toc { position: static; }
 }
 
+/* ---------- origin ---------- */
+.lead { color: var(--sub); margin: -4px 0 16px; }
+.origin-toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.origin-toc a { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--sub); text-decoration: none; font-size: .88rem; }
+.origin-toc a:hover { border-color: var(--primary); color: var(--primary-700); }
+.origin { scroll-margin-top: 80px; }
+.origin h3 { font-size: 1.15rem; }
+.origin p { line-height: 1.85; margin: 0 0 12px; }
+a.wiki { color: var(--ink); text-decoration: underline; text-decoration-color: var(--primary); text-underline-offset: 3px; }
+a.wiki:hover { color: var(--primary-700); }
+.branch { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--pearl); }
+.b-root { font-weight: 700; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--line-strong); }
+.b-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.b-gen { margin: 0 0 6px; font-weight: 600; }
+.b-col ul { margin: 0; padding-left: 18px; }
+.b-col li { margin: 6px 0; }
+.b-col li.mine { color: var(--primary-700); }
+table.hang td, table.hang th { text-align: center; }
+@media (max-width: 600px) { .b-cols { grid-template-columns: 1fr; } }
+
 /* ---------- footer ---------- */
 .site-footer {
   border-top: 1px solid var(--line); background: var(--surface);
