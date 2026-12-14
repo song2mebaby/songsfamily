@@ -94,6 +94,8 @@
 | `migrations/003_marriage.sql` | 결혼연도·결혼기념일, 공개 범위, 배우자 자동 동기화 |
 | `migrations/004_generation_death_place.sql` | 세(世), 별세 장소 |
 | `migrations/011_short_links.sql` | buly.kr 짧은 링크 기록 |
+| `migrations/012_board_images.sql` | 공지 본문 사진 (board 버킷) |
+| `migrations/013_person_photos.sql` | 구성원 추가 사진 (최대 4장, 대표 포함 5장) |
 | `migrations/010_edit_grants.sql` | 30일 임시 편집 권한 (형제·하위 자손) |
 | `migrations/009_fix_marriage_sync.sql` | 배우자 새로 연결 시 결혼 정보가 지워지던 버그 수정 + 복구 |
 | `migrations/008_birth_time.sql` | 생시 (쌍둥이 서열) |

@@ -7,6 +7,7 @@ import {
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
 import { HANGNYEOL } from './origin.js';
+import { mountGallery, loadExtraPhotos, EXTRA_MAX } from './gallery.js';
 
 let zoom = 1;
 let mode = 'tree';      // tree | list
@@ -239,6 +240,7 @@ export function openDetail(id) {
         <p class="muted">${esc([p.generation ? `${p.generation}세(世)` : '', p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
       </div>
     </div>
+    <div class="gallery" id="pGallery" hidden></div>
     ${ref && k && k.side !== 'self' ? `<div class="kin-box">
       <p class="kin-main"><span class="muted">${esc(ref.name)} 기준</span> <strong>${esc(k.term)}</strong>
         <span class="muted">${k.chon != null ? `${k.chon}촌` : '인척'}</span></p>
@@ -272,6 +274,7 @@ export function openDetail(id) {
       <button type="button" class="btn ghost" data-act="close">닫기</button>
     </div>`);
 
+  mountGallery(body.querySelector('#pGallery'), p);
   body.onclick = async (e) => {
     const zb = e.target.closest('[data-zoom]');
     if (zb) return openLightbox(zb.dataset.zoom, p.name);
@@ -300,7 +303,11 @@ export function openDetail(id) {
       if (!confirmBox(`${p.name} 님을 가계도에서 삭제할까요?\n부모·배우자·자녀 연결도 함께 끊어집니다.\n(변경 로그에는 기록이 남아요)`)) return;
       const { error } = await sb.from('persons').delete().eq('id', p.id);
       if (error) return toast(error.message, true);
-      if (p.photo_path) await sb.storage.from('photos').remove([p.photo_path]);
+      // 대표·추가 사진 파일 모두 정리
+      const { data: files } = await sb.storage.from('photos').list(p.id);
+      const paths = (files || []).map((f) => `${p.id}/${f.name}`);
+      if (p.photo_path && !paths.includes(p.photo_path)) paths.push(p.photo_path);
+      if (paths.length) await sb.storage.from('photos').remove(paths);
       closeModal();
       toast('삭제했어요');
       await refresh();
@@ -638,6 +645,12 @@ export function openEdit(p, preset = {}, opts = {}) {
           ${visBox('photo', vis)}
         </div>
         ${img ? `<label class="check"><input type="checkbox" name="photo_remove"> 현재 사진 삭제</label>` : ''}
+        <div class="extra-photos">
+          <p class="ep-title"><strong>추가 사진</strong> <span class="muted">최대 ${EXTRA_MAX}장 · 대표 사진과 함께 상세 화면에서 옆으로 넘겨 볼 수 있어요</span></p>
+          <ul class="ep-list" id="epList"></ul>
+          <label>추가 사진 올리기 <span class="muted" id="epLeft"></span>
+            <input type="file" name="photo_extra" accept="${PHOTO_ACCEPT}" multiple></label>
+        </div>
         ${OPT_FIELDS.map(([f, label, key, type, ph]) => {
           if (!CONTACT_KEYS.includes(key)) return `
           <div class="opt">
@@ -678,6 +691,32 @@ export function openEdit(p, preset = {}, opts = {}) {
     const err = f && checkPhoto(f);
     form.querySelector('#formMsg').textContent = err || '';
     if (err) form.photo.value = '';
+  };
+  // 추가 사진 목록
+  form._extras = [];
+  const epLeft = () => {
+    const keep = form._extras.filter((x) => !form.querySelector(`[name="ep_del"][value="${x.id}"]`)?.checked).length;
+    const left = Math.max(0, EXTRA_MAX - keep);
+    form.querySelector('#epLeft').textContent = `(${left}장 더 올릴 수 있어요)`;
+    form.photo_extra.disabled = left === 0;
+    return left;
+  };
+  form._epLeft = epLeft;
+  loadExtraPhotos(p?.id).then((list) => {
+    form._extras = list;
+    form.querySelector('#epList').innerHTML = list.map((x, i) => `<li>
+      <img src="${esc(x.url)}" alt="추가 사진 ${i + 1}">
+      <label class="check sm"><input type="checkbox" name="ep_del" value="${esc(x.id)}"> 삭제</label></li>`).join('');
+    form.querySelectorAll('[name="ep_del"]').forEach((c) => (c.onchange = epLeft));
+    epLeft();
+  });
+  form.photo_extra.onchange = () => {
+    const files = [...form.photo_extra.files];
+    const bad = files.map(checkPhoto).find(Boolean);
+    const left = epLeft();
+    const msg = bad || (files.length > left ? `추가 사진은 ${left}장까지 더 올릴 수 있어요.` : '');
+    form.querySelector('#formMsg').textContent = msg;
+    if (msg) form.photo_extra.value = '';
   };
   form.querySelector('[data-cancel]').onclick = () => (p && !opts.afterSave ? openDetail(p.id) : closeModal());
   form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p, opts); };
@@ -785,6 +824,24 @@ async function savePerson(form, p, opts = {}) {
     } else if (form.photo_remove?.checked && oldPath) {
       await sb.from('persons').update({ photo_path: null }).eq('id', id);
       await sb.storage.from('photos').remove([oldPath]);
+    }
+    // 추가 사진: 삭제 → 업로드
+    const del = (form._extras || []).filter((x) => form.querySelector(`[name="ep_del"][value="${x.id}"]`)?.checked);
+    if (del.length) {
+      await sb.from('person_photos').delete().in('id', del.map((x) => x.id));
+      await sb.storage.from('photos').remove(del.map((x) => x.path));
+    }
+    const extraFiles = [...(form.photo_extra?.files || [])].slice(0, form._epLeft ? form._epLeft() : EXTRA_MAX);
+    for (const [i, f] of extraFiles.entries()) {
+      msg.textContent = `추가 사진 올리는 중… (${i + 1}/${extraFiles.length})`;
+      const blob = await resizeImage(f, 1600).catch(() => {
+        throw new Error('사진을 읽지 못했어요. HEIC 사진이면 JPG로 바꿔서 올려 주세요.');
+      });
+      const path = `${id}/x-${Date.now()}-${i}.jpg`;
+      const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      const ins = await sb.from('person_photos').insert({ person_id: id, path, sort_order: Date.now() % 1e9 });
+      if (ins.error) { await sb.storage.from('photos').remove([path]); throw ins.error; }
     }
   } catch (err) {
     toast('정보는 저장됐지만 사진 처리에 실패했어요: ' + err.message, true);

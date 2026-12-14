@@ -561,3 +561,25 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .img-strip li { width: 86px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .78rem; }
 .img-strip img { width: 86px; height: 86px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line, #e6e3ec); }
 .has-img { font-size: .85em; }
+
+/* 구성원 사진 슬라이드 */
+.gallery { position: relative; margin: 14px 0 4px; border-radius: 14px; overflow: hidden; background: #f1eff5; }
+.gal-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.gal-track::-webkit-scrollbar { display: none; }
+.gal-track:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.gal-slide { flex: 0 0 100%; scroll-snap-align: center; height: 280px; padding: 0; border: 0; background: none; cursor: zoom-in; display: flex; align-items: center; justify-content: center; }
+.gal-slide img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.gal-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.gal-nav.prev { left: 8px; } .gal-nav.next { right: 8px; }
+.gal-nav:disabled { opacity: 0; pointer-events: none; }
+.gal-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.gal-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.gal-dots span.on { background: var(--primary); }
+.gal-count { position: absolute; top: 8px; right: 10px; font-size: .75rem; color: #fff; background: rgba(0,0,0,.5); padding: 2px 8px; border-radius: 10px; }
+@media (max-width: 600px) { .gal-slide { height: 240px; } }
+.extra-photos { margin: 6px 0 12px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; }
+.ep-title { margin: 0 0 6px; }
+.ep-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ep-list:empty { display: none; }
+.ep-list li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ep-list img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
