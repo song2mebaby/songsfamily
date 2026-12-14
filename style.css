@@ -599,3 +599,19 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .leader-row .check { margin: 0; }
 .leader-ico svg { width: 16px; height: 18px; vertical-align: -3px; }
 .progress.warn span { background: var(--danger); }
+
+/* 헤더: 좁은 화면에서 글자·버튼 줄바꿈 방지 */
+.brand, .btn.on-dark { white-space: nowrap; }
+.brand { min-width: 0; }
+.brand span { overflow: hidden; text-overflow: ellipsis; }
+.top .user { flex: none; }
+@media (max-width: 520px) {
+  .top { gap: 8px; }
+  .brand { font-size: 1.05rem; gap: 8px; }
+  .brand .logo { width: 26px; height: 26px; }
+  .btn.on-dark { padding: 5px 10px; font-size: .78rem; }
+  .user { gap: 6px; }
+}
+@media (max-width: 400px) {
+  .top .band { display: none; } /* 밴드는 대시보드·푸터에도 있음 */
+}
