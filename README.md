@@ -91,6 +91,11 @@ Supabase는 카카오에 이메일(`account_email`)을 항상 함께 요청해�
 7. Supabase **Authentication → Sign In / Providers → Kakao**: Client ID = REST API 키, Client Secret 입력 → Save
 8. 확인: 사이트에서 **카카오로 시작하기** → "승인 대기" 화면 → 관리 → 가입자에서 승인
 
+### 3-3-1. 메일 발송 (비밀번호 재설정)
+- 로그인 화면 **비밀번호를 잊으셨나요?** → `resetPasswordForEmail` → 메일 링크로 돌아오면 **새 비밀번호 정하기** 창 (`js/password.js`)
+- Supabase 기본 메일은 **프로젝트 팀원 주소로만, 시간당 2통**만 보내요. 가족에게 보내려면 **Authentication → Emails → SMTP Settings**에 사용자 SMTP를 등록해요 (예: Gmail `smtp.gmail.com` 465 + 앱 비밀번호).
+- 메일 문구는 **Authentication → Emails → Reset Password** 템플릿에서 한국어로 바꿀 수 있어요.
+
 ### 3-4. 첫 관리자
 가장 먼저 가입한 계정이 자동으로 관리자가 돼요. 이후 가입자는 관리 메뉴에서 승인해요.
 
@@ -165,6 +170,7 @@ js/
   me.js             내 정보 (나 연결, 진행률, 가족 등록)
   origin.js         지신공파 유래·항렬표
   polls.js          설문
+  password.js       비밀번호 찾기·변경
   admin.js          관리 (가입자, 임시 권한, 로그, 짧은 링크, 백업)
 supabase/
   schema.sql        전체 스키마 (새로 설치용)

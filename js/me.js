@@ -42,7 +42,9 @@ export async function renderMe(view) {
 
   view.innerHTML = `
     <div class="page-head"><h2>내 정보</h2>
-      <button type="button" class="btn primary" id="editMe">내 정보 수정</button></div>
+      <span class="head-btns">
+        ${state.session?.user?.app_metadata?.provider === 'email' ? '<button type="button" class="btn" id="changePw">비밀번호 변경</button>' : ''}
+        <button type="button" class="btn primary" id="editMe">내 정보 수정</button></span></div>
 
     ${grant ? `<p class="todo-banner grant-banner"><strong>임시 편집 권한이 있어요.</strong>
       형제자매와 그 아래 자녀·손주(배우자 포함) 정보를 수정할 수 있어요.
@@ -82,6 +84,7 @@ export async function renderMe(view) {
     </section>`;
 
   view.querySelector('#meZoom')?.addEventListener('click', () => openLightbox(img, p.name));
+  view.querySelector('#changePw')?.addEventListener('click', () => import('./password.js').then((m) => m.openNewPassword()));
   view.querySelector('#editMe').onclick = () => openEdit(p, {}, { afterSave: () => renderMe(view) });
   view.querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => openDetail(b.dataset.pid)));
   view.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => addRelative(view, p, b.dataset.add)));

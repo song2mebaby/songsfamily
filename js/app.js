@@ -7,6 +7,7 @@ import { renderPolls } from './polls.js';
 import { renderAdmin } from './admin.js';
 import { renderOrigin } from './origin.js';
 import { renderMe } from './me.js';
+import { openForgot, openNewPassword } from './password.js';
 
 document.title = SITE_TITLE;
 $('#siteTitle').textContent = SITE_TITLE;
@@ -59,6 +60,23 @@ function init() {
     if (error) return setMsg(error.message);
     if (!data.session) setMsg('확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.', true);
   };
+  $('#btnForgot').onclick = () => openForgot($('#formLogin').email.value.trim());
+  // 재설정 메일 링크로 돌아온 경우 (?code=… 가 붙어 옴)
+  const cameWithCode = /[?&]code=/.test(location.search);
+  let recoveryShown = false;
+  const showRecovery = () => {
+    if (recoveryShown) return;
+    recoveryShown = true;
+    if (cameWithCode) history.replaceState(null, '', location.pathname + location.hash);
+    // 첫 화면 그리기(모달 닫힘)가 끝난 뒤에 열기
+    const t0 = Date.now();
+    const wait = () => {
+      const ready = !$('#view').hidden || !$('#viewPending').hidden;
+      if (ready || Date.now() - t0 > 10000) setTimeout(() => openNewPassword({ recovery: true }), 600);
+      else setTimeout(wait, 200);
+    };
+    wait();
+  };
   $('#btnKakao').onclick = async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo } });
     if (error) setMsg(error.message);
@@ -76,6 +94,9 @@ function init() {
     const changed = (session?.user?.id || null) !== (state.session?.user?.id || null);
     state.session = session;
     if (evt === 'SIGNED_IN' && changed) sessionStorage.setItem('justLoggedIn', '1');
+    // 비밀번호 재설정 링크: 이벤트로 알거나, 요청 1시간 안에 코드로 로그인된 경우
+    const resetAt = Number(localStorage.getItem('pwResetAt') || 0);
+    if (evt === 'PASSWORD_RECOVERY' || (session && cameWithCode && Date.now() - resetAt < 3600e3)) showRecovery();
     if (evt === 'INITIAL_SESSION' || changed) setTimeout(boot, 0);
   });
 
