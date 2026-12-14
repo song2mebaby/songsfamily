@@ -258,8 +258,8 @@ export function openDetail(id) {
       ${row('카카오톡', esc(p.kakao_id), 'kakao')}
       <dt>아버지</dt><dd>${f ? relBtn(f) : p.father_name ? `${esc(p.father_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
       <dt>어머니</dt><dd>${m ? relBtn(m) : p.mother_name ? `${esc(p.mother_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
-      <dt>배우자</dt><dd>${relBtn(s)}</dd>
-      <dt>자녀</dt><dd>${kids.length ? kids.map(relBtn).join(', ') : '—'}</dd>
+      ${s ? `<dt>배우자</dt><dd>${relBtn(s)}</dd>` : ''}
+      ${kids.length ? `<dt>자녀</dt><dd>${kids.map(relBtn).join(', ')}</dd>` : ''}
     </dl>
     ${p.bio ? `<p class="note">${nl2br(p.bio)}</p>` : ''}
     ${ddayHtml(p)}
