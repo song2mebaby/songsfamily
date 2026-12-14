@@ -515,6 +515,8 @@ function setupPickers(form, selfId, selfGen) {
       openBtn.textContent = cur || text ? '변경' : '선택';
       clearBtn.hidden = !(cur || text);
     };
+    pk._set = set;
+    pk._val = () => hidden.value || (textEl?.value || '');
     const freeIn = pk.querySelector('.pk-free-in');
     const applyFree = () => {
       const t = freeIn.value.trim();
@@ -577,6 +579,15 @@ function setupPickers(form, selfId, selfGen) {
       const b = e.target.closest('[data-pick]');
       if (!b) return;
       set(b.dataset.pick || null);
+      // 아버지·어머니는 부부: 한쪽을 고르면 비어 있는 다른 쪽을 그 배우자로 채움
+      const other = { father_id: 'mother_id', mother_id: 'father_id' }[name];
+      const chosen = state.byId.get(b.dataset.pick);
+      const opk = other && form.querySelector(`.picker[data-name="${other}"]`);
+      const sp = chosen && state.byId.get(chosen.spouse_id);
+      if (opk && sp && !opk._val()) {
+        opk._set(sp.id);
+        toast(`${other === 'mother_id' ? '어머니' : '아버지'}를 ${sp.name} 님으로 함께 채웠어요`);
+      }
       toggle(false);
       openBtn.focus();
     };
