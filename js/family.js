@@ -252,8 +252,8 @@ export function openDetail(id) {
       ${row('휴대전화', p.phone ? `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : '', 'phone')}
       ${row('이메일', p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '', 'email')}
       ${row('카카오톡', esc(p.kakao_id), 'kakao')}
-      <dt>아버지</dt><dd>${relBtn(f)}</dd>
-      <dt>어머니</dt><dd>${relBtn(m)}</dd>
+      <dt>아버지</dt><dd>${f ? relBtn(f) : p.father_name ? `${esc(p.father_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
+      <dt>어머니</dt><dd>${m ? relBtn(m) : p.mother_name ? `${esc(p.mother_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
       <dt>배우자</dt><dd>${relBtn(s)}</dd>
       <dt>자녀</dt><dd>${kids.length ? kids.map(relBtn).join(', ') : '—'}</dd>
     </dl>
@@ -348,6 +348,7 @@ const FIELD_LABEL = {
   name: '이름', name_hanja: '한자 이름', generation: '세(世)', death_place: '별세 장소', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
   is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
   marriage_year: '결혼연도', marriage_md: '결혼기념일',
+  father_name: '아버지(직접 입력)', mother_name: '어머니(직접 입력)',
   father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
   phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '순서',
 };
@@ -407,19 +408,30 @@ const levelSel = (k, label, vis) => `<label class="lvl">공개 범위
 
 // ---------- 인물 검색 선택 (아버지·어머니·배우자) ----------
 const personLabel = (x) => `${x.name}${x.name_hanja ? ' ' + x.name_hanja : ''}${x.birth_year ? ` (${x.birth_year})` : ''}`;
-function pickerField(name, label, value) {
+// 배우자(며느리·사위 등)만 가계도에 없는 부모 이름을 직접 입력할 수 있음
+const curHtml = (cur, text) => cur ? esc(personLabel(cur))
+  : text ? `${esc(text)} <span class="tag">직접입력</span>` : '<span class="muted">선택 안 함</span>';
+function pickerField(name, label, value, text = '', allowFree = false) {
   const cur = state.byId.get(value);
+  const free = name !== 'spouse_id' && (allowFree || !!text);
+  const has = cur || text;
   return `<div class="picker" data-name="${name}">
     <span class="pk-label" id="pk-${name}-l">${label}</span>
     <input type="hidden" name="${name}" value="${esc(value || '')}">
+    ${free ? `<input type="hidden" name="${name.replace('_id', '_name')}" value="${esc(cur ? '' : text || '')}">` : ''}
     <div class="pk-current">
-      <span class="pk-val" aria-live="polite">${cur ? esc(personLabel(cur)) : '<span class="muted">선택 안 함</span>'}</span>
-      <button type="button" class="btn sm" data-pk-open aria-expanded="false" aria-describedby="pk-${name}-l">${cur ? '변경' : '선택'}</button>
-      <button type="button" class="btn sm ghost" data-pk-clear ${cur ? '' : 'hidden'}>지우기</button>
+      <span class="pk-val" aria-live="polite">${curHtml(cur, text)}</span>
+      <button type="button" class="btn sm" data-pk-open aria-expanded="false" aria-describedby="pk-${name}-l">${has ? '변경' : '선택'}</button>
+      <button type="button" class="btn sm ghost" data-pk-clear ${has ? '' : 'hidden'}>지우기</button>
     </div>
     <div class="pk-panel" hidden>
       <input type="search" class="pk-q" placeholder="이름·한자·출생연도로 검색" aria-label="${label} 검색">
       <ul class="pk-list"></ul>
+      ${free ? `<div class="pk-free">
+        <label>직접입력 (배우자만) <span class="muted">· 가계도에 없는 ${label} 이름</span>
+          <span class="pk-free-row"><input type="text" class="pk-free-in" placeholder="예: 김철수">
+          <button type="button" class="btn sm" data-pk-free>입력</button></span></label>
+      </div>` : ''}
     </div>
   </div>`;
 }
@@ -432,18 +444,35 @@ function setupPickers(form, selfId) {
   form.querySelectorAll('.picker').forEach((pk) => {
     const name = pk.dataset.name;
     const hidden = pk.querySelector(`input[name=${name}]`);
+    const textEl = pk.querySelector(`input[name=${name.replace('_id', '_name')}]`);
     const panel = pk.querySelector('.pk-panel');
     const q = pk.querySelector('.pk-q');
     const list = pk.querySelector('.pk-list');
     const openBtn = pk.querySelector('[data-pk-open]');
     const clearBtn = pk.querySelector('[data-pk-clear]');
-    const set = (id) => {
+    const set = (id, text = '') => {
       hidden.value = id || '';
+      if (textEl) textEl.value = id ? '' : text;
       const cur = state.byId.get(id);
-      pk.querySelector('.pk-val').innerHTML = cur ? esc(personLabel(cur)) : '<span class="muted">선택 안 함</span>';
-      openBtn.textContent = cur ? '변경' : '선택';
-      clearBtn.hidden = !cur;
+      pk.querySelector('.pk-val').innerHTML = curHtml(cur, textEl ? text : '');
+      openBtn.textContent = cur || text ? '변경' : '선택';
+      clearBtn.hidden = !(cur || text);
     };
+    const freeIn = pk.querySelector('.pk-free-in');
+    const applyFree = () => {
+      const t = freeIn.value.trim();
+      if (!t) return freeIn.focus();
+      set(null, t);
+      toggle(false);
+      openBtn.focus();
+    };
+    if (freeIn) {
+      pk.querySelector('[data-pk-free]').onclick = applyFree;
+      freeIn.onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); applyFree(); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggle(false); openBtn.focus(); }
+      };
+    }
     const draw = () => {
       const t = q.value.trim();
       const rows = state.persons
@@ -459,12 +488,12 @@ function setupPickers(form, selfId) {
           return `<li><button type="button" data-pick="${esc(x.id)}" ${x.id === hidden.value ? 'aria-current="true"' : ''}>
             <strong>${esc(personLabel(x))}</strong>${sub ? ` <span class="muted">${esc(sub)}</span>` : ''}</button></li>`;
         }).join('') + (rows.length > shown.length ? `<li class="muted pk-more">${rows.length - shown.length}명 더 있어요. 검색어를 더 입력해 주세요.</li>` : '')
-        : '<li class="muted pk-more">검색 결과가 없어요. 먼저 가계도에 등록해 주세요.</li>';
+        : `<li class="muted pk-more">검색 결과가 없어요.${freeIn ? ' 아래 직접입력 (배우자만)을 써 주세요.' : ' 먼저 가계도에 등록해 주세요.'}</li>`;
     };
     const toggle = (open) => {
       panel.hidden = !open;
       openBtn.setAttribute('aria-expanded', String(open));
-      if (open) { q.value = ''; draw(); q.focus(); }
+      if (open) { q.value = ''; if (freeIn) freeIn.value = textEl?.value || ''; draw(); q.focus(); }
     };
     openBtn.onclick = () => toggle(panel.hidden);
     clearBtn.onclick = () => { set(null); openBtn.focus(); };
@@ -541,8 +570,8 @@ export function openEdit(p, preset = {}, opts = {}) {
       </fieldset>
 
       <fieldset><legend>가족 관계</legend>
-        ${pickerField('father_id', '아버지', v.father_id)}
-        ${pickerField('mother_id', '어머니', v.mother_id)}
+        ${pickerField('father_id', '아버지', v.father_id, v.father_name, !!v.spouse_id)}
+        ${pickerField('mother_id', '어머니', v.mother_id, v.mother_name, !!v.spouse_id)}
         ${pickerField('spouse_id', '배우자', v.spouse_id)}
         <div class="date-row">
           <label>결혼연도 <input type="number" name="marriage_year" inputmode="numeric" min="1700" max="2200" value="${esc(v.marriage_year)}"></label>
@@ -666,6 +695,8 @@ async function savePerson(form, p, opts = {}) {
     death_lunar: deceased && form.death_lunar.checked,
     father_id: form.father_id.value || null,
     mother_id: form.mother_id.value || null,
+    father_name: form.father_id.value ? null : (form.father_name.value.trim() || null),
+    mother_name: form.mother_id.value ? null : (form.mother_name.value.trim() || null),
     spouse_id: form.spouse_id.value || null,
     marriage_year: num('marriage_year'),
     marriage_md,

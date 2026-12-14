@@ -15,7 +15,7 @@ export function missingFields(p) {
   if (!p.birth_year || !p.birth_md) m.push('생년월일');
   if (!p.phone) m.push('휴대전화');
   if (!p.region) m.push('거주지역');
-  if (!p.father_id && !p.mother_id) m.push('부모 연결');
+  if (!p.father_id && !p.mother_id && !p.father_name && !p.mother_name) m.push('부모 연결');
   return m;
 }
 
@@ -57,13 +57,14 @@ export async function renderMe(view) {
       <h3>우리 가족 연결</h3>
       <p class="muted small">가족이 가계도에 없으면 여기서 바로 등록하세요. 등록한 가족 정보는 나도 수정할 수 있어요.</p>
       <dl class="kv">
-        <dt>아버지</dt><dd>${f ? `<button type="button" class="linkish" data-pid="${esc(f.id)}">${esc(f.name)}</button>` : `<button type="button" class="btn sm" data-add="father">아버지 등록</button>`}</dd>
-        <dt>어머니</dt><dd>${m ? `<button type="button" class="linkish" data-pid="${esc(m.id)}">${esc(m.name)}</button>` : `<button type="button" class="btn sm" data-add="mother">어머니 등록</button>`}</dd>
+        <dt>아버지</dt><dd>${f ? `<button type="button" class="linkish" data-pid="${esc(f.id)}">${esc(f.name)}</button>` : `${p.father_name ? `${esc(p.father_name)} <span class="muted">(가계도 밖)</span> ` : ''}<button type="button" class="btn sm" data-add="father">아버지 등록</button>`}</dd>
+        <dt>어머니</dt><dd>${m ? `<button type="button" class="linkish" data-pid="${esc(m.id)}">${esc(m.name)}</button>` : `${p.mother_name ? `${esc(p.mother_name)} <span class="muted">(가계도 밖)</span> ` : ''}<button type="button" class="btn sm" data-add="mother">어머니 등록</button>`}</dd>
         <dt>배우자</dt><dd>${s ? `<button type="button" class="linkish" data-pid="${esc(s.id)}">${esc(s.name)}</button>` : `<button type="button" class="btn sm" data-add="spouse">배우자 등록</button>`}</dd>
         <dt>자녀</dt><dd>${kids.map((k) => `<button type="button" class="linkish" data-pid="${esc(k.id)}">${esc(k.name)}</button>`).join(', ')}
           <button type="button" class="btn sm" data-add="child">자녀 등록</button></dd>
       </dl>
-      <p class="muted small">이미 가계도에 있는 부모님을 연결하려면 <strong>내 정보 수정</strong>에서 아버지·어머니를 고르세요.</p>
+      <p class="muted small">이미 가계도에 있는 부모님을 연결하려면 <strong>내 정보 수정</strong>에서 아버지·어머니를 고르세요.
+        배우자로 들어온 경우 가계도에 없는 친정·처가 부모님은 같은 곳의 <strong>직접입력 (배우자만)</strong>으로 이름만 적을 수 있어요.</p>
     </section>
 
     <section class="panel">
