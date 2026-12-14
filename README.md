@@ -1,154 +1,139 @@
 # 송가네 가계도
 
 가족만 로그인해서 함께 보고 관리하는 가계도 사이트예요.
-GitHub Pages(무료 호스팅)와 Supabase(무료 로그인·DB·사진 저장)로 만들었고, 빌드 없이 파일만 올리면 돼요.
 
-## 기능
+- 사이트: https://song2mebaby.github.io/songsfamily/
+- 자동 백업 저장소 (비공개): https://github.com/song2mebaby/songsfamily-backup
+- 운영 정책: [docs/POLICY.md](docs/POLICY.md)
+
+---
+
+## 1. 기능
 
 | 메뉴 | 내용 |
 |---|---|
-| 대시보드 | 가족 현황, 60일 이내 생일·기일(D-day, 만 나이, 몇 주기), 최근 공지, 진행 중인 설문·논의 |
-| 가계도 | 증조부터 트리 보기, 부부 묶음, 검색, 확대·축소, 인물 상세, 변경 이력, **기준 인물별 한국식 호칭** |
-| 공지·경조사 | 공지 / 행사 / 경사 / 조사 분류, 일시·장소, 상단 고정(관리자), 댓글 |
+| 대시보드 | 인사말, 다가오는 기념일 배너, 현황 카드(전체·생존·작고·이번 달 생일·이번 달 기일·미참여 설문), 다가오는 생일·결혼기념일, 기일·추모, 세대별 구성원, 최근 공지, 진행 중 설문·논의 |
+| 가계도 | 트리 보기(부부 묶음), 이름 검색, 확대·축소, **호칭 기준 선택**, 호칭표, 인물 상세, 디데이 보기, 변경 이력 |
+| 공지·경조사 | 공지·행사·경사·조사 분류, 일시·장소, 상단 고정(관리자), 댓글 |
 | 논의 | 안건 등록 → 댓글 토론 → 결론 작성 후 종료 |
 | 설문 | 단일·복수 선택, 익명·실명, 마감 일시, 다시 투표, 댓글 |
-| 관리 (관리자) | 가입 승인·거절, 권한, 계정↔인물 연결, 접속 로그, 변경 로그, 백업 내려받기 |
+| 관리 (관리자) | 가입 승인·거절, 권한 지정, 계정↔인물 연결, 접속 로그, 변경 로그, 백업 내려받기 |
 
 ### 인물 정보
-- 필수: 이름 · 선택: 성별, 출생연도, 작고 여부·사망연도
-- **만 나이 자동 계산**: 생존자는 오늘 기준 `만 N세`, 작고자는 `향년 만 N세`.
-  월일을 모르거나 비공개·음력이면 연도 차이로 계산해서 한 숫자로 보여줘요.
-- 선택 정보와 **항목별 공개 설정**
+| 구분 | 항목 |
+|---|---|
+| 기본 | 이름(필수), 한자 이름, 성별 |
+| 출생 | 출생연도, 출생월일, 음력 여부, 공개 범위 |
+| 사망 | 작고 여부, 사망연도, 기일(월일), 음력 여부, 공개 범위 |
+| 가족 관계 | 아버지, 어머니, 배우자, 결혼연도, 결혼기념일, 공개 범위 (자녀는 자녀 쪽의 부모 지정으로 자동 연결) |
+| 선택 정보 | 사진, 휴대전화, 거주지역, 이메일, 카카오톡 ID, 소개 — 항목별 공개/비공개 |
 
-  | 항목 | 기본값 |
-  |---|---|
-  | 사진 | 공개 |
-  | 출생 (연도·월일, 음력 선택 가능) | 월일까지 공개 · 연도만 공개 · 비공개 중 선택 |
-  | 사망 (연도·기일, 음력 선택 가능) | 월일까지 공개 · 연도만 공개 · 비공개 중 선택 |
-  | 거주지역 | 공개 |
-  | 휴대전화 | 비공개 |
-  | 이메일 | 비공개 |
-  | 카카오톡 ID | 비공개 |
-
-  **비공개** 항목은 관리자, 본인, 직계 가족(부모·배우자·자녀)만 볼 수 있어요.
-  화면에서만 숨기는 게 아니라 DB에서 가려서 보내요.
-- 음력 생일·기일은 해마다 양력 날짜로 바꿔서 대시보드에 보여줘요 (브라우저 내장 한국 음력 달력 사용).
-
-### 결혼기념일·디데이
-- 가족 관계에서 결혼연도·결혼기념일(월일)과 공개 범위를 입력해요. 배우자에게도 자동으로 똑같이 저장돼요.
-- 대시보드의 ‘다가오는 생일·결혼기념일’에 부부가 한 줄로 나와요 (예: 결혼 40주년, 둘 다 생존한 경우).
-- 인물 상세의 **디데이 보기**: 태어난 지 / 결혼한 지 / 돌아가신 지 며칠째인지와 다음 1,000일 단위 기념일 날짜를 보여줘요.
-  시작일을 1일째로 세고, 연도와 월일이 모두 보일 때만 계산해요.
-
-### 한국식 호칭
-- 가계도 화면의 **호칭 기준**에서 기준 인물을 고르면 모든 구성원 이름 위에 그 사람 기준 호칭이 붙어요.
-  기본값은 로그인한 본인이고, 내 부모·자녀나 다른 구성원 누구로든 바꿀 수 있어요. 인물 상세의 ‘이 사람 기준으로 호칭 보기’로도 바꿀 수 있어요.
-- **호칭표**: 이름, 호칭(가리킬 때), 부를 때, 촌수, 친가·외가·시가·처가, 관계 경로를 한 표로 보여줘요.
-- 호칭 데이터는 `js/kinship-data.js`에 있어요. 집안에서 쓰는 호칭이 다르면 이 파일만 고치면 돼요.
-  표에 없는 관계는 규칙으로 계산해요 (사촌·고종사촌·이종사촌·외사촌, 육촌, 5촌 아저씨, 6촌 조카, 시-/처- 등).
-- 형·누나 같은 손위·손아래는 출생연도(같으면 양력 생일)로 판단해요. 출생연도가 없으면 ‘남자 형제’처럼 표시돼요.
-- 대시보드의 생일·기일에도 로그인한 본인 기준 호칭이 함께 나와요.
-
-### 권한
-- 첫 번째 가입자는 자동으로 **관리자**가 돼요.
-- 그 뒤 가입자는 **승인 대기** 상태로, 승인 전에는 아무것도 볼 수 없어요.
-- 구성원은 본인·배우자·부모·자녀와 자기가 등록한 사람만 수정할 수 있어요. 인물 삭제는 관리자만 해요.
-- 공지·논의·설문은 작성자와 관리자만 수정·삭제할 수 있어요.
-
-### 로그
-- **접속 로그**: 로그인과 방문(브라우저 세션당 1회), 기기·브라우저
-- **변경 로그**: 인물·계정·공지·논의·설문의 등록·수정·삭제를 DB 트리거로 자동 기록해요. 누가, 언제, 어떤 항목을, 무엇에서 무엇으로 바꿨는지 남고, 화면에서는 수정·삭제할 수 없어요.
+### 주요 계산
+- **만 나이**: 생존자는 오늘 기준, 작고자는 `향년 만 N세`. 월일을 모르면 연도 차이로 계산해요.
+- **음력**: 브라우저 내장 한국 음력 달력으로 해마다 양력 날짜를 구해요.
+- **디데이**: 태어난 / 결혼한 / 돌아가신 지 N일째(시작일 = 1일째)와 다음 1,000일 단위 날짜.
+- **한국식 호칭**: 기준 인물(기본값 = 나)에 따라 모든 구성원의 호칭·부를 때 말·촌수·친가/외가/시가/처가를 계산해요.
+  호칭 데이터는 `js/kinship-data.js`에서 고칠 수 있어요.
 
 ---
 
-## 설치
+## 2. 기술 구성
 
-### 1. Supabase
-1. https://supabase.com 에서 **New project**를 만들어요 (리전 Seoul 권장).
-2. **SQL Editor**에 `supabase/schema.sql` 전체를 붙여넣고 **Run**을 눌러요.
-   테이블, 권한, 트리거, 사진 저장소(`photos`, 비공개)가 한 번에 만들어져요.
-3. **Project Settings → API**에서 `Project URL`과 `anon public` 키를 `config.js`에 넣어요.
-   > anon 키는 공개돼도 괜찮아요. **service_role 키는 절대 config.js에 넣지 마세요.**
+| 구분 | 사용 |
+|---|---|
+| 호스팅 | GitHub Pages (`main` 브랜치 루트) |
+| 로그인·DB·사진 | Supabase (Auth, PostgreSQL + RLS, Storage `photos` 비공개 버킷) |
+| 화면 | HTML·CSS·JavaScript 모듈, 빌드 없음 |
+| 라이브러리 | `@supabase/supabase-js@2` (jsDelivr CDN), Noto Sans KR (Google Fonts) |
+| 백업 | GitHub Actions (비공개 저장소에서 매일 실행) |
 
-### 2. GitHub Pages
-1. 새 저장소를 만들어요 (`songsfamily`).
-2. `backup-repo` 폴더를 **뺀** 나머지 파일을 모두 올려요 (`.nojekyll` 포함).
-3. **Settings → Pages**에서 `Deploy from a branch`, `main` / `/(root)`로 설정해요.
-4. `https://song2mebaby.github.io/songsfamily/` 로 접속돼요.
-
-### 3. 로그인 주소 (Supabase)
-**Authentication → URL Configuration**
-- Site URL: `https://song2mebaby.github.io/songsfamily/`
-- Redirect URLs: 같은 주소 추가
-
-### 4. 카카오 로그인
-1. https://developers.kakao.com 에서 애플리케이션을 추가해요.
-2. **카카오 로그인**을 활성화하고 Redirect URI에 `https://<Supabase프로젝트ID>.supabase.co/auth/v1/callback` 을 등록해요.
-3. **동의항목**에서 닉네임·프로필 사진을 켜요. 이메일은 비즈 앱 전환이 필요할 수 있어요.
-4. **보안**에서 Client Secret을 만들고 활성화해요.
-5. Supabase **Authentication → Sign In / Providers → Kakao**를 켜요.
-   - Client ID: 카카오 **REST API 키** / Client Secret: 4번 값
-   - 이메일 동의를 받지 않는다면 **Allow users without an email**을 켜요.
-
-### 5. 처음 사용하기
-1. **본인이 가장 먼저 가입**해요 → 관리자.
-2. 가계도에서 **증조할아버지부터** 등록해요 → 상세에서 ‘자녀 추가’, ‘배우자 추가’로 내려가요.
-3. 가족이 가입하면 **관리** 메뉴 배지에 숫자가 떠요 → 승인하고 **가계도 속 본인**을 연결해 주세요.
-   연결해야 본인과 직계 가족 정보를 직접 고칠 수 있어요.
-
-> 이메일 가입 확인 메일은 Supabase 기본 발송량이 적어요. 가족이 많으면 **Authentication → Email**에서 `Confirm email`을 끄세요. 관리자 승인이 있어서 괜찮아요.
+디자인은 업무관리(md-biz) 디자인 토큰을 따르고, 키 컬러는 `#de2682`예요.
 
 ---
 
-## 백업
+## 3. 설치 (처음부터 다시 만들 때)
 
-### ① 수동 백업 (언제든)
-**관리 → 백업 → 백업 파일 받기**를 누르면 전체 데이터가 JSON 파일로 저장돼요.
+### 3-1. Supabase
+1. **New project** 생성 (Region: Northeast Asia (Seoul)).
+2. **SQL Editor**에서 `supabase/schema.sql` 전체를 실행해요.
+   테이블, 권한, 트리거, 사진 저장소가 한 번에 만들어지고, `migrations/` 내용도 모두 포함돼 있어요.
+3. **Project Settings → API Keys**에서 Project URL과 anon(Publishable) 키를 `config.js`에 넣어요.
+4. **Authentication → URL Configuration**
+   - Site URL과 Redirect URLs에 `https://song2mebaby.github.io/songsfamily/` 입력
+5. **Authentication → Sign In / Providers → Email**
+   - Enable Email provider: 켜기
+   - Confirm email: 끄기 (관리자 승인으로 대신해요)
 
-### ② 자동 백업 (매일, 사진 포함) — 권장
-가족 개인정보가 들어가니 반드시 **비공개(Private) 저장소**를 따로 만들어요.
+### 3-2. GitHub Pages
+저장소 **Settings → Pages** → Source `Deploy from a branch` → Branch `main` / `/(root)`.
 
-1. GitHub에서 **Private** 저장소를 만들어요 (`songsfamily-backup`).
-2. `backup-repo` 폴더 **안의 내용**(`.github`, `scripts`)을 그 저장소 최상위에 올려요.
-3. 그 저장소 **Settings → Secrets and variables → Actions**에서 두 값을 등록해요.
-   - `SUPABASE_URL`: Project URL
-   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase **service_role** 키 (여기에만 넣어요)
-4. **Actions** 탭 → ‘가계도 자동 백업’ → **Run workflow**로 한 번 실행해서 확인해요.
+### 3-3. 카카오 로그인 (선택)
+1. https://developers.kakao.com 에서 앱을 만들고 카카오 로그인을 켜요.
+2. Redirect URI: `https://pccvqqzphbucddxxxcbx.supabase.co/auth/v1/callback`
+3. 동의항목: 닉네임(필수), 프로필 사진. 보안 탭에서 Client Secret을 생성해요.
+4. Supabase **Sign In / Providers → Kakao**: Client ID = REST API 키, Client Secret 입력.
+   이메일 동의를 받지 않으면 `Allow users without an email`을 켜요.
 
-이후 매일 새벽 3시쯤 자동으로 실행돼요.
-- `data/latest.json`: 최신 전체 데이터
-- `data/daily/날짜.json`: 최근 30일치 사본 (그 이전은 git 기록에 남아요)
-- `photos/`: 사진 원본
-
-> Supabase 무료 플랜은 일주일 동안 접속이 없으면 프로젝트가 일시 정지돼요. 매일 도는 백업이 접속 역할도 해서 정지를 막아줘요.
-
-### 복원
-백업 저장소를 PC에 받은 뒤 실행해요 (Node 20 이상).
-```bash
-SUPABASE_URL=https://xxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=xxx \
-  node scripts/restore.mjs data/latest.json --photos
-```
-- 같은 항목은 덮어쓰고 없는 항목은 새로 넣어요. 현재 DB에만 있는 데이터는 지우지 않아요.
-- 날짜별 파일(`data/daily/2026-12-01.json`)을 지정하면 그 시점으로 되돌릴 수 있어요.
-- 새 Supabase 프로젝트로 옮길 때는 `schema.sql`을 먼저 실행하고, 가족이 다시 가입한 뒤 복원하면 계정 정보까지 이어져요.
+### 3-4. 첫 관리자
+가장 먼저 가입한 계정이 자동으로 관리자가 돼요. 이후 가입자는 관리 메뉴에서 승인해요.
 
 ---
 
-## 파일 구성
+## 4. DB 변경 이력
+
+`schema.sql`을 이미 실행한 DB에는 아래 파일을 순서대로 실행해요. 새로 설치할 때는 `schema.sql`만 실행하면 돼요.
+
+| 파일 | 내용 |
+|---|---|
+| `migrations/001_hanja_photo.sql` | 한자 이름, 사진 저장소 10MB 제한 |
+| `migrations/002_birth_death_visibility.sql` | 출생·사망 공개 범위 3단계 |
+| `migrations/003_marriage.sql` | 결혼연도·결혼기념일, 공개 범위, 배우자 자동 동기화 |
+
+모든 마이그레이션 파일은 여러 번 실행해도 안전해요.
+
+---
+
+## 5. 백업·복원
+
+| 방식 | 주기 | 내용 | 위치 |
+|---|---|---|---|
+| 자동 백업 | 매일 03시경 (KST) | 전체 데이터 + 사진 원본 | `songsfamily-backup` 저장소 |
+| 수동 백업 | 필요할 때 | 전체 데이터 JSON (사진 경로만, 투표 기록 제외) | 관리 → 백업 → 백업 파일 받기 |
+
+자동 백업은 백업 저장소 **Settings → Secrets and variables → Actions**에 아래 두 값을 넣어야 동작해요.
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (service_role / secret 키 — 이 저장소 Secret에만 보관)
+
+복원 방법은 백업 저장소의 README를 참고하세요.
+
+---
+
+## 6. 파일 구성
+
 ```
 index.html, style.css, config.js, .nojekyll
 js/
-  app.js        로그인·메뉴·화면 전환
-  core.js       Supabase 연결, 공통 기능
-  dates.js      날짜·음력·만 나이
-  tree.js       가계도 트리 구성
-  kinship.js    호칭 계산 엔진
-  kinship-data.js  호칭 데이터 (수정 가능)
-  dashboard.js  대시보드 (생일·기일)
-  family.js     가계도·인물 상세·편집·사진·변경 이력
-  board.js      공지·경조사, 논의, 댓글
-  polls.js      설문
-  admin.js      관리 (가입자, 로그, 백업)
-supabase/schema.sql
-backup-repo/   ← 비공개 백업 저장소용 (사이트 저장소에는 올리지 않음)
+  app.js            로그인·메뉴·화면 전환
+  core.js           Supabase 연결, 공통 기능
+  dates.js          날짜·음력·만 나이·디데이
+  tree.js           가계도 트리 구성
+  kinship.js        호칭 계산 엔진
+  kinship-data.js   호칭 데이터 (수정 가능)
+  dashboard.js      대시보드
+  family.js         가계도·인물 상세·편집·사진·변경 이력
+  board.js          공지·경조사, 논의, 댓글
+  polls.js          설문
+  admin.js          관리 (가입자, 로그, 백업)
+supabase/
+  schema.sql        전체 스키마 (새로 설치용)
+  migrations/       기존 DB 변경용
+docs/
+  POLICY.md         운영 정책서
 ```
+
+---
+
+## 7. 운영 메모
+- 코드를 올린 뒤 화면이 안 바뀌면 `Ctrl + Shift + R`로 새로고침해요 (브라우저 캐시).
+- Supabase 무료 플랜은 7일간 접속이 없으면 일시 정지돼요. 자동 백업이 매일 접속해서 정지를 막아줘요.
+- `config.js`의 anon 키는 공개돼도 괜찮아요. service_role / secret 키는 절대 코드에 넣지 않아요.
