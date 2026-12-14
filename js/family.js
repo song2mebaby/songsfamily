@@ -487,10 +487,10 @@ function pickerField(name, label, value, text = '', allowFree = false) {
     </div>
   </div>`;
 }
-// 부모 후보: 저장된 세(世)보다 윗대만 (세가 없으면 배우자의 세로 판단)
+// 부모 후보: 저장된 세(世)의 바로 윗대만 (27세 → 26세). 세가 없으면 배우자의 세로 판단
 const genOf = (x) => x.generation ?? state.byId.get(x.spouse_id)?.generation ?? null;
 function setupPickers(form, selfId, selfGen) {
-  const upper = (x) => selfGen == null || (genOf(x) != null && genOf(x) < selfGen);
+  const upper = (x) => selfGen == null || genOf(x) === selfGen - 1;
   const filters = {
     father_id: (x) => x.gender !== 'F' && upper(x),
     mother_id: (x) => x.gender !== 'M' && upper(x),
@@ -539,8 +539,8 @@ function setupPickers(form, selfId, selfGen) {
       const shown = rows.slice(0, 40);
       const none = `<li><button type="button" class="pk-none" data-pick="" ${!hidden.value && !textEl?.value ? 'aria-current="true"' : ''}>미입력 <span class="muted">· 비워 두기</span></button></li>`;
       const genNote = name === 'spouse_id' ? ''
-        : selfGen != null ? `<li class="muted pk-more">${selfGen}세 기준 윗대(1~${selfGen - 1}세) 분들만 보여요.</li>`
-        : `<li class="muted pk-more">세(世)를 입력해 저장하면 윗대 분들만 추려서 보여드려요.</li>`;
+        : selfGen != null ? `<li class="muted pk-more">${selfGen}세 기준 바로 윗대(${selfGen - 1}세) 분들만 보여요.</li>`
+        : `<li class="muted pk-more">세(世)를 입력해 저장하면 바로 윗대 분들만 추려서 보여드려요.</li>`;
       list.innerHTML = none + genNote + (shown.length
         ? shown.map((x) => {
           const f = state.byId.get(x.father_id);
