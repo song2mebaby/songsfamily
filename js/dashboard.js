@@ -108,7 +108,10 @@ export async function renderDashboard(view) {
     </button>
 
     <div class="sec-head"><h3>대시보드 · 가족 현황</h3>
-      <button type="button" class="btn" id="dashRefresh">새로고침</button></div>
+      <span class="sec-actions">
+        <a class="btn band-btn" href="https://www.band.us/band/50306494/post" target="_blank" rel="noopener">송가네 밴드 가기<span class="sr-only"> (네이버 밴드, 새 창)</span></a>
+        <button type="button" class="btn" id="dashRefresh">새로고침</button>
+      </span></div>
     <section class="stats" aria-label="가족 현황">
       <div class="stat"><span class="num">${state.persons.length}명</span><span class="lbl">전체 구성원</span></div>
       <div class="stat"><span class="num">${alive}명</span><span class="lbl">생존</span></div>

@@ -4,6 +4,7 @@
 
 - 사이트: https://song2mebaby.github.io/songsfamily/
 - 자동 백업 저장소 (비공개): https://github.com/song2mebaby/songsfamily-backup
+- 가족 밴드: https://www.band.us/band/50306494/post (사이트 상단·대시보드·푸터에 바로가기)
 - 운영 정책: [docs/POLICY.md](docs/POLICY.md)
 - 나중에 할 일: [docs/TODO.md](docs/TODO.md)
 - 이용 매뉴얼: https://song2mebaby.github.io/songsfamily/help.html (사이트 상단 **도움말** 버튼, 로그인 전에도 볼 수 있음)
