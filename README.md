@@ -93,6 +93,7 @@
 | `migrations/002_birth_death_visibility.sql` | 출생·사망 공개 범위 3단계 |
 | `migrations/003_marriage.sql` | 결혼연도·결혼기념일, 공개 범위, 배우자 자동 동기화 |
 | `migrations/004_generation_death_place.sql` | 세(世), 별세 장소 |
+| `migrations/009_fix_marriage_sync.sql` | 배우자 새로 연결 시 결혼 정보가 지워지던 버그 수정 + 복구 |
 | `migrations/008_birth_time.sql` | 생시 (쌍둥이 서열) |
 | `migrations/007_parent_names.sql` | 가계도 밖 부모 이름 직접 입력 |
 | `migrations/006_claim_person.sql` | 구성원이 직접 가계도 속 본인 연결 |

@@ -296,7 +296,7 @@ export function openDetail(id) {
       const g = (father || mother)?.generation ?? p.generation;
       return openEdit(null, { father_id: father?.id, mother_id: mother?.id, generation: g ? g + 1 : null });
     }
-    if (act === 'spouse') return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null });
+    if (act === 'spouse') return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null, marriage_year: p.marriage_year, marriage_md: p.marriage_md });
     if (act === 'delete') {
       if (!confirmBox(`${p.name} 님을 가계도에서 삭제할까요?\n부모·배우자·자녀 연결도 함께 끊어집니다.\n(변경 로그에는 기록이 남아요)`)) return;
       const { error } = await sb.from('persons').delete().eq('id', p.id);

@@ -98,7 +98,7 @@ function addRelative(view, p, kind) {
     });
   }
   if (kind === 'spouse') {
-    return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null }, { title: '배우자 등록', afterSave: done });
+    return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null, marriage_year: p.marriage_year, marriage_md: p.marriage_md }, { title: '배우자 등록', afterSave: done });
   }
   const sp = state.byId.get(p.spouse_id);
   const father = p.gender === 'F' ? sp : p;
