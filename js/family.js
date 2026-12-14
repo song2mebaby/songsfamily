@@ -465,7 +465,6 @@ const curHtml = (cur, text) => cur ? esc(personLabel(cur))
 function pickerField(name, label, value, text = '', allowFree = false) {
   const cur = state.byId.get(value);
   const free = name !== 'spouse_id';
-  const freeOn = allowFree || !!text;
   const has = cur || text;
   return `<div class="picker" data-name="${name}">
     <span class="pk-label" id="pk-${name}-l">${label}</span>
@@ -474,12 +473,13 @@ function pickerField(name, label, value, text = '', allowFree = false) {
     <div class="pk-current">
       <span class="pk-val" aria-live="polite">${curHtml(cur, text)}</span>
       <button type="button" class="btn sm" data-pk-open aria-expanded="false" aria-describedby="pk-${name}-l">${has ? '변경' : '선택'}</button>
+      ${free ? `<button type="button" class="btn sm" data-pk-direct>직접입력</button>` : ''}
       <button type="button" class="btn sm ghost" data-pk-clear ${has ? '' : 'hidden'}>지우기</button>
     </div>
     <div class="pk-panel" hidden>
       <input type="search" class="pk-q" placeholder="이름·한자·출생연도로 검색" aria-label="${label} 검색">
       <ul class="pk-list"></ul>
-      ${free ? `<div class="pk-free" ${freeOn ? '' : 'hidden'}>
+      ${free ? `<div class="pk-free">
         <label>직접입력 (배우자만) <span class="muted">· 가계도에 없는 ${label} 이름</span>
           <span class="pk-free-row"><input type="text" class="pk-free-in" placeholder="예: 김철수">
           <button type="button" class="btn sm" data-pk-free>입력</button></span></label>
@@ -511,14 +511,6 @@ function setupPickers(form, selfId) {
       pk.querySelector('.pk-val').innerHTML = curHtml(cur, textEl ? text : '');
       openBtn.textContent = cur || text ? '변경' : '선택';
       clearBtn.hidden = !(cur || text);
-      // 배우자를 고르거나 지우면 부모 칸의 직접입력 표시를 바로 바꿈
-      if (name === 'spouse_id') {
-        form.querySelectorAll('.picker[data-name$="ther_id"]').forEach((x) => {
-          const fr = x.querySelector('.pk-free');
-          const tx = x.querySelector('input[name$="_name"]');
-          if (fr) fr.hidden = !id && !tx?.value;
-        });
-      }
     };
     const freeIn = pk.querySelector('.pk-free-in');
     const applyFree = () => {
@@ -551,7 +543,7 @@ function setupPickers(form, selfId) {
           return `<li><button type="button" data-pick="${esc(x.id)}" ${x.id === hidden.value ? 'aria-current="true"' : ''}>
             <strong>${esc(personLabel(x))}</strong>${sub ? ` <span class="muted">${esc(sub)}</span>` : ''}</button></li>`;
         }).join('') + (rows.length > shown.length ? `<li class="muted pk-more">${rows.length - shown.length}명 더 있어요. 검색어를 더 입력해 주세요.</li>` : '')
-        : `<li class="muted pk-more">검색 결과가 없어요.${freeIn && !freeIn.closest('.pk-free').hidden ? ' 아래 직접입력 (배우자만)을 써 주세요.' : ' 먼저 가계도에 등록해 주세요. 배우자(며느리·사위)라면 배우자를 먼저 선택하면 직접입력이 나와요.'}</li>`);
+        : `<li class="muted pk-more">검색 결과가 없어요.${freeIn ? ' 아래 직접입력 (배우자만)에 이름을 적어 주세요.' : ' 먼저 가계도에 등록해 주세요.'}</li>`);
     };
     const toggle = (open) => {
       panel.hidden = !open;
@@ -559,6 +551,8 @@ function setupPickers(form, selfId) {
       if (open) { q.value = ''; if (freeIn) freeIn.value = textEl?.value || ''; draw(); q.focus(); }
     };
     openBtn.onclick = () => toggle(panel.hidden);
+    const directBtn = pk.querySelector('[data-pk-direct]');
+    if (directBtn) directBtn.onclick = () => { toggle(true); freeIn.focus(); freeIn.select(); };
     clearBtn.onclick = () => { set(null); openBtn.focus(); };
     q.oninput = draw;
     q.onkeydown = (e) => {
@@ -740,7 +734,7 @@ function parentName(form, k) {
   const saved = form[`${k}_name`]?.value.trim();
   if (saved) return saved;
   const fr = form.querySelector(`.picker[data-name="${k}_id"] .pk-free`);
-  const typed = fr && !fr.hidden ? fr.querySelector('.pk-free-in').value.trim() : '';
+  const typed = fr ? fr.querySelector('.pk-free-in').value.trim() : '';
   return typed || null;
 }
 
