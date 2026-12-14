@@ -15,6 +15,7 @@ function show(id) {
   const inApp = id === 'view';
   $('#mainNav').hidden = !inApp;
   $('#userBox').hidden = !state.session;
+  $('#btnLogout').hidden = !state.session;
 }
 
 if (!configured) {

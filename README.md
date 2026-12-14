@@ -5,6 +5,7 @@
 - 사이트: https://song2mebaby.github.io/songsfamily/
 - 자동 백업 저장소 (비공개): https://github.com/song2mebaby/songsfamily-backup
 - 운영 정책: [docs/POLICY.md](docs/POLICY.md)
+- 이용 매뉴얼: https://song2mebaby.github.io/songsfamily/help.html (사이트 상단 **도움말** 버튼, 로그인 전에도 볼 수 있음)
 
 ---
 
@@ -111,7 +112,7 @@
 ## 6. 파일 구성
 
 ```
-index.html, style.css, config.js, .nojekyll
+index.html, help.html(이용 매뉴얼), style.css, config.js, .nojekyll
 js/
   app.js            로그인·메뉴·화면 전환
   core.js           Supabase 연결, 공통 기능

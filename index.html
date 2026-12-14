@@ -25,9 +25,12 @@
       </svg>
       <span id="siteTitle">송가네 가계도</span>
     </a>
-    <div class="user" id="userBox" hidden>
-      <span id="whoami" class="who"></span>
-      <button type="button" id="btnLogout" class="btn on-dark">로그아웃</button>
+    <div class="user">
+      <span id="userBox" class="user" hidden>
+        <span id="whoami" class="who"></span>
+      </span>
+      <a class="btn on-dark" href="help.html">도움말</a>
+      <button type="button" id="btnLogout" class="btn on-dark" hidden>로그아웃</button>
     </div>
   </header>
 
@@ -71,6 +74,7 @@
       <div class="divider"><span>또는</span></div>
       <button type="button" id="btnKakao" class="btn kakao block">카카오로 시작하기</button>
       <p id="authMsg" class="msg" role="status" aria-live="polite"></p>
+      <p class="help-link">처음이신가요? <a href="help.html#start">가입·로그인 방법 보기</a></p>
     </section>
 
     <!-- 승인 대기 -->
@@ -78,6 +82,7 @@
       <h2>승인 대기 중이에요</h2>
       <p id="pendingText">관리자가 가입을 승인하면 들어올 수 있어요.</p>
       <button type="button" id="btnRecheck" class="btn">다시 확인</button>
+      <p class="help-link"><a href="help.html">사이트 이용 방법 미리 보기</a></p>
     </section>
 
     <!-- 앱 본문 -->

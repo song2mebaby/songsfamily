@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <title>도움말 · 송가네 가계도</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+
+  <header class="top">
+    <a class="brand" href="./">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#de2682"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+        <rect x="2" y="2" width="13" height="13" rx="3" fill="url(#lg)"/>
+        <circle cx="23.5" cy="8.5" r="6.5" fill="#fbcfe8"/>
+        <circle cx="8.5" cy="23.5" r="6.5" fill="#f9a8d4"/>
+        <path d="M23.5 16.5 30.5 23.5 23.5 30.5 16.5 23.5Z" fill="#fff"/>
+      </svg>
+      <span>송가네 가계도</span>
+    </a>
+    <div class="user">
+      <a class="btn on-dark" href="./">사이트로 돌아가기</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="help">
+    <nav class="help-toc" aria-label="도움말 목차">
+      <p class="toc-title">목차</p>
+      <ol>
+        <li><a href="#start">시작하기 (가입·로그인)</a></li>
+        <li><a href="#screen">화면 구성</a></li>
+        <li><a href="#dashboard">대시보드</a></li>
+        <li><a href="#tree">가계도 보기</a></li>
+        <li><a href="#write">정보 작성하기</a></li>
+        <li><a href="#privacy">공개 범위 설정</a></li>
+        <li><a href="#board">공지·논의·설문</a></li>
+        <li><a href="#admin">관리자 안내</a></li>
+        <li><a href="#faq">자주 묻는 질문</a></li>
+      </ol>
+    </nav>
+
+    <article class="help-body">
+      <p class="today">이용 매뉴얼</p>
+      <h1 class="hello">송가네 가계도 <em>도움말</em></h1>
+      <p class="lead">가족만 들어올 수 있는 비공개 가계도예요. 가입하고 관리자가 승인하면 가계도를 보고, 가족 정보를 함께 채우고, 가족 소식을 나눌 수 있어요.</p>
+
+      <!-- 1 -->
+      <section id="start" class="panel">
+        <h2>1. 시작하기 (가입·로그인)</h2>
+
+        <h3>이메일로 가입하기</h3>
+        <ol class="steps">
+          <li>사이트 첫 화면에서 <strong>가입 신청</strong> 탭을 눌러요.</li>
+          <li>이름, 이메일, 비밀번호(6자 이상)를 입력하고 <strong>가입 신청</strong>을 눌러요.
+            <span class="muted">이름은 가족들에게 보이는 이름이에요. 실명으로 적어 주세요.</span></li>
+          <li>"승인 대기 중이에요" 화면이 나오면 관리자의 승인을 기다려요.</li>
+          <li>승인되면 <strong>로그인</strong> 탭에서 이메일과 비밀번호로 들어와요.</li>
+        </ol>
+
+        <h3>카카오로 시작하기</h3>
+        <ol class="steps">
+          <li><strong>카카오로 시작하기</strong> 버튼을 눌러요.</li>
+          <li>카카오 로그인과 정보 제공에 동의해요.</li>
+          <li>처음이면 승인 대기 상태가 돼요. 승인 뒤에는 같은 버튼으로 바로 들어와요.</li>
+        </ol>
+
+        <div class="callout">
+          <strong>승인이 오래 걸리나요?</strong>
+          관리자에게 가입했다고 알려 주세요. 승인 대기 화면의 <strong>다시 확인</strong> 버튼을 누르면 승인 여부를 바로 확인할 수 있어요.
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section id="screen" class="panel">
+        <h2>2. 화면 구성</h2>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">메뉴별 설명</caption>
+          <thead><tr><th scope="col">메뉴</th><th scope="col">하는 일</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">대시보드</th><td>다가오는 생일·결혼기념일·기일, 가족 현황, 최근 공지, 진행 중인 설문·논의</td></tr>
+            <tr><th scope="row">가계도</th><td>가족 트리, 호칭표, 인물 상세 정보, 구성원 추가·수정</td></tr>
+            <tr><th scope="row">공지·경조사</th><td>가족 행사, 경사, 조사 소식과 공지</td></tr>
+            <tr><th scope="row">논의</th><td>가족이 함께 정할 안건을 올리고 의견 나누기</td></tr>
+            <tr><th scope="row">설문</th><td>날짜, 장소 등을 투표로 정하기</td></tr>
+            <tr><th scope="row">관리</th><td>관리자만 보여요. 가입 승인, 로그, 백업</td></tr>
+          </tbody>
+        </table></div>
+        <p>오른쪽 위에는 내 이름과 <strong>도움말</strong>, <strong>로그아웃</strong> 버튼이 있어요.</p>
+      </section>
+
+      <!-- 3 -->
+      <section id="dashboard" class="panel">
+        <h2>3. 대시보드</h2>
+        <ul class="dots">
+          <li><strong>기념일 배너</strong>: 가장 가까운 생일, 결혼기념일, 기일을 D-day와 함께 보여줘요. 누르면 그 사람의 상세 정보가 열려요.</li>
+          <li><strong>현황 카드</strong>: 전체 구성원, 생존, 작고, 이번 달 생일, 이번 달 기일, 아직 참여하지 않은 설문 수.
+            참여하지 않은 설문이 있으면 그 카드가 분홍색으로 강조돼요.</li>
+          <li><strong>다가오는 생일·결혼기념일 / 기일·추모</strong>: 오늘부터 60일 안에 있는 날을 보여줘요. 이름 옆에 나와의 호칭(예: 할아버지)이 함께 나와요.</li>
+          <li><strong>세대별 구성원</strong>: 가장 윗대를 1세대로 해서 세대마다 몇 명인지 보여줘요.</li>
+        </ul>
+        <p class="muted">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 생일·기일을 "월일까지 공개"로 설정한 사람만 대시보드에 나와요.</p>
+      </section>
+
+      <!-- 4 -->
+      <section id="tree" class="panel">
+        <h2>4. 가계도 보기</h2>
+
+        <h3>트리 보기</h3>
+        <ul class="dots">
+          <li>위에서 아래로 윗대부터 내려와요. 부부는 나란히 한 묶음으로 보여요.</li>
+          <li>이름 카드를 누르면 상세 정보가 열려요.</li>
+          <li><strong>이름 검색</strong>에 이름을 넣으면 해당 카드로 이동하고 테두리로 표시돼요.</li>
+          <li><strong>−, +</strong> 버튼으로 축소·확대하고, 가운데 숫자를 누르면 원래 크기로 돌아와요. 트리가 넓으면 좌우로 스크롤해요.</li>
+        </ul>
+
+        <h3>호칭 기준 바꾸기</h3>
+        <p>각 이름 위에 붙은 분홍 라벨이 <strong>호칭</strong>이에요. 기본값은 "나"를 기준으로 한 호칭이에요.</p>
+        <ol class="steps">
+          <li>가계도 위쪽 <strong>호칭 기준</strong>에서 다른 사람을 골라요. 내 부모나 자녀는 "나와 가까운 가족" 묶음에 먼저 나와요.</li>
+          <li>모든 이름의 호칭이 그 사람 기준으로 바뀌어요. 예를 들어 내 형은 내 아들 기준으로 "큰아버지"가 돼요.</li>
+          <li>인물 상세의 <strong>이 사람 기준으로 호칭 보기</strong> 버튼으로도 바꿀 수 있어요.</li>
+        </ol>
+
+        <h3>호칭표</h3>
+        <p><strong>호칭표</strong> 버튼을 누르면 이름, 호칭(가리킬 때), 부를 때, 촌수, 친가·외가·시가·처가, 관계 경로를 한 표로 볼 수 있어요.</p>
+
+        <h3>인물 상세와 디데이</h3>
+        <ul class="dots">
+          <li>출생, 결혼, 기일, 연락처, 부모·배우자·자녀가 보여요. 이름을 누르면 그 사람으로 이동해요.</li>
+          <li><strong>디데이 보기</strong>를 누르면 태어난 지, 결혼한 지, 돌아가신 지 며칠째인지와 다음 1,000일 날짜가 나와요.</li>
+        </ul>
+      </section>
+
+      <!-- 5 -->
+      <section id="write" class="panel">
+        <h2>5. 정보 작성하기</h2>
+
+        <h3>추천 순서</h3>
+        <ol class="steps">
+          <li>가계도 화면의 <strong>구성원 추가</strong>로 가장 윗대 어른(예: 증조할아버지)을 먼저 등록해요.</li>
+          <li>그분의 상세 화면에서 <strong>배우자 추가</strong>를 눌러 배우자를 등록해요. 배우자 칸이 미리 채워져 있어요.</li>
+          <li>같은 화면에서 <strong>자녀 추가</strong>를 눌러 자녀를 등록해요. 아버지·어머니 칸이 미리 채워져 있어요.</li>
+          <li>이렇게 한 세대씩 아래로 내려가며 채워요.</li>
+        </ol>
+
+        <h3>입력 항목</h3>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">입력 항목과 입력 방법</caption>
+          <thead><tr><th scope="col">항목</th><th scope="col">입력 방법</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">이름 (필수)</th><td>한글 이름</td></tr>
+            <tr><th scope="row">한자 이름</th><td>예: 宋承賢</td></tr>
+            <tr><th scope="row">출생연도 / 출생월일</th><td>연도는 숫자 4자리, 월일은 <code>03-15</code>처럼 입력. <code>0315</code>, <code>3.15</code>로 써도 자동으로 맞춰줘요. 음력이면 <strong>음력</strong>에 체크해요.</td></tr>
+            <tr><th scope="row">작고</th><td><strong>작고하셨어요</strong>에 체크하면 사망연도와 기일(월일) 칸이 나와요.</td></tr>
+            <tr><th scope="row">아버지 / 어머니 / 배우자</th><td>이미 등록된 사람 중에서 골라요. 부모를 먼저 등록해야 선택할 수 있어요.</td></tr>
+            <tr><th scope="row">결혼연도 / 결혼기념일</th><td>한쪽에만 입력해도 배우자에게 똑같이 저장돼요.</td></tr>
+            <tr><th scope="row">사진</th><td>JPG, PNG 등 일반 이미지, 최대 10MB. GIF는 올릴 수 없어요.</td></tr>
+            <tr><th scope="row">휴대전화·거주지역·이메일·카카오톡</th><td>선택 입력. 항목마다 공개 여부를 정해요.</td></tr>
+            <tr><th scope="row">소개·메모</th><td>고향, 직업, 남기고 싶은 이야기 등 자유롭게 적어요.</td></tr>
+          </tbody>
+        </table></div>
+
+        <div class="callout">
+          <strong>자녀는 어디서 입력하나요?</strong>
+          자녀 칸은 따로 없어요. 자녀의 정보에서 아버지·어머니를 지정하면 부모 쪽에 자동으로 연결돼요.
+        </div>
+
+        <h3>수정할 수 있는 사람</h3>
+        <p>관리자, 그리고 그 사람의 <strong>직계</strong>(본인, 배우자, 부모, 자녀)와 처음 등록한 사람만 수정할 수 있어요.
+          수정할 수 있으면 상세 화면에 <strong>수정</strong> 버튼이 보여요. 인물 삭제는 관리자만 할 수 있어요.</p>
+        <p>내 계정이 가계도의 "나"와 연결돼 있어야 본인과 직계 가족을 수정할 수 있어요. 연결은 관리자가 해줘요.</p>
+
+        <h3>변경 이력</h3>
+        <p>수정 권한이 있으면 상세 화면의 <strong>변경 이력</strong>에서 누가, 언제, 무엇을 바꿨는지 볼 수 있어요.</p>
+      </section>
+
+      <!-- 6 -->
+      <section id="privacy" class="panel">
+        <h2>6. 공개 범위 설정</h2>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">항목별 공개 범위 선택지와 기본값</caption>
+          <thead><tr><th scope="col">항목</th><th scope="col">선택지</th><th scope="col">기본값</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">출생 · 사망 · 결혼</th><td>월일까지 공개 / 연도만 공개 / 비공개</td><td>월일까지 공개</td></tr>
+            <tr><th scope="row">사진 · 거주지역</th><td>공개 / 비공개</td><td>공개</td></tr>
+            <tr><th scope="row">휴대전화 · 이메일 · 카카오톡</th><td>공개 / 비공개</td><td>비공개</td></tr>
+          </tbody>
+        </table></div>
+        <ul class="dots">
+          <li><strong>공개</strong>: 승인된 가족 모두가 봐요.</li>
+          <li><strong>비공개</strong>: 관리자와 직계 가족만 봐요.</li>
+          <li>"연도만 공개"나 "비공개"로 하면 대시보드의 생일·기일·결혼기념일 알림에도 나오지 않아요.</li>
+          <li>비공개 정보는 다른 가족의 화면으로 아예 전송되지 않아요.</li>
+        </ul>
+      </section>
+
+      <!-- 7 -->
+      <section id="board" class="panel">
+        <h2>7. 공지·논의·설문</h2>
+
+        <h3>공지·경조사</h3>
+        <ol class="steps">
+          <li><strong>글쓰기</strong>를 눌러 분류(공지·행사·경사·조사)를 골라요.</li>
+          <li>제목, 날짜, 시간, 장소, 내용을 적고 저장해요.</li>
+          <li>가족들은 글 아래 댓글로 참석 여부나 인사를 남겨요.</li>
+        </ol>
+
+        <h3>논의</h3>
+        <ol class="steps">
+          <li><strong>안건 올리기</strong>로 함께 정할 일을 올려요. 예: 올해 벌초 일정</li>
+          <li>댓글로 의견을 나눠요.</li>
+          <li>정해지면 올린 사람이나 관리자가 <strong>결론 내고 종료</strong>를 눌러 결론을 남겨요.</li>
+        </ol>
+
+        <h3>설문</h3>
+        <ol class="steps">
+          <li><strong>설문 만들기</strong>에서 질문과 선택지(2개 이상)를 적어요.</li>
+          <li>여러 개 선택 가능 여부, 익명 여부, 마감 일시를 정해요.</li>
+          <li>가족들은 선택지를 고르고 <strong>투표하기</strong>를 눌러요. 마감 전까지는 <strong>다시 투표</strong>로 바꿀 수 있어요.</li>
+        </ol>
+        <p class="muted">글과 설문은 쓴 사람과 관리자만 수정·삭제할 수 있어요.</p>
+      </section>
+
+      <!-- 8 -->
+      <section id="admin" class="panel">
+        <h2>8. 관리자 안내</h2>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">관리 메뉴별 기능</caption>
+          <thead><tr><th scope="col">관리 메뉴</th><th scope="col">하는 일</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">가입자</th><td>승인·거절, 관리자 지정, <strong>가계도 속 본인</strong> 연결. 승인 대기 인원은 메뉴에 숫자로 표시돼요.</td></tr>
+            <tr><th scope="row">접속 로그</th><td>누가 언제 어떤 기기로 들어왔는지 (최근 300건)</td></tr>
+            <tr><th scope="row">변경 로그</th><td>구성원·계정·공지·논의·설문의 등록·수정·삭제 기록 (최근 300건)</td></tr>
+            <tr><th scope="row">백업</th><td>전체 데이터를 JSON 파일로 내려받기. 자동 백업은 매일 따로 돼요.</td></tr>
+          </tbody>
+        </table></div>
+        <ol class="steps">
+          <li>새 가입자가 오면 <strong>관리 → 가입자</strong>에서 가족이 맞는지 확인하고 <strong>승인</strong>해요.</li>
+          <li>같은 줄의 <strong>가계도 속 본인</strong>에서 그 사람을 골라 연결해요.</li>
+          <li>공지·경조사 글에는 관리자만 <strong>상단 고정</strong>을 걸 수 있어요.</li>
+        </ol>
+      </section>
+
+      <!-- 9 -->
+      <section id="faq" class="panel">
+        <h2>9. 자주 묻는 질문</h2>
+        <dl class="faq">
+          <dt>비밀번호를 잊어버렸어요.</dt>
+          <dd>관리자에게 알려 주세요. 관리자가 Supabase에서 비밀번호 재설정 메일을 보내거나 계정을 정리해 드려요.</dd>
+
+          <dt>내 정보를 고칠 수가 없어요.</dt>
+          <dd>내 계정이 가계도의 "나"와 연결되지 않은 상태예요. 관리자에게 연결을 요청하세요.</dd>
+
+          <dt>대시보드에 우리 부모님 생신이 안 나와요.</dt>
+          <dd>출생월일이 비어 있거나, 공개 범위가 "월일까지 공개"가 아니거나, 오늘부터 60일 이후인 경우예요.</dd>
+
+          <dt>나이가 실제와 1살 달라요.</dt>
+          <dd>출생월일이 없거나 비공개, 또는 음력이면 연도 차이로 계산해요. 양력 출생월일을 넣으면 정확해져요.</dd>
+
+          <dt>호칭이 우리 집에서 부르는 것과 달라요.</dt>
+          <dd>표준 언어 예절 기준이에요. 관리자에게 알려 주시면 집안 호칭으로 바꿀 수 있어요.</dd>
+
+          <dt>사진이 안 올라가요.</dt>
+          <dd>10MB 이하의 JPG·PNG인지 확인해 주세요. 아이폰 HEIC 사진은 PC 브라우저에서 읽지 못할 수 있어요. 그럴 땐 JPG로 바꿔서 올려 주세요.</dd>
+
+          <dt>화면이 예전 그대로예요.</dt>
+          <dd>PC는 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>, 휴대폰은 브라우저를 껐다 켜서 새로고침해 주세요.</dd>
+        </dl>
+      </section>
+
+      <p class="meta">더 자세한 기준은 <a href="https://github.com/song2mebaby/songsfamily/blob/main/docs/POLICY.md">운영 정책서</a>를 참고하세요.</p>
+    </article>
+  </main>
+</body>
+</html>
