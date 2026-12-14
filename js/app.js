@@ -18,6 +18,7 @@ function show(id) {
   $('#mainNav').hidden = !inApp;
   $('#userBox').hidden = !state.session;
   $('#btnLogout').hidden = !state.session;
+  $('#hdrHelp').hidden = inApp; // 로그인 후에는 메뉴(GNB)의 도움말 사용
 }
 
 if (!configured) {

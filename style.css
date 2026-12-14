@@ -71,6 +71,7 @@ a { color: var(--ink); }
 }
 .mainnav a:hover { color: var(--ink); }
 .mainnav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(31,27,41,.12); }
+.mainnav .nav-help { border-left: 1px solid var(--line); border-radius: 0 9px 9px 0; margin-left: 4px; }
 .count {
   display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px;
   background: var(--accent); color: #fff; font-size: .72rem; text-align: center; line-height: 18px;
