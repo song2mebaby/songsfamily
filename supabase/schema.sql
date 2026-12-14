@@ -498,6 +498,18 @@ create policy photos_delete on storage.objects for delete
   using (bucket_id = 'photos' and public.can_edit_person(((storage.foldername(name))[1])::uuid));
 
 -- =========================================================
+-- 9. API 접근 권한 (새 Supabase 프로젝트는 SQL로 만든 테이블에 자동 권한이 없음)
+--    실제 데이터 보호는 위 RLS 정책이 담당
+-- =========================================================
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+alter default privileges in schema public grant execute on functions to authenticated;
+
+-- =========================================================
 -- [초기화] 이전 버전을 실행한 적이 있을 때만, 위 내용보다 먼저 실행
 -- (데이터가 모두 지워집니다)
 -- ---------------------------------------------------------
