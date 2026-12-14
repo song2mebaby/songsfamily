@@ -113,11 +113,11 @@ function personBtn(p) {
   const cls = ['person', p.gender || '', p.is_deceased ? 'dead' : '', me ? 'me' : '', isRef ? 'ref' : ''].join(' ');
   const yrs = yearsText(p);
   const kinLabel = isRef ? '호칭 기준' : k?.term;
-  const label = [p.name, p.generation ? `${p.generation}세` : '', kinLabel, me ? '(나)' : '', p.is_deceased ? '작고' : '', ageText(p), '상세 보기'].filter(Boolean).join(', ');
+  const label = [p.name, genOf(p) ? `${genOf(p)}세` : '', kinLabel, me ? '(나)' : '', p.is_deceased ? '작고' : '', ageText(p), '상세 보기'].filter(Boolean).join(', ');
   return `<button type="button" class="${cls}" data-id="${esc(p.id)}" aria-label="${esc(label)}">
     <span class="ph">
       ${img ? `<img src="${esc(img)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
-      ${genBadge(p.generation)}
+      ${genBadge(genOf(p))}
     </span>
     ${kinLabel ? `<span class="kin${isRef ? ' is-ref' : ''}">${esc(kinLabel)}</span>` : ''}
     <span class="nm">${esc(p.name)}${p.name_hanja ? ` <span class="hj" lang="zh">${esc(p.name_hanja)}</span>` : ''}</span>
