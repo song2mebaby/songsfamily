@@ -635,8 +635,12 @@ export function openEdit(p, preset = {}, opts = {}) {
         </div>
       </fieldset>
 
+      ${p ? '' : `<div class="step-save">
+        <button type="submit" class="btn primary">1단계 저장</button>
+        <span class="muted small">기본 정보를 저장하면 아래 가족 관계를 고를 수 있어요.</span>
+      </div>`}
       <fieldset class="rel-set${p ? '' : ' locked'}" id="relSet"><legend>가족 관계</legend>
-        ${p ? '' : `<p class="note rel-lock">기본 정보를 먼저 <strong>저장</strong>하면 아버지·어머니·배우자를 고를 수 있어요.
+        ${p ? '' : `<p class="note rel-lock">위의 <strong>1단계 저장</strong>을 누르면 아버지·어머니·배우자를 고를 수 있어요.
           저장하면 이 화면이 다시 열리고, 저장한 세(世)를 기준으로 윗대 분들만 부모 목록에 나와요.</p>`}
         ${pickerField('father_id', '아버지', v.father_id, v.father_name, !!v.spouse_id)}
         ${pickerField('mother_id', '어머니', v.mother_id, v.mother_name, !!v.spouse_id)}
@@ -738,12 +742,12 @@ export function openEdit(p, preset = {}, opts = {}) {
   form.querySelector('[data-cancel]').onclick = () => (p && !opts.afterSave ? openDetail(p.id) : closeModal());
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const btn = form.querySelector('button[type=submit]');
-    if (btn.disabled) return;
-    btn.disabled = true;
+    const btns = [...form.querySelectorAll('button[type=submit]')];
+    if (btns.some((b) => b.disabled)) return;
+    btns.forEach((b) => (b.disabled = true));
     try { await savePerson(form, p, opts); }
     catch (err) { showSaveError(form, friendlyError(err)); console.error(err); }
-    finally { if (btn.isConnected) btn.disabled = false; }
+    finally { btns.forEach((b) => b.isConnected && (b.disabled = false)); }
   };
 }
 
