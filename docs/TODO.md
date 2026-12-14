@@ -15,6 +15,7 @@
 - [ ] 카카오톡 가족 채팅방 연결 — 지금은 일반 단체방이라 링크 불가. 비밀번호 걸린 오픈채팅방을 만들면 로그인한 가족에게만 바로가기 표시
 
 ## 설정 (송승현 직접)
+- [ ] 마이그레이션 015(저장소 사용량) 실행 — Chrome 연결되면 Claude가 실행
 - [ ] **메일 발송(SMTP) 설정** — 기본 메일은 Supabase 팀원(본인) 주소로만, 시간당 2통. 가족에게 비밀번호 재설정 메일을 보내려면 Supabase Authentication → Emails → SMTP Settings에 Gmail 앱 비밀번호 등 사용자 SMTP 등록
 - [ ] buly 시크릿 등록: Supabase Edge Functions → Secrets → `BULY_PARTNER_API_ID` (등록 후 짧은 링크 1개 만들어 확인)
 - [ ] buly API 코드 재발급 검토 (대화에 노출된 적 있음)

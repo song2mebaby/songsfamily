@@ -598,3 +598,4 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .leader-row { margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; background: #fffaf0; border: 1px solid #f0dca0; }
 .leader-row .check { margin: 0; }
 .leader-ico svg { width: 16px; height: 18px; vertical-align: -3px; }
+.progress.warn span { background: var(--danger); }

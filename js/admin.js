@@ -172,6 +172,22 @@ async function fetchAll(table) {
   return out;
 }
 
+const LIMIT = 1024 ** 3; // 무료 플랜 1GB
+const mb = (b) => (b / 1024 / 1024).toFixed(1) + 'MB';
+async function showUsage() {
+  const box = $('#usage');
+  const { data, error } = await sb.rpc('admin_storage_usage');
+  if (!box) return;
+  if (error) { box.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
+  const total = (data || []).reduce((n, r) => n + Number(r.bytes), 0);
+  const pct = Math.min(100, (total / LIMIT) * 100);
+  const NAME = { photos: '구성원 사진', board: '공지 사진' };
+  box.innerHTML = `
+    <p><strong>${mb(total)}</strong> / 1GB 사용 (${pct.toFixed(1)}%)</p>
+    <div class="progress${pct > 80 ? ' warn' : ''}" role="img" aria-label="저장소 ${pct.toFixed(1)}% 사용"><span style="width:${pct}%"></span></div>
+    <ul class="dots small">${(data || []).map((r) => `<li>${esc(NAME[r.bucket] || r.bucket)}: ${Number(r.files)}개 · ${mb(Number(r.bytes))} (평균 ${r.files ? Math.round(Number(r.bytes) / Number(r.files) / 1024) : 0}KB)</li>`).join('') || '<li>아직 사진이 없어요.</li>'}</ul>`;
+}
+
 function backup(body) {
   body.innerHTML = `
     <section class="panel">
@@ -181,9 +197,15 @@ function backup(body) {
       <p class="msg" role="status" id="bkMsg"></p>
     </section>
     <section class="panel">
+      <h3>사진 저장소 사용량</h3>
+      <div id="usage"><p class="muted">불러오는 중…</p></div>
+      <p class="muted small">무료 플랜 저장 공간은 1GB예요. 80%를 넘으면 오래된 사진을 정리하거나 유료 플랜(Pro)을 검토해요.</p>
+    </section>
+    <section class="panel">
       <h3>자동 백업</h3>
       <p>GitHub 비공개 저장소에서 매일 자동으로 백업해요. 데이터와 사진 파일이 모두 포함돼요. 설정 방법은 README의 ‘자동 백업’을 참고하세요.</p>
     </section>`;
+  showUsage();
   $('#btnBackup').onclick = async () => {
     const msg = $('#bkMsg');
     msg.textContent = '백업 중…';

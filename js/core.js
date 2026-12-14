@@ -103,8 +103,8 @@ export const LEADER_ICON = `<svg viewBox="0 0 20 22" width="18" height="20" aria
   <path d="m10 4.9 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L6.8 7.2 9 6.9z" fill="#fff8dc"/></svg>`;
 export const photoUrl = (p) => (p?.photo_path ? state.photoUrls.get(p.photo_path) : null);
 
-/** 이미지 축소 후 JPEG Blob (최대 800px) */
-export function resizeImage(file, max = 800) {
+/** 이미지 축소 후 JPEG Blob (긴 변 max px, 품질 q) */
+export function resizeImage(file, max = 800, q = 0.82) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -113,7 +113,7 @@ export function resizeImage(file, max = 800) {
       c.width = Math.round(img.width * r);
       c.height = Math.round(img.height * r);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지 변환 실패'))), 'image/jpeg', 0.85);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지 변환 실패'))), 'image/jpeg', q);
       URL.revokeObjectURL(img.src);
     };
     img.onerror = () => reject(new Error('이미지를 읽지 못했어요'));

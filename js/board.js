@@ -39,7 +39,7 @@ async function uploadBoardImage(file) {
   if (ext === 'gif' || file.type === 'image/gif') throw new Error('GIF 파일은 올릴 수 없어요.');
   if (file.name.includes('.') && !IMG_EXT.includes(ext)) throw new Error(`지원하지 않는 형식이에요 (.${ext}).`);
   if (file.size > 10 * 1024 * 1024) throw new Error(`사진이 ${(file.size / 1024 / 1024).toFixed(1)}MB예요. 10MB 이하로 올려 주세요.`);
-  const blob = await resizeImage(file, 1600);
+  const blob = await resizeImage(file, 1280, 0.8);
   const path = `${uid()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const { error } = await sb.storage.from('board').upload(path, blob, { contentType: 'image/jpeg' });
   if (error) throw new Error(error.message);
@@ -205,6 +205,9 @@ async function renderNoticeDetail(view, id) {
       if (!confirmBox('이 글을 삭제할까요?')) return;
       const { error: e } = await sb.from('notices').delete().eq('id', id);
       if (e) return toast(e.message, true);
+      // 글에 넣었던 사진 파일도 지움 (저장소 용량 절약)
+      const paths = imgPaths(n.body);
+      if (paths.length) await sb.storage.from('board').remove(paths);
       location.hash = '#/notices';
     };
   }
@@ -254,6 +257,12 @@ function editNotice(n) {
       ? await sb.from('notices').update(row).eq('id', n.id).select('id')
       : await sb.from('notices').insert(row).select('id');
     if (error) { $('#nfMsg').textContent = error.message; return; }
+    // 수정하면서 본문에서 뺀 사진 파일은 지움
+    if (n) {
+      const keep = new Set(imgPaths(row.body));
+      const gone = imgPaths(n.body).filter((x) => !keep.has(x));
+      if (gone.length) await sb.storage.from('board').remove(gone);
+    }
     closeModal();
     toast('저장했어요');
     const nid = data[0].id;

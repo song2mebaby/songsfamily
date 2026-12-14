@@ -122,8 +122,9 @@ Supabase는 카카오에 이메일(`account_email`)을 항상 함께 요청해�
 | `migrations/012_board_images.sql` | 공지 본문 사진 (board 버킷) |
 | `migrations/013_person_photos.sql` | 구성원 추가 사진 (최대 4장, 대표 포함 5장) |
 | `migrations/014_leaders.sql` | 반장 (부모 아래 형제 대표 1명, 마지막 지정자 우선) |
+| `migrations/015_storage_usage.sql` | 관리 → 백업의 사진 저장소 사용량 |
 
-모든 마이그레이션 파일은 여러 번 실행해도 안전해요. **운영 DB에는 001~014 모두 적용 완료 (2026-12-14).**
+모든 마이그레이션 파일은 여러 번 실행해도 안전해요. **운영 DB 적용: 001~014 완료, 015 대기 (2026-12-14).**
 
 ---
 
@@ -176,7 +177,7 @@ js/
   admin.js          관리 (가입자, 임시 권한, 로그, 짧은 링크, 백업)
 supabase/
   schema.sql        전체 스키마 (새로 설치용)
-  migrations/       기존 DB 변경용 (001~014)
+  migrations/       기존 DB 변경용 (001~015)
   functions/buly/   buly.kr 짧은 링크 Edge Function
 docs/
   POLICY.md         운영 정책서
@@ -187,6 +188,7 @@ docs/
 
 ## 7. 운영 메모
 - 코드를 올린 뒤 화면이 안 바뀌면 `Ctrl + Shift + R`로 새로고침해요 (브라우저 캐시).
+- 사진 저장소는 무료 플랜 1GB. 관리 → 백업에서 사용량을 보고 80%가 넘으면 정리하거나 Pro 플랜을 검토해요.
 - Supabase 무료 플랜은 7일간 접속이 없으면 일시 정지돼요. 자동 백업이 매일 접속해서 정지를 막아줘요.
 - `config.js`의 anon 키는 공개돼도 괜찮아요. service_role / secret 키와 buly API 코드는 절대 코드에 넣지 않아요.
 - `persons`에 새 칸을 추가하면 열 단위 `grant select`도 같이 추가해야 해요 (005 참고).

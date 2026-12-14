@@ -632,6 +632,19 @@ drop trigger if exists leaders_check on public.leaders;
 create trigger leaders_check before insert or update on public.leaders
   for each row execute function public.leaders_check();
 
+-- (마이그레이션 015) 사진 저장소 사용량 (관리자만)
+create or replace function public.admin_storage_usage()
+returns table (bucket text, files bigint, bytes bigint)
+language sql stable security definer set search_path = public, storage as $$
+  select o.bucket_id::text, count(*), coalesce(sum((o.metadata->>'size')::bigint), 0)
+  from storage.objects o
+  where public.is_admin()
+  group by o.bucket_id
+  order by 1;
+$$;
+revoke all on function public.admin_storage_usage() from public, anon;
+grant execute on function public.admin_storage_usage() to authenticated;
+
 -- =========================================================
 -- 9. API 접근 권한 (새 Supabase 프로젝트는 SQL로 만든 테이블에 자동 권한이 없음)
 --    실제 데이터 보호는 위 RLS 정책이 담당
