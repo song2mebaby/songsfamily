@@ -352,7 +352,20 @@ function ddayHtml(p) {
   }
 
   // 결혼: 결혼 데이터가 있으면 표시 (월일이 있으면 날수·다음 결혼기념일, 연도만 있으면 햇수)
-  if (marry) {
+  // 부부 중 한 분이라도 작고했으면: 다음 결혼기념일 대신 함께한 날만
+  const sp = state.byId.get(p.spouse_id);
+  const ends = [p, sp].filter((x) => x?.is_deceased).map((x) => solarDate(x.death_year, x.death_md, x.death_lunar)).filter(Boolean);
+  const together = ends.length ? new Date(Math.min(...ends)) : null;
+  if (marry && (together || [p, sp].some((x) => x?.is_deceased))) {
+    if (together && together > marry) {
+      const days = Math.round((together - marry) / 86400000) + 1;
+      items.push(`<li><span class="dd-label">결혼</span>
+        <strong>함께한 날 ${days.toLocaleString()}일</strong>
+        <span class="muted">${marry.getFullYear()}. ${fmtMD(marry)} ~ ${together.getFullYear()}. ${fmtMD(together)}</span></li>`);
+    } else {
+      items.push(`<li><span class="dd-label">결혼</span><strong>${marry.getFullYear()}. ${fmtMD(marry)} 결혼</strong></li>`);
+    }
+  } else if (marry) {
     const next = nextOccurrence(p.marriage_md, false);
     const years = next ? next.getFullYear() - p.marriage_year : null;
     const nm = years > 0 ? weddingMilestone(years) : null;
