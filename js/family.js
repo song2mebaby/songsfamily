@@ -610,7 +610,8 @@ export function openEdit(p, preset = {}, opts = {}) {
           <label>세(世) <input type="number" name="generation" inputmode="numeric" min="1" max="99" placeholder="예: 25" value="${esc(v.generation)}"></label>
           <p class="hint-row muted" id="hangHint" aria-live="polite"></p>
         </div>
-        <div class="radios" role="radiogroup" aria-label="성별">
+        <div class="radios" role="radiogroup" aria-label="성별 (필수)" id="genderGroup">
+          <span class="radios-label">성별 <span class="req">(필수)</span></span>
           <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
           <label><input type="radio" name="gender" value="F" ${v.gender === 'F' ? 'checked' : ''}> 여</label>
         </div>
@@ -808,6 +809,7 @@ async function savePerson(form, p, opts = {}) {
   const num = (n) => (form[n].value ? parseInt(form[n].value, 10) : null);
 
   if (!val('name')) return fail('이름을 입력해 주세요.', form.name);
+  if (!form.querySelector('input[name=gender]:checked')) return fail('성별을 선택해 주세요. 호칭 계산에 꼭 필요해요.', form.querySelector('input[name=gender]'));
   const birth_md = normMD(form.birth_md.value);
   if (birth_md === 'x') return fail('출생월일은 MM-DD 형식으로 입력해 주세요. 예: 03-15', form.birth_md);
   const deceased = form.is_deceased.checked;

@@ -587,3 +587,4 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .msg.err { padding: 10px 12px; border-radius: 8px; background: #fdecef; border: 1px solid #f3b6c3; font-weight: 500; }
 .rel-set.locked .picker { opacity: .55; }
 .rel-lock { margin: 0 0 10px; }
+.radios-label { font-size: .9rem; font-weight: 500; margin-right: 12px; }
