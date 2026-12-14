@@ -588,3 +588,4 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .rel-set.locked .picker { opacity: .55; }
 .rel-lock { margin: 0 0 10px; }
 .radios-label { font-size: .9rem; font-weight: 500; margin-right: 12px; }
+.step-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 16px; }
