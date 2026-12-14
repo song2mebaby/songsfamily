@@ -241,6 +241,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .person:hover { background: var(--pearl); border-color: var(--primary); }
 .person img, .person .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: flex; margin: 0 auto 6px; }
 .person .nm { display: block; font-weight: 600; font-size: .92rem; }
+.person .hj { display: block; font-size: .78rem; color: var(--sub); margin-top: -1px; }
 .person .yr { display: block; font-size: .75rem; color: var(--muted); }
 .person.M { border-bottom: 3px solid #de2682; }
 .person.F { border-bottom: 3px solid #f9a8d4; }
@@ -352,6 +353,8 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
 .detail-head { display: flex; gap: 16px; align-items: center; }
 .detail-head h2 { margin: 0; }
+.hanja { font-size: .85em; font-weight: 400; color: var(--sub); }
+.hint-row { font-size: .88rem; margin: 10px 0 4px; }
 .detail-head p { margin: 4px 0 0; }
 .detail-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
 .logs { list-style: none; padding: 0; margin: 0; }

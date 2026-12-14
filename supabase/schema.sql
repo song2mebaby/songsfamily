@@ -13,6 +13,7 @@ create extension if not exists "pgcrypto";
 create table if not exists public.persons (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,
+  name_hanja  text,
   gender      text check (gender in ('M','F')),
   birth_year  int  check (birth_year between 1700 and 2200),
   birth_md    text check (birth_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
@@ -210,9 +211,10 @@ $$;
 -- =========================================================
 -- 3. 구성원 조회 (비공개 항목 가림)
 -- =========================================================
+drop function if exists public.list_persons();
 create or replace function public.list_persons()
 returns table (
-  id uuid, name text, gender text,
+  id uuid, name text, name_hanja text, gender text,
   birth_year int, birth_md text, birth_lunar boolean,
   is_deceased boolean, death_year int, death_md text, death_lunar boolean,
   father_id uuid, mother_id uuid, spouse_id uuid, sort_order int, bio text,
@@ -221,7 +223,7 @@ returns table (
 )
 language sql stable security definer set search_path = public as $$
   select
-    p.id, p.name, p.gender,
+    p.id, p.name, p.name_hanja, p.gender,
     p.birth_year,
     case when e.ce or (p.vis->>'birth_md')::boolean then p.birth_md end,
     p.birth_lunar,
@@ -480,8 +482,8 @@ create policy comments_delete on public.comments for delete using (author_id = a
 -- 8. 사진 저장소 (비공개 버킷, 경로: <person_id>/<파일명>)
 -- =========================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('photos', 'photos', false, 5242880, array['image/jpeg','image/png','image/webp'])
-on conflict (id) do nothing;
+values ('photos', 'photos', false, 10485760, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists photos_read   on storage.objects;
 drop policy if exists photos_insert on storage.objects;

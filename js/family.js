@@ -114,6 +114,7 @@ function personBtn(p) {
     ${img ? `<img src="${esc(img)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
     ${kinLabel ? `<span class="kin${isRef ? ' is-ref' : ''}">${esc(kinLabel)}</span>` : ''}
     <span class="nm">${esc(p.name)}</span>
+    ${p.name_hanja ? `<span class="hj" lang="zh">${esc(p.name_hanja)}</span>` : ''}
     ${yrs ? `<span class="yr">${esc(yrs)}</span>` : ''}
     ${ageText(p) ? `<span class="yr">${esc(ageText(p))}</span>` : ''}
   </button>`;
@@ -173,7 +174,7 @@ function drawKinList(refId) {
       <caption class="sr-only">${esc(ref.name)} 기준 가족 호칭표: 이름, 호칭, 부를 때, 촌수, 구분, 관계</caption>
       <thead><tr><th scope="col">이름</th><th scope="col">호칭 (가리킬 때)</th><th scope="col">부를 때</th><th scope="col">촌수</th><th scope="col">구분</th><th scope="col">관계</th></tr></thead>
       <tbody>${rows.map(({ p, k }) => `<tr${k?.side === 'self' ? ' class="ref-row"' : ''}>
-        <th scope="row"><button type="button" class="linkish" data-pid="${esc(p.id)}">${esc(p.name)}</button></th>
+        <th scope="row"><button type="button" class="linkish" data-pid="${esc(p.id)}">${esc(p.name)}</button>${p.name_hanja ? ` <span class="muted" lang="zh">${esc(p.name_hanja)}</span>` : ''}</th>
         <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong></td>
         <td>${esc(k?.call || '')}</td>
         <td class="nowrap">${k ? (k.side === 'self' ? '—' : k.chon != null ? `${k.chon}촌` : '인척') : '—'}</td>
@@ -217,7 +218,7 @@ export function openDetail(id) {
     <div class="detail-head">
       ${img ? `<img class="detail-photo" src="${esc(img)}" alt="${esc(p.name)} 사진">` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       <div>
-        <h2>${esc(p.name)}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}</h2>
+        <h2>${esc(p.name)}${p.name_hanja ? ` <span class="hanja" lang="zh">${esc(p.name_hanja)}</span>` : ''}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}</h2>
         <p class="muted">${esc([p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
       </div>
     </div>
@@ -285,7 +286,7 @@ export function openDetail(id) {
 
 // ---------------- 변경 이력 ----------------
 const FIELD_LABEL = {
-  name: '이름', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
+  name: '이름', name_hanja: '한자 이름', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
   is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
   father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
   phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '순서',
@@ -344,7 +345,10 @@ export function openEdit(p, preset = {}) {
       <h2>${p ? esc(p.name) + ' 정보 수정' : '구성원 추가'}</h2>
 
       <fieldset><legend>기본 정보</legend>
-        <label>이름 <span class="req">(필수)</span><input type="text" name="name" required value="${esc(v.name)}"></label>
+        <div class="grid2">
+          <label>이름 <span class="req">(필수)</span><input type="text" name="name" required value="${esc(v.name)}"></label>
+          <label>한자 이름 <input type="text" name="name_hanja" lang="zh" placeholder="예: 宋承賢" value="${esc(v.name_hanja)}"></label>
+        </div>
         <div class="radios" role="radiogroup" aria-label="성별">
           <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
           <label><input type="radio" name="gender" value="F" ${v.gender === 'F' ? 'checked' : ''}> 여</label>
@@ -370,12 +374,15 @@ export function openEdit(p, preset = {}) {
         <label>아버지 <select name="father_id">${options(p?.id, v.father_id, (x) => x.gender !== 'F')}</select></label>
         <label>어머니 <select name="mother_id">${options(p?.id, v.mother_id, (x) => x.gender !== 'M')}</select></label>
         <label>배우자 <select name="spouse_id">${options(p?.id, v.spouse_id)}</select></label>
+        ${p ? `<p class="hint-row"><strong>자녀</strong> ${esc(state.persons.filter((x) => x.father_id === p.id || x.mother_id === p.id).sort(sortPersons).map((x) => x.name).join(', ') || '없음')}
+          <span class="muted">· 자녀는 각 자녀 정보의 아버지·어머니로 자동 연결돼요. 새 자녀는 상세 화면의 ‘자녀 추가’로 등록하세요.</span></p>` : ''}
       </fieldset>
 
       <fieldset><legend>선택 정보 <span class="muted">· ‘공개’를 끄면 관리자·본인·직계 가족만 볼 수 있어요</span></legend>
         <div class="opt photo-row">
           ${img ? `<img class="thumb" src="${esc(img)}" alt="현재 사진">` : ''}
-          <label>사진 <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+          <label>사진 <span class="muted">(JPG·PNG 등 일반 이미지, 최대 10MB, GIF 불가)</span>
+            <input type="file" name="photo" accept="${PHOTO_ACCEPT}"></label>
           ${visBox('photo', vis)}
         </div>
         ${img ? `<label class="check"><input type="checkbox" name="photo_remove"> 현재 사진 삭제</label>` : ''}
@@ -396,8 +403,26 @@ export function openEdit(p, preset = {}) {
 
   const form = body.querySelector('#personForm');
   form.is_deceased.onchange = () => (form.querySelector('.death').hidden = !form.is_deceased.checked);
+  form.photo.onchange = () => {
+    const f = form.photo.files[0];
+    const err = f && checkPhoto(f);
+    form.querySelector('#formMsg').textContent = err || '';
+    if (err) form.photo.value = '';
+  };
   form.querySelector('[data-cancel]').onclick = () => (p ? openDetail(p.id) : closeModal());
   form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p); };
+}
+
+// 사진 업로드 규칙
+const PHOTO_EXT = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'heic', 'heif', 'avif'];
+const PHOTO_ACCEPT = PHOTO_EXT.map((e) => '.' + e).join(',');
+const PHOTO_MAX = 10 * 1024 * 1024;
+function checkPhoto(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'gif' || file.type === 'image/gif') return 'GIF 파일은 올릴 수 없어요. JPG나 PNG로 올려 주세요.';
+  if (!PHOTO_EXT.includes(ext)) return `지원하지 않는 형식이에요 (.${ext}). JPG, JPEG, PNG 같은 일반 이미지만 올릴 수 있어요.`;
+  if (file.size > PHOTO_MAX) return `사진이 ${(file.size / 1024 / 1024).toFixed(1)}MB예요. 10MB 이하로 올려 주세요.`;
+  return null;
 }
 
 const MD_RE = /^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
@@ -428,6 +453,7 @@ async function savePerson(form, p) {
 
   const row = {
     name: val('name'),
+    name_hanja: val('name_hanja'),
     gender: form.querySelector('[name=gender]:checked')?.value || null,
     birth_year: num('birth_year'),
     birth_md,
@@ -444,6 +470,9 @@ async function savePerson(form, p) {
     vis,
   };
   if (row.birth_year && row.death_year && row.death_year < row.birth_year) return fail('사망연도가 출생연도보다 빨라요.', form.death_year);
+  const photoFile = form.photo.files[0];
+  const photoErr = photoFile && checkPhoto(photoFile);
+  if (photoErr) return fail(photoErr, form.photo);
 
   msg.textContent = '저장 중…';
   const q = p ? sb.from('persons').update(row).eq('id', p.id).select('id, photo_path') : sb.from('persons').insert(row).select('id, photo_path');
@@ -458,7 +487,9 @@ async function savePerson(form, p) {
   try {
     if (file) {
       msg.textContent = '사진 올리는 중…';
-      const blob = await resizeImage(file);
+      const blob = await resizeImage(file).catch(() => {
+        throw new Error('이 기기 브라우저에서 사진을 읽지 못했어요. HEIC 사진이면 JPG로 바꿔서 올려 주세요.');
+      });
       const path = `${id}/${Date.now()}.jpg`;
       const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
       if (up.error) throw up.error;
