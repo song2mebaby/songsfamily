@@ -1,4 +1,103 @@
-import { sb, $, esc, nl2br, uid, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate, fmtDateTime } from './core.js';
+import { sb, $, esc, nl2br, uid, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate, fmtDateTime, resizeImage, openLightbox } from './core.js';
+
+// ================= 본문 이미지 =================
+// 본문에는 [[사진:경로]]로 저장하고, 보여줄 때 이미지로 바꿈 (비공개 버킷 board)
+const IMG_RE = /\[\[사진:([^\]\s]+)\]\]/g;
+const IMG_EXT = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'heic', 'heif', 'avif'];
+const imgPaths = (t) => [...(t || '').matchAll(IMG_RE)].map((m) => m[1]);
+
+async function signBoard(paths) {
+  if (!paths.length) return {};
+  const { data } = await sb.storage.from('board').createSignedUrls(paths, 3600);
+  const map = {};
+  (data || []).forEach((d) => { if (d.signedUrl) map[d.path] = d.signedUrl; });
+  return map;
+}
+
+// 본문 → HTML (글자는 이스케이프, 사진 자리는 이미지)
+async function richBody(text, caption) {
+  const urls = await signBoard(imgPaths(text));
+  let out = '', last = 0, n = 0;
+  for (const m of (text || '').matchAll(IMG_RE)) {
+    out += nl2br(text.slice(last, m.index).replace(/^\n|\n$/g, ''));
+    n += 1;
+    const u = urls[m[1]];
+    out += u
+      ? `<figure class="post-img"><button type="button" class="img-zoom" data-src="${esc(u)}" aria-label="사진 ${n} 크게 보기"><img src="${esc(u)}" alt="${esc(caption)} 사진 ${n}" loading="lazy"></button></figure>`
+      : `<p class="muted">(사진 ${n}을 불러오지 못했어요)</p>`;
+    last = m.index + m[0].length;
+  }
+  return out + nl2br(text?.slice(last).replace(/^\n/, '') || '');
+}
+
+function bindZoom(root, caption) {
+  root.querySelectorAll('.img-zoom').forEach((b) => (b.onclick = () => openLightbox(b.dataset.src, caption)));
+}
+
+async function uploadBoardImage(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'gif' || file.type === 'image/gif') throw new Error('GIF 파일은 올릴 수 없어요.');
+  if (file.name.includes('.') && !IMG_EXT.includes(ext)) throw new Error(`지원하지 않는 형식이에요 (.${ext}).`);
+  if (file.size > 10 * 1024 * 1024) throw new Error(`사진이 ${(file.size / 1024 / 1024).toFixed(1)}MB예요. 10MB 이하로 올려 주세요.`);
+  const blob = await resizeImage(file, 1600);
+  const path = `${uid()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await sb.storage.from('board').upload(path, blob, { contentType: 'image/jpeg' });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
+// 글쓰기 창: 사진 버튼, 붙여넣기, 미리보기
+function setupImageEditor(form) {
+  const ta = form.body;
+  const strip = form.querySelector('.img-strip');
+  const file = form.querySelector('.img-file');
+  const status = form.querySelector('.img-status');
+  let urls = {};
+
+  const refresh = async () => {
+    const paths = imgPaths(ta.value);
+    const need = paths.filter((p) => !urls[p]);
+    if (need.length) Object.assign(urls, await signBoard(need));
+    strip.innerHTML = paths.map((p, i) => `<li>
+        ${urls[p] ? `<img src="${esc(urls[p])}" alt="사진 ${i + 1} 미리보기">` : '<span class="muted">…</span>'}
+        <span class="n">사진 ${i + 1}</span>
+        <button type="button" class="linkish sm" data-rm="${esc(p)}">빼기</button></li>`).join('');
+    strip.hidden = !paths.length;
+    strip.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => {
+      ta.value = ta.value.replace(`[[사진:${b.dataset.rm}]]`, '').replace(/\n{3,}/g, '\n\n');
+      refresh();
+    }));
+  };
+
+  const insertFiles = async (files) => {
+    files = [...files].filter(Boolean);
+    if (!files.length) return;
+    let ok = 0;
+    for (const [i, f] of files.entries()) {
+      status.textContent = `사진 올리는 중… (${i + 1}/${files.length})`;
+      try {
+        const path = await uploadBoardImage(f);
+        const pos = ta.selectionStart ?? ta.value.length;
+        const before = ta.value.slice(0, pos), after = ta.value.slice(pos);
+        const tok = `${before && !before.endsWith('\n') ? '\n' : ''}[[사진:${path}]]\n`;
+        ta.value = before + tok + after;
+        ta.selectionStart = ta.selectionEnd = pos + tok.length;
+        ok += 1;
+      } catch (err) { toast(err.message, true); }
+    }
+    status.textContent = ok ? `사진 ${ok}장을 넣었어요.` : '';
+    refresh();
+  };
+
+  form.querySelector('.img-add').onclick = () => file.click();
+  file.onchange = () => { insertFiles(file.files); file.value = ''; };
+  ta.addEventListener('paste', (e) => {
+    const imgs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (imgs.length) { e.preventDefault(); insertFiles(imgs); }
+  });
+  ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(refresh, 400); });
+  refresh();
+}
 import { catLabel } from './dashboard.js';
 
 const canManage = (row) => row.author_id === uid() || isAdmin();
@@ -55,7 +154,7 @@ export async function renderNotices(view, id) {
       ? rows.map((n) => `<li${n.pinned ? ' class="pinned"' : ''}><a href="#/notices/${esc(n.id)}">
           <span class="badge c-${esc(n.category)}">${esc(catLabel(n.category))}</span>
           ${n.pinned ? '<span class="tag">고정</span>' : ''}
-          <span class="b-title">${esc(n.title)}</span>
+          <span class="b-title">${esc(n.title)}${imgPaths(n.body).length ? ' <span class="has-img" aria-label="사진 있음" title="사진 있음">📷</span>' : ''}</span>
           <span class="muted">${n.event_date ? '일시 ' + esc(fmtDate(n.event_date)) + ' · ' : ''}${esc(n.author_name)} · ${esc(fmtDate(n.created_at))}</span>
         </a></li>`).join('')
       : '<li class="muted empty-row">등록된 글이 없어요.</li>';
@@ -81,12 +180,14 @@ async function renderNoticeDetail(view, id) {
       ${n.event_date || n.event_place ? `<dl class="kv box">
         ${n.event_date ? `<dt>일시</dt><dd>${esc(fmtDate(n.event_date))} ${esc(n.event_time || '')}</dd>` : ''}
         ${n.event_place ? `<dt>장소</dt><dd>${esc(n.event_place)}</dd>` : ''}</dl>` : ''}
-      <div class="post-body">${nl2br(n.body)}</div>
+      <div class="post-body" id="nBody"><p class="muted">불러오는 중…</p></div>
       ${canManage(n) || isAdmin() ? `<div class="actions">
         ${isAdmin() ? `<button type="button" class="btn" id="shortLink">짧은 링크 만들기</button>` : ''}
         ${canManage(n) ? `<button type="button" class="btn danger" id="del">삭제</button><button type="button" class="btn" id="edit">수정</button>` : ''}</div>` : ''}
     </article>
     <section class="comments-wrap" id="cmt"></section>`;
+  $('#nBody').innerHTML = await richBody(n.body, n.title);
+  bindZoom($('#nBody'), n.title);
   $('#shortLink')?.addEventListener('click', async (e) => {
     const b = e.currentTarget;
     b.disabled = true; b.textContent = '만드는 중…';
@@ -124,12 +225,21 @@ function editNotice(n) {
         <label>시간 <input type="text" name="event_time" placeholder="예: 오후 1시" value="${esc(v.event_time)}"></label>
       </div>
       <label>장소 <input type="text" name="event_place" value="${esc(v.event_place)}"></label>
-      <label>내용 <textarea name="body" rows="6">${esc(v.body)}</textarea></label>
+      <label for="nfBody">내용</label>
+      <div class="img-tools">
+        <button type="button" class="btn sm img-add">📷 사진 넣기</button>
+        <span class="muted sm">글 사이 원하는 곳에 커서를 두고 누르세요. 사진을 복사해 붙여넣어도 돼요.</span>
+        <input type="file" class="img-file" accept="image/*" multiple hidden>
+      </div>
+      <textarea id="nfBody" name="body" rows="8">${esc(v.body)}</textarea>
+      <p class="muted sm img-status" aria-live="polite"></p>
+      <ul class="img-strip" hidden></ul>
       ${isAdmin() ? `<label class="check"><input type="checkbox" name="pinned" ${v.pinned ? 'checked' : ''}> 상단 고정</label>` : ''}
       <p class="msg" role="alert" id="nfMsg"></p>
       <div class="actions"><button type="button" class="btn ghost" data-x>취소</button><button type="submit" class="btn primary">저장</button></div>
     </form>`);
   body.querySelector('[data-x]').onclick = closeModal;
+  setupImageEditor(body.querySelector('#nf'));
   body.querySelector('#nf').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;

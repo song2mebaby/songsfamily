@@ -549,3 +549,15 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 @media (max-width: 480px) {
   .grid2 { grid-template-columns: 1fr; }
 }
+
+/* 공지 본문 이미지 */
+.post-img { margin: 12px 0; }
+.post-img .img-zoom { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.post-img img { display: block; max-width: 100%; max-height: 70vh; height: auto; border-radius: 10px; border: 1px solid var(--line, #e6e3ec); }
+.img-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 6px; }
+.muted.sm, .sm.muted { font-size: .8rem; }
+.img-status:empty { display: none; }
+.img-strip { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.img-strip li { width: 86px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .78rem; }
+.img-strip img { width: 86px; height: 86px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line, #e6e3ec); }
+.has-img { font-size: .85em; }
