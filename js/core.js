@@ -46,6 +46,25 @@ export function openModal(html, { wide = false } = {}) {
 }
 export const closeModal = () => $('#modal').close();
 
+/** 사진 크게 보기 (상세 창 위에 겹쳐서 열림) */
+export function openLightbox(src, caption = '') {
+  const lb = $('#lightbox');
+  $('#lbImg').src = src;
+  $('#lbImg').alt = caption ? `${caption} 사진` : '사진';
+  $('#lbCap').textContent = caption;
+  if (!lb.dataset.ready) {
+    lb.dataset.ready = '1';
+    lb.querySelector('.lb-close').onclick = () => lb.close();
+    // 바깥(어두운 배경)을 누르면 닫기
+    lb.addEventListener('click', (e) => {
+      const r = lb.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lb.close();
+    });
+  }
+  lb.showModal();
+  lb.querySelector('.lb-close').focus();
+}
+
 export function confirmBox(message) {
   return window.confirm(message);
 }

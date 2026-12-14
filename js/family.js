@@ -1,5 +1,5 @@
 import {
-  sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox,
+  sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, openLightbox,
   loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
   solarDate, dayCount, nextMilestone, fmtMD, today, nextOccurrence,
   AGE_MILESTONES, WEDDING_MILESTONES, weddingMilestone, nextBigDay, birthTimeText,
@@ -231,7 +231,7 @@ export function openDetail(id) {
 
   const body = openModal(`
     <div class="detail-head">
-      ${img ? `<img class="detail-photo" src="${esc(img)}" alt="${esc(p.name)} 사진">` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+      ${img ? `<button type="button" class="photo-zoom" data-zoom="${esc(img)}" aria-label="${esc(p.name)} 사진 크게 보기"><img class="detail-photo" src="${esc(img)}" alt=""></button>` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       <div>
         <h2>${esc(p.name)}${p.name_hanja ? ` <span class="hanja" lang="zh">${esc(p.name_hanja)}</span>` : ''}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}</h2>
         <p class="muted">${esc([p.generation ? `${p.generation}세(世)` : '', p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
@@ -271,6 +271,8 @@ export function openDetail(id) {
     </div>`);
 
   body.onclick = async (e) => {
+    const zb = e.target.closest('[data-zoom]');
+    if (zb) return openLightbox(zb.dataset.zoom, p.name);
     const go = e.target.closest('[data-goto]');
     if (go) return openDetail(go.dataset.goto);
     const act = e.target.closest('[data-act]')?.dataset.act;

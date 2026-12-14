@@ -121,7 +121,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .date-row .vis { margin-bottom: 18px; }
 .lvl select { min-width: 140px; }
 @media (max-width: 600px) { .date-row { grid-template-columns: 1fr 1fr; } }
-.photo-row .thumb { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 12px; }
+.photo-row .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 12px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .msg { min-height: 1.3em; font-size: .88rem; color: var(--danger); margin: 8px 0 0; }
 .msg.ok { color: var(--ok); }
@@ -219,7 +219,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 }
 .ann-list li:first-child .ann { border-top: 0; }
 .ann:hover { background: #fafafa; }
-.ann img, .ann .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; }
+.ann img, .ann .avatar { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; flex: none; }
 .ann-main { flex: 1; min-width: 0; }
 .ann-date { display: block; font-size: .84rem; color: var(--sub); }
 .dday { font-weight: 700; font-size: .88rem; color: var(--sub); }
@@ -233,9 +233,9 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 /* ---------- avatar ---------- */
 .avatar {
   display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
-  border-radius: 50%; background: var(--primary-100); color: var(--primary-700); font-weight: 600;
+  border-radius: 10px; background: var(--primary-100); color: var(--primary-700); font-weight: 600;
 }
-.avatar.lg { width: 84px; height: 84px; font-size: 1.6rem; }
+.avatar.lg { width: 84px; height: 84px; font-size: 1.6rem; border-radius: 16px; }
 
 /* ---------- tree ---------- */
 .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -270,7 +270,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
   border-radius: var(--radius); background: #fff; color: var(--ink); border: 1px solid var(--line);
 }
 .person:hover { background: var(--pearl); border-color: var(--primary); }
-.person img, .person .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: flex; margin: 0 auto 6px; }
+.person img, .person .avatar { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: flex; margin: 0 auto 6px; }
 .person .nm { display: block; font-weight: 600; font-size: .92rem; }
 .person .hj { display: block; font-size: .78rem; color: var(--sub); margin-top: -1px; }
 .person .yr { display: block; font-size: .75rem; color: var(--muted); }
@@ -413,7 +413,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .pk-more { padding: 8px 10px; font-size: .85rem; }
 .hint-row { font-size: .88rem; margin: 10px 0 4px; }
 .detail-head p { margin: 4px 0 0; }
-.detail-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
+.detail-photo { width: 84px; height: 84px; border-radius: 16px; object-fit: cover; flex: none; }
 .logs { list-style: none; padding: 0; margin: 0; }
 .logs .log { padding: 10px 0; border-top: 1px solid var(--line); font-size: .9rem; }
 .logs .log ul { margin: 6px 0 0; padding-left: 18px; color: var(--sub); }
@@ -483,6 +483,21 @@ table.hang s { color: var(--muted); }
 .site-footer .ft-links { margin-bottom: 6px; }
 .site-footer .ft-links a { font-weight: 600; }
 .site-footer .copy { margin-top: 6px; color: var(--muted); }
+
+/* ---------- lightbox ---------- */
+.photo-zoom { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 16px; flex: none; }
+.photo-zoom .detail-photo { display: block; }
+.photo-zoom:hover .detail-photo { box-shadow: 0 0 0 3px var(--primary-100); }
+dialog.lightbox {
+  width: fit-content; max-width: 94vw; max-height: 94vh; margin: auto; padding: 12px 14px 14px;
+  background: #fff; border-radius: 16px; box-shadow: 0 16px 60px rgba(0,0,0,.35); overflow: hidden;
+}
+dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
+.lb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; min-width: 240px; }
+.lb-cap { margin: 0; font-weight: 700; }
+.lightbox .lb-close { position: static; flex: none; }
+/* 원본 비율 그대로: 가로·세로 중 큰 쪽만 화면에 맞춤 */
+.lightbox img { display: block; width: auto; height: auto; max-width: min(88vw, 800px); max-height: 78vh; object-fit: contain; border-radius: 10px; margin: 0 auto; }
 
 /* ---------- toast ---------- */
 .toast {

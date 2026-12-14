@@ -1,5 +1,5 @@
 // 내 정보: 가계도 속 나 연결(온보딩) + 내 정보 채우기
-import { sb, state, $, esc, toast, loadPersons, loadMembers, photoUrl, ageText, yearsText, confirmBox } from './core.js';
+import { sb, state, $, esc, toast, loadPersons, loadMembers, photoUrl, ageText, yearsText, confirmBox, openLightbox } from './core.js';
 import { openEdit, openDetail } from './family.js';
 import { sortPersons } from './tree.js';
 
@@ -42,7 +42,7 @@ export async function renderMe(view) {
       <button type="button" class="btn primary" id="editMe">내 정보 수정</button></div>
 
     <section class="panel me-card">
-      ${img ? `<img class="detail-photo" src="${esc(img)}" alt="${esc(p.name)} 사진">` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+      ${img ? `<button type="button" class="photo-zoom" id="meZoom" aria-label="내 사진 크게 보기"><img class="detail-photo" src="${esc(img)}" alt=""></button>` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       <div>
         <p class="me-name">${esc(p.name)} ${p.name_hanja ? `<span class="hanja" lang="zh">${esc(p.name_hanja)}</span>` : ''}</p>
         <p class="muted">${esc([p.generation ? `${p.generation}세(世)` : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
@@ -75,6 +75,7 @@ export async function renderMe(view) {
       </ul>
     </section>`;
 
+  view.querySelector('#meZoom')?.addEventListener('click', () => openLightbox(img, p.name));
   view.querySelector('#editMe').onclick = () => openEdit(p, {}, { afterSave: () => renderMe(view) });
   view.querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => openDetail(b.dataset.pid)));
   view.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => addRelative(view, p, b.dataset.add)));
