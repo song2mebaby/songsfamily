@@ -1,4 +1,5 @@
 // 지신공파 유래 (여산 송씨 역사)
+import { genBadge } from './dates.js';
 // 인물·지명은 위키백과로 연결: 제목이 정확히 일치하는 문서가 있으면 바로 이동, 없으면 검색 결과로 이동
 const W = (term, label = term) =>
   `<a class="wiki" href="https://ko.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(term)}&amp;go=Go" target="_blank" rel="noopener">${label}<span class="sr-only"> (위키백과, 새 창)</span></a>`;
@@ -109,7 +110,7 @@ export function renderOrigin(view) {
         <tbody>${HANGNYEOL.map(([se, k, h, pos, alt]) => {
           const form = (kk, hh) => (pos === '앞' ? `${kk}(${hh})○` : `○${kk}(${hh})`);
           return `<tr${alt ? ' class="alt-row"' : ''}>
-          <th scope="row">${se}세</th>
+          <th scope="row">${genBadge(se, 'static')}<span class="sr-only">${se}세</span></th>
           <td>${alt
             ? `<s aria-hidden="true">${k}(${h})</s><span class="sr-only">원래 ${k}(${h})에서</span> <span aria-hidden="true">→</span> <strong>${alt.k}</strong> <span lang="zh">(${alt.h})</span>으로 대체`
             : `<strong>${k}</strong> <span lang="zh">(${h})</span>`}</td>

@@ -138,3 +138,14 @@ export function birthTimeText(t) {
   const hh = h % 12 === 0 ? 12 : h % 12;
   return `${ap} ${hh}시${m ? ` ${m}분` : ''} (${si}시)`;
 }
+
+// ---------- 세(世) 뱃지 ----------
+// 지신공파 항렬 오행 순환(24세 金 → 25세 水 → 26세 木 → 27세 火 → 28세 土 …)에 맞춰 색을 정함
+const OH = [['金', 'metal'], ['水', 'water'], ['木', 'wood'], ['火', 'fire'], ['土', 'earth']];
+export const ohaengOf = (g) => OH[(((g - 24) % 5) + 5) % 5];
+/** 세 뱃지 HTML (장식용: 읽기는 aria-label 등 다른 곳에서) */
+export function genBadge(g, extraClass = '') {
+  if (!g) return '';
+  const [han, key] = ohaengOf(g);
+  return `<span class="gen-badge oh-${key} ${extraClass}" title="${g}세 · ${han}" aria-hidden="true">${g}<small>世</small></span>`;
+}
