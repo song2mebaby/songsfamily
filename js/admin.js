@@ -154,7 +154,7 @@ async function changeLogs(body) {
 }
 
 // ---------- 백업 ----------
-const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
+const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'leaders', 'person_photos', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
 
 async function fetchAll(table) {
   if (table === 'persons') { // 연락처 열은 직접 조회 불가 → 관리자 전용 함수 사용

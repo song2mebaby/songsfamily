@@ -1,5 +1,5 @@
 import {
-  sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, openLightbox,
+  sb, state, $, $$, esc, nl2br, isAdmin, toast, isLeader, parentKey, LEADER_ICON, openModal, closeModal, confirmBox, openLightbox,
   loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
   solarDate, dayCount, nextMilestone, fmtMD, today, nextOccurrence,
   AGE_MILESTONES, WEDDING_MILESTONES, weddingMilestone, nextBigDay, birthTimeText, genBadge,
@@ -113,11 +113,12 @@ function personBtn(p) {
   const cls = ['person', p.gender || '', p.is_deceased ? 'dead' : '', me ? 'me' : '', isRef ? 'ref' : ''].join(' ');
   const yrs = yearsText(p);
   const kinLabel = isRef ? '호칭 기준' : k?.term;
-  const label = [p.name, genOf(p) ? `${genOf(p)}세` : '', kinLabel, me ? '(나)' : '', p.is_deceased ? '작고' : '', ageText(p), '상세 보기'].filter(Boolean).join(', ');
+  const label = [p.name, genOf(p) ? `${genOf(p)}세` : '', isLeader(p) ? '반장' : '', kinLabel, me ? '(나)' : '', p.is_deceased ? '작고' : '', ageText(p), '상세 보기'].filter(Boolean).join(', ');
   return `<button type="button" class="${cls}" data-id="${esc(p.id)}" aria-label="${esc(label)}">
     <span class="ph">
       ${img ? `<img src="${esc(img)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       ${genBadge(genOf(p))}
+      ${isLeader(p) ? `<span class="leader-badge" title="반장 (형제 대표 연락책)">${LEADER_ICON}</span>` : ''}
     </span>
     ${kinLabel ? `<span class="kin${isRef ? ' is-ref' : ''}">${esc(kinLabel)}</span>` : ''}
     <span class="nm">${esc(p.name)}${p.name_hanja ? ` <span class="hj" lang="zh">${esc(p.name_hanja)}</span>` : ''}</span>
@@ -236,7 +237,7 @@ export function openDetail(id) {
     <div class="detail-head">
       ${img ? `<button type="button" class="photo-zoom" data-zoom="${esc(img)}" aria-label="${esc(p.name)} 사진 크게 보기"><img class="detail-photo" src="${esc(img)}" alt=""></button>` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       <div>
-        <h2>${esc(p.name)}${p.name_hanja ? ` <span class="hanja" lang="zh">${esc(p.name_hanja)}</span>` : ''}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}</h2>
+        <h2>${esc(p.name)}${p.name_hanja ? ` <span class="hanja" lang="zh">${esc(p.name_hanja)}</span>` : ''}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}${isLeader(p) ? ` <span class="tag leader-tag">${LEADER_ICON}반장</span>` : ''}</h2>
         <p class="muted">${esc([p.generation ? `${p.generation}세(世)` : '', p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
       </div>
     </div>
@@ -663,6 +664,12 @@ export function openEdit(p, preset = {}, opts = {}) {
           ${levelSel('marriage', '결혼', vis)}
         </div>
         <p class="muted small">결혼 정보는 배우자에게도 똑같이 저장돼요.</p>
+        ${p && parentKey(p) ? (() => {
+          const cur = state.byId.get(state.leaders?.get(parentKey(p)));
+          return `<div class="leader-row">
+          <label class="check"><input type="checkbox" name="is_leader" ${isLeader(p) ? 'checked' : ''}> <span class="leader-ico">${LEADER_ICON}</span> <strong>반장</strong> (형제 대표 연락책)</label>
+          <p class="muted small">부모 아래 형제 중 한 명만 반장이에요. ${cur && cur.id !== p.id ? `지금 반장은 <strong>${esc(cur.name)}</strong> 님이에요. 체크하고 저장하면 이 사람으로 바뀌어요.` : '체크하고 저장하면 반장이 돼요. 나중에 다른 형제가 체크하면 그 사람으로 바뀌어요.'}</p>
+        </div>`; })() : ''}
         ${p ? `<p class="hint-row"><strong>자녀</strong> ${esc(state.persons.filter((x) => x.father_id === p.id || x.mother_id === p.id).sort(sortPersons).map((x) => x.name).join(', ') || '없음')}
           <span class="muted">· 자녀는 각 자녀 정보의 아버지·어머니로 자동 연결돼요. 새 자녀는 상세 화면의 ‘자녀 추가’로 등록하세요.</span></p>` : ''}
       </fieldset>
@@ -898,6 +905,18 @@ async function savePerson(form, p, opts = {}) {
     } else if (form.photo_remove?.checked && oldPath) {
       await sb.from('persons').update({ photo_path: null }).eq('id', id);
       await sb.storage.from('photos').remove([oldPath]);
+    }
+    // 반장: 체크하면 지정(같은 부모 아래 이전 반장은 자동 교체), 해제하면 삭제
+    if (form.is_leader) {
+      const saved = state.byId.get(id) || p;
+      const pk = form.father_id.value || form.mother_id.value || parentKey(saved);
+      const was = isLeader(p);
+      if (form.is_leader.checked && pk && !was) {
+        const r = await sb.from('leaders').upsert({ parent_id: pk, person_id: id }, { onConflict: 'parent_id' });
+        if (r.error) throw new Error('반장 지정 실패: ' + r.error.message);
+      } else if (!form.is_leader.checked && was) {
+        await sb.from('leaders').delete().eq('parent_id', parentKey(p)).eq('person_id', id);
+      }
     }
     // 추가 사진: 삭제 → 업로드
     const del = (form._extras || []).filter((x) => form.querySelector(`[name="ep_del"][value="${x.id}"]`)?.checked);

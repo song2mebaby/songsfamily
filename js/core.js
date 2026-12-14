@@ -75,6 +75,9 @@ export async function loadPersons() {
   if (error) throw error;
   state.persons = data || [];
   state.byId = new Map(state.persons.map((p) => [p.id, p]));
+  // 반장: 부모(아버지 우선) → 반장 인물
+  const { data: lead } = await sb.from('leaders').select('parent_id, person_id');
+  state.leaders = new Map((lead || []).map((l) => [l.parent_id, l.person_id]));
   const paths = state.persons.map((p) => p.photo_path).filter(Boolean);
   state.photoUrls = new Map();
   if (paths.length) {
@@ -90,6 +93,14 @@ export async function loadMembers() {
   return state.members;
 }
 
+/** 반장 여부 (부모 아래 형제 대표 연락책) */
+export const parentKey = (p) => p?.father_id || p?.mother_id || null;
+export const isLeader = (p) => !!p && !!parentKey(p) && state.leaders?.get(parentKey(p)) === p.id;
+export const LEADER_ICON = `<svg viewBox="0 0 20 22" width="18" height="20" aria-hidden="true" focusable="false">
+  <path d="M6.2 11.5 3.6 20.5l3.3-1.6 2 3 1.6-9.2z" fill="#c0392b"/><path d="M13.8 11.5l2.6 9-3.3-1.6-2 3-1.6-9.2z" fill="#a93226"/>
+  <circle cx="10" cy="8" r="7.2" fill="#e2b23c" stroke="#9a7413" stroke-width="1.2"/>
+  <circle cx="10" cy="8" r="4.6" fill="none" stroke="#fff3c4" stroke-width="1"/>
+  <path d="m10 4.9 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L6.8 7.2 9 6.9z" fill="#fff8dc"/></svg>`;
 export const photoUrl = (p) => (p?.photo_path ? state.photoUrls.get(p.photo_path) : null);
 
 /** 이미지 축소 후 JPEG Blob (최대 800px) */
