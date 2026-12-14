@@ -1,0 +1,507 @@
+-- =========================================================
+-- 송가네 가계도 v2 - Supabase 스키마
+-- Supabase 대시보드 > SQL Editor 에 전체 붙여넣고 Run
+-- (이전 버전을 실행했다면 맨 아래 [초기화] 부분을 먼저 실행하세요)
+-- =========================================================
+create extension if not exists "pgcrypto";
+
+-- =========================================================
+-- 1. 테이블
+-- =========================================================
+
+-- 가족 구성원
+create table if not exists public.persons (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  gender      text check (gender in ('M','F')),
+  birth_year  int  check (birth_year between 1700 and 2200),
+  birth_md    text check (birth_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
+  birth_lunar boolean not null default false,
+  is_deceased boolean not null default false,
+  death_year  int  check (death_year between 1700 and 2200),
+  death_md    text check (death_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
+  death_lunar boolean not null default false,
+  father_id   uuid references public.persons(id) on delete set null,
+  mother_id   uuid references public.persons(id) on delete set null,
+  spouse_id   uuid references public.persons(id) on delete set null,
+  sort_order  int  default 0,
+  bio         text,
+  -- 선택 정보
+  photo_path  text,
+  phone       text,
+  region      text,
+  email       text,
+  kakao_id    text,
+  -- 항목별 공개 여부 (true = 승인된 가족 모두 공개, false = 관리자·본인·직계만)
+  vis jsonb not null default
+    '{"photo":true,"birth_md":true,"death_md":true,"region":true,"phone":false,"email":false,"kakao":false}',
+  created_by  uuid references auth.users(id) default auth.uid(),
+  updated_by  uuid references auth.users(id),
+  created_at  timestamptz default now(),
+  updated_at  timestamptz default now()
+);
+
+-- 로그인 계정
+create table if not exists public.profiles (
+  id           uuid primary key references auth.users(id) on delete cascade,
+  email        text,
+  display_name text,
+  provider     text,
+  role         text not null default 'member'  check (role   in ('admin','member')),
+  status       text not null default 'pending' check (status in ('pending','approved','rejected')),
+  person_id    uuid references public.persons(id) on delete set null,
+  created_at   timestamptz default now()
+);
+
+-- 접속 로그
+create table if not exists public.access_logs (
+  id          bigserial primary key,
+  user_id     uuid references auth.users(id) on delete set null,
+  user_name   text,
+  event       text not null,          -- login / visit
+  user_agent  text,
+  at          timestamptz default now()
+);
+
+-- 정보 변경 로그 (트리거로만 기록, 화면에서 수정·삭제 불가)
+create table if not exists public.change_logs (
+  id              bigserial primary key,
+  table_name      text not null,
+  record_id       uuid,
+  record_label    text,
+  action          text not null,      -- INSERT / UPDATE / DELETE
+  changed_fields  text[],
+  old_data        jsonb,
+  new_data        jsonb,
+  changed_by      uuid,
+  changed_by_name text,
+  changed_at      timestamptz default now()
+);
+create index if not exists change_logs_record_idx on public.change_logs(record_id);
+
+-- 공지·경조사
+create table if not exists public.notices (
+  id          uuid primary key default gen_random_uuid(),
+  category    text not null default 'notice' check (category in ('notice','event','happy','sad')),
+  title       text not null,
+  body        text,
+  event_date  date,
+  event_time  text,
+  event_place text,
+  pinned      boolean not null default false,
+  author_id   uuid references auth.users(id) default auth.uid(),
+  author_name text,
+  created_at  timestamptz default now(),
+  updated_at  timestamptz default now()
+);
+
+-- 논의 안건
+create table if not exists public.issues (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  body        text,
+  status      text not null default 'open' check (status in ('open','closed')),
+  conclusion  text,
+  author_id   uuid references auth.users(id) default auth.uid(),
+  author_name text,
+  created_at  timestamptz default now(),
+  updated_at  timestamptz default now()
+);
+
+-- 설문
+create table if not exists public.polls (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  description text,
+  multiple    boolean not null default false,
+  anonymous   boolean not null default false,
+  closes_at   timestamptz,
+  closed      boolean not null default false,
+  author_id   uuid references auth.users(id) default auth.uid(),
+  author_name text,
+  created_at  timestamptz default now(),
+  updated_at  timestamptz default now()
+);
+create table if not exists public.poll_options (
+  id       uuid primary key default gen_random_uuid(),
+  poll_id  uuid not null references public.polls(id) on delete cascade,
+  label    text not null,
+  sort     int  default 0
+);
+create table if not exists public.poll_votes (
+  poll_id   uuid not null references public.polls(id) on delete cascade,
+  option_id uuid not null references public.poll_options(id) on delete cascade,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  voted_at  timestamptz default now(),
+  primary key (poll_id, option_id, user_id)
+);
+
+-- 댓글 (공지·논의·설문 공통)
+create table if not exists public.comments (
+  id          uuid primary key default gen_random_uuid(),
+  target_type text not null check (target_type in ('notice','issue','poll')),
+  target_id   uuid not null,
+  body        text not null,
+  author_id   uuid references auth.users(id) default auth.uid(),
+  author_name text,
+  created_at  timestamptz default now()
+);
+create index if not exists comments_target_idx on public.comments(target_type, target_id);
+
+-- =========================================================
+-- 2. 권한 헬퍼
+-- =========================================================
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin' and status = 'approved');
+$$;
+
+create or replace function public.is_approved() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and status = 'approved');
+$$;
+
+create or replace function public.my_name() returns text
+language sql stable security definer set search_path = public as $$
+  select display_name from profiles where id = auth.uid();
+$$;
+
+-- 본인 / 배우자 / 자녀 / 부모 / 내가 등록한 사람 → 수정 가능 + 비공개 항목 열람 가능
+create or replace function public.can_edit_person(pid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (
+    select 1
+    from persons p
+    join profiles me on me.id = auth.uid() and me.status = 'approved'
+    where p.id = pid and (
+         p.created_by = auth.uid()
+      or p.id        = me.person_id
+      or p.spouse_id = me.person_id
+      or p.father_id = me.person_id
+      or p.mother_id = me.person_id
+      or p.id in (select father_id from persons where id = me.person_id)
+      or p.id in (select mother_id from persons where id = me.person_id)
+    )
+  );
+$$;
+
+create or replace function public.photo_visible(pid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_approved() and exists (
+    select 1 from persons p
+    where p.id = pid and (coalesce((p.vis->>'photo')::boolean, true) or public.can_edit_person(p.id))
+  );
+$$;
+
+-- 만 나이 (생존: 오늘 기준 / 작고: 사망일 기준)
+create or replace function public.calc_age(by int, bmd text, deceased boolean, dy int, dmd text)
+returns int language sql immutable as $$
+  select case
+    when by is null then null
+    when deceased and dy is null then null
+    else (coalesce(dy, extract(year from (now() at time zone 'Asia/Seoul'))::int) - by)
+       - case
+           when bmd is not null
+            and coalesce(dmd, case when not deceased then to_char(now() at time zone 'Asia/Seoul','MM-DD') end) < bmd
+           then 1 else 0 end
+  end;
+$$;
+
+-- =========================================================
+-- 3. 구성원 조회 (비공개 항목 가림)
+-- =========================================================
+create or replace function public.list_persons()
+returns table (
+  id uuid, name text, gender text,
+  birth_year int, birth_md text, birth_lunar boolean,
+  is_deceased boolean, death_year int, death_md text, death_lunar boolean,
+  father_id uuid, mother_id uuid, spouse_id uuid, sort_order int, bio text,
+  photo_path text, phone text, region text, email text, kakao_id text,
+  vis jsonb, can_edit boolean, age int, age_exact boolean, updated_at timestamptz
+)
+language sql stable security definer set search_path = public as $$
+  select
+    p.id, p.name, p.gender,
+    p.birth_year,
+    case when e.ce or (p.vis->>'birth_md')::boolean then p.birth_md end,
+    p.birth_lunar,
+    p.is_deceased or p.death_year is not null,
+    p.death_year,
+    case when e.ce or (p.vis->>'death_md')::boolean then p.death_md end,
+    p.death_lunar,
+    p.father_id, p.mother_id, p.spouse_id, p.sort_order, p.bio,
+    case when e.ce or (p.vis->>'photo')::boolean  then p.photo_path end,
+    case when e.ce or (p.vis->>'phone')::boolean  then p.phone end,
+    case when e.ce or (p.vis->>'region')::boolean then p.region end,
+    case when e.ce or (p.vis->>'email')::boolean  then p.email end,
+    case when e.ce or (p.vis->>'kakao')::boolean  then p.kakao_id end,
+    case when e.ce then p.vis end,
+    e.ce,
+    public.calc_age(p.birth_year, p.birth_md, p.is_deceased or p.death_year is not null, p.death_year, p.death_md),
+    (p.birth_md is not null and not p.birth_lunar
+      and (not (p.is_deceased or p.death_year is not null) or (p.death_md is not null and not p.death_lunar))),
+    p.updated_at
+  from persons p
+  cross join lateral (select public.can_edit_person(p.id) as ce) e
+  where public.is_approved();
+$$;
+
+-- 승인된 가족 이름 목록 (이메일 등은 숨김)
+create or replace function public.member_directory()
+returns table (id uuid, display_name text, person_id uuid)
+language sql stable security definer set search_path = public as $$
+  select id, display_name, person_id from profiles
+  where status = 'approved' and public.is_approved();
+$$;
+
+-- =========================================================
+-- 4. 설문 투표 / 결과
+-- =========================================================
+create or replace function public.cast_vote(p_poll uuid, p_options uuid[])
+returns void language plpgsql security definer set search_path = public as $$
+declare pl polls;
+begin
+  if not public.is_approved() then raise exception '승인된 구성원만 투표할 수 있어요'; end if;
+  select * into pl from polls where id = p_poll;
+  if pl.id is null then raise exception '설문이 없어요'; end if;
+  if pl.closed or (pl.closes_at is not null and pl.closes_at < now()) then raise exception '마감된 설문이에요'; end if;
+  if not pl.multiple and coalesce(array_length(p_options,1),0) > 1 then raise exception '하나만 선택할 수 있어요'; end if;
+  if exists (select 1 from unnest(p_options) o where o not in (select id from poll_options where poll_id = p_poll)) then
+    raise exception '잘못된 선택지예요';
+  end if;
+  delete from poll_votes where poll_id = p_poll and user_id = auth.uid();
+  insert into poll_votes (poll_id, option_id, user_id)
+    select p_poll, o, auth.uid() from unnest(p_options) o;
+end $$;
+
+create or replace function public.poll_results(p_poll uuid)
+returns table (option_id uuid, votes int, voters text[], mine boolean)
+language sql stable security definer set search_path = public as $$
+  select o.id,
+         count(v.user_id)::int,
+         case when pl.anonymous then null
+              else array_remove(array_agg(pr.display_name order by v.voted_at), null) end,
+         bool_or(v.user_id = auth.uid())
+  from poll_options o
+  join polls pl on pl.id = o.poll_id
+  left join poll_votes v on v.option_id = o.id
+  left join profiles pr on pr.id = v.user_id
+  where o.poll_id = p_poll and public.is_approved()
+  group by o.id, pl.anonymous, o.sort
+  order by o.sort;
+$$;
+
+create or replace function public.poll_voter_count(p_poll uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select count(distinct user_id)::int from poll_votes where poll_id = p_poll and public.is_approved();
+$$;
+
+-- =========================================================
+-- 5. 접속 로그 기록
+-- =========================================================
+create or replace function public.log_access(p_event text, p_ua text)
+returns void language sql security definer set search_path = public as $$
+  insert into access_logs (user_id, user_name, event, user_agent)
+  select auth.uid(), public.my_name(), left(p_event, 20), left(p_ua, 300)
+  where auth.uid() is not null;
+$$;
+
+-- =========================================================
+-- 6. 트리거
+-- =========================================================
+
+-- 가입 시 프로필 자동 생성 (첫 가입자 = 관리자)
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare first_user boolean;
+begin
+  select not exists (select 1 from profiles) into first_user;
+  insert into profiles (id, email, display_name, provider, role, status)
+  values (
+    new.id, new.email,
+    coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'name',
+             new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'nickname',
+             split_part(coalesce(new.email, ''), '@', 1)),
+    coalesce(new.raw_app_meta_data->>'provider', 'email'),
+    case when first_user then 'admin' else 'member' end,
+    case when first_user then 'approved' else 'pending' end);
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 수정 시각/수정자
+create or replace function public.touch_row() returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  if tg_table_name = 'persons' then new.updated_by := auth.uid(); end if;
+  return new;
+end $$;
+
+-- 작성자 이름 자동 기록
+create or replace function public.set_author() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.author_id   := auth.uid();
+  new.author_name := coalesce(public.my_name(), '알 수 없음');
+  return new;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['persons','notices','issues','polls'] loop
+    execute format('drop trigger if exists %1$s_touch on public.%1$s', t);
+    execute format('create trigger %1$s_touch before update on public.%1$s for each row execute function public.touch_row()', t);
+  end loop;
+  foreach t in array array['notices','issues','polls','comments'] loop
+    execute format('drop trigger if exists %1$s_author on public.%1$s', t);
+    execute format('create trigger %1$s_author before insert on public.%1$s for each row execute function public.set_author()', t);
+  end loop;
+end $$;
+
+-- 배우자 양방향 동기화
+create or replace function public.sync_spouse() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if pg_trigger_depth() > 1 then return null; end if;
+  if tg_op = 'UPDATE' and old.spouse_id is not null and old.spouse_id is distinct from new.spouse_id then
+    update persons set spouse_id = null where id = old.spouse_id and spouse_id = new.id;
+  end if;
+  if new.spouse_id is not null then
+    update persons set spouse_id = null where spouse_id = new.spouse_id and id <> new.id;
+    update persons set spouse_id = new.id where id = new.spouse_id and spouse_id is distinct from new.id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists persons_sync_spouse on public.persons;
+create trigger persons_sync_spouse after insert or update of spouse_id on public.persons
+  for each row execute function public.sync_spouse();
+
+-- 변경 로그
+create or replace function public.log_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
+  n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
+  fields text[];
+  label text;
+begin
+  if tg_op = 'UPDATE' then
+    select array_agg(k) into fields
+    from jsonb_object_keys(n) k
+    where k not in ('updated_at','updated_by') and (o->k) is distinct from (n->k);
+    if fields is null then return null; end if;
+  end if;
+  label := coalesce(n->>'name', o->>'name', n->>'display_name', o->>'display_name', n->>'title', o->>'title');
+  insert into change_logs (table_name, record_id, record_label, action, changed_fields, old_data, new_data, changed_by, changed_by_name)
+  values (tg_table_name, coalesce((n->>'id')::uuid, (o->>'id')::uuid), label, tg_op, fields, o, n,
+          auth.uid(), coalesce(public.my_name(), case when auth.uid() is null then '시스템' end));
+  return null;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['persons','profiles','notices','issues','polls'] loop
+    execute format('drop trigger if exists %1$s_log on public.%1$s', t);
+    execute format('create trigger %1$s_log after insert or update or delete on public.%1$s for each row execute function public.log_change()', t);
+  end loop;
+end $$;
+
+-- =========================================================
+-- 7. RLS (행 단위 권한)
+-- =========================================================
+alter table public.persons      enable row level security;
+alter table public.profiles     enable row level security;
+alter table public.access_logs  enable row level security;
+alter table public.change_logs  enable row level security;
+alter table public.notices      enable row level security;
+alter table public.issues       enable row level security;
+alter table public.polls        enable row level security;
+alter table public.poll_options enable row level security;
+alter table public.poll_votes   enable row level security;
+alter table public.comments     enable row level security;
+
+-- 정책 일괄 삭제 후 재생성
+do $$
+declare r record;
+begin
+  for r in select policyname, tablename from pg_policies where schemaname = 'public' loop
+    execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
+  end loop;
+end $$;
+
+-- profiles
+create policy profiles_select on public.profiles for select using (id = auth.uid() or public.is_admin());
+create policy profiles_update on public.profiles for update using (public.is_admin()) with check (public.is_admin());
+
+-- persons : 목록 조회는 list_persons() 로. 테이블 직접 조회는 수정 권한 있는 행만
+create policy persons_select on public.persons for select using (public.can_edit_person(id));
+create policy persons_insert on public.persons for insert with check (public.is_approved());
+create policy persons_update on public.persons for update using (public.can_edit_person(id)) with check (public.is_approved());
+create policy persons_delete on public.persons for delete using (public.is_admin());
+
+-- logs
+create policy access_logs_select on public.access_logs for select using (public.is_admin() or user_id = auth.uid());
+create policy change_logs_select on public.change_logs for select
+  using (public.is_admin() or (table_name = 'persons' and public.can_edit_person(record_id)));
+
+-- 게시판류 : 승인 구성원 열람·작성, 작성자·관리자 수정·삭제
+create policy notices_select on public.notices for select using (public.is_approved());
+create policy notices_insert on public.notices for insert with check (public.is_approved());
+create policy notices_update on public.notices for update using (author_id = auth.uid() or public.is_admin());
+create policy notices_delete on public.notices for delete using (author_id = auth.uid() or public.is_admin());
+
+create policy issues_select on public.issues for select using (public.is_approved());
+create policy issues_insert on public.issues for insert with check (public.is_approved());
+create policy issues_update on public.issues for update using (author_id = auth.uid() or public.is_admin());
+create policy issues_delete on public.issues for delete using (author_id = auth.uid() or public.is_admin());
+
+create policy polls_select on public.polls for select using (public.is_approved());
+create policy polls_insert on public.polls for insert with check (public.is_approved());
+create policy polls_update on public.polls for update using (author_id = auth.uid() or public.is_admin());
+create policy polls_delete on public.polls for delete using (author_id = auth.uid() or public.is_admin());
+
+create policy poll_options_select on public.poll_options for select using (public.is_approved());
+create policy poll_options_write on public.poll_options for all
+  using (exists (select 1 from polls p where p.id = poll_id and (p.author_id = auth.uid() or public.is_admin())))
+  with check (exists (select 1 from polls p where p.id = poll_id and (p.author_id = auth.uid() or public.is_admin())));
+
+create policy poll_votes_select on public.poll_votes for select using (user_id = auth.uid());
+-- 투표 입력은 cast_vote() 함수로만
+
+create policy comments_select on public.comments for select using (public.is_approved());
+create policy comments_insert on public.comments for insert with check (public.is_approved());
+create policy comments_delete on public.comments for delete using (author_id = auth.uid() or public.is_admin());
+
+-- =========================================================
+-- 8. 사진 저장소 (비공개 버킷, 경로: <person_id>/<파일명>)
+-- =========================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists photos_read   on storage.objects;
+drop policy if exists photos_insert on storage.objects;
+drop policy if exists photos_update on storage.objects;
+drop policy if exists photos_delete on storage.objects;
+
+create policy photos_read on storage.objects for select
+  using (bucket_id = 'photos' and public.photo_visible(((storage.foldername(name))[1])::uuid));
+create policy photos_insert on storage.objects for insert
+  with check (bucket_id = 'photos' and public.can_edit_person(((storage.foldername(name))[1])::uuid));
+create policy photos_update on storage.objects for update
+  using (bucket_id = 'photos' and public.can_edit_person(((storage.foldername(name))[1])::uuid));
+create policy photos_delete on storage.objects for delete
+  using (bucket_id = 'photos' and public.can_edit_person(((storage.foldername(name))[1])::uuid));
+
+-- =========================================================
+-- [초기화] 이전 버전을 실행한 적이 있을 때만, 위 내용보다 먼저 실행
+-- (데이터가 모두 지워집니다)
+-- ---------------------------------------------------------
+-- drop table if exists public.comments, public.poll_votes, public.poll_options, public.polls,
+--   public.issues, public.notices, public.change_logs, public.access_logs,
+--   public.profiles, public.persons cascade;
+-- =========================================================

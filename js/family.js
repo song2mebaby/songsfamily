@@ -1,0 +1,483 @@
+import {
+  sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox,
+  loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
+} from './core.js';
+import { buildForest, sortPersons } from './tree.js';
+import { kinTable } from './kinship.js';
+
+let zoom = 1;
+let mode = 'tree';      // tree | list
+let kin = new Map();    // personId → 호칭
+
+// ---------------- 호칭 기준 인물 ----------------
+function getRef() {
+  let r = null;
+  try { r = localStorage.getItem('kinRef'); } catch { /* 저장소 사용 불가 */ }
+  if (r && state.byId.has(r)) return r;
+  const me = state.profile?.person_id;
+  return me && state.byId.has(me) ? me : null;
+}
+function setRef(id) {
+  try { id ? localStorage.setItem('kinRef', id) : localStorage.removeItem('kinRef'); } catch { /* 무시 */ }
+}
+export function computeKin() {
+  const r = getRef();
+  kin = r ? kinTable(state.persons, r) : new Map();
+  return r;
+}
+export const kinOf = (id) => kin.get(id);
+
+function refOptions(refId) {
+  const me = state.byId.get(state.profile?.person_id);
+  const opt = (p, label) => `<option value="${esc(p.id)}" ${p.id === refId ? 'selected' : ''}>${esc(label ? `${label} · ${p.name}` : p.name)}${p.birth_year ? ` (${p.birth_year})` : ''}</option>`;
+  let html = refId ? '' : '<option value="">— 기준 인물을 고르세요 —</option>';
+  if (me) {
+    const near = [[me, '나']];
+    const f = state.byId.get(me.father_id), m = state.byId.get(me.mother_id), sp = state.byId.get(me.spouse_id);
+    if (f) near.push([f, '아버지']);
+    if (m) near.push([m, '어머니']);
+    if (sp) near.push([sp, '배우자']);
+    state.persons.filter((x) => x.father_id === me.id || x.mother_id === me.id).sort(sortPersons)
+      .forEach((c) => near.push([c, c.gender === 'F' ? '딸' : '아들']));
+    html += `<optgroup label="나와 가까운 가족">${near.map(([p, l]) => opt(p, l)).join('')}</optgroup>`;
+  }
+  html += `<optgroup label="전체 구성원">${[...state.persons].sort(sortPersons).map((p) => opt(p)).join('')}</optgroup>`;
+  return html;
+}
+
+// ---------------- 가계도 화면 ----------------
+export async function renderFamily(view) {
+  view.innerHTML = `
+    <div class="page-head">
+      <h2>가계도</h2>
+      <button type="button" class="btn primary" id="btnAddPerson">구성원 추가</button>
+    </div>
+    <div class="toolbar">
+      <label class="refsel">호칭 기준
+        <select id="refSelect"></select></label>
+      <div class="seg" role="group" aria-label="보기 방식">
+        <button type="button" data-mode="tree" aria-pressed="${mode === 'tree'}">트리</button>
+        <button type="button" data-mode="list" aria-pressed="${mode === 'list'}">호칭표</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label class="search"><span class="sr-only">이름 검색</span>
+        <input type="search" id="searchInput" placeholder="이름 검색"></label>
+      <div class="zoom" role="group" aria-label="확대·축소">
+        <button type="button" class="btn" id="zoomOut" aria-label="축소">−</button>
+        <button type="button" class="btn" id="zoomReset" aria-label="원래 크기">${Math.round(zoom * 100)}%</button>
+        <button type="button" class="btn" id="zoomIn" aria-label="확대">+</button>
+      </div>
+    </div>
+    <p class="meta" id="treeMeta"></p>
+    <div class="tree-wrap" id="treeWrap"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
+    <div id="kinList" hidden></div>`;
+
+  $('#refSelect').onchange = (e) => { setRef(e.target.value || null); drawTree(); };
+  view.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => {
+    mode = b.dataset.mode;
+    view.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    drawTree();
+  }));
+  $('#kinList').onclick = (e) => {
+    const b = e.target.closest('[data-pid]');
+    if (b) openDetail(b.dataset.pid);
+  };
+
+  $('#btnAddPerson').onclick = () => openEdit(null);
+  $('#searchInput').oninput = applySearch;
+  const setZoom = (z) => {
+    zoom = Math.min(1.6, Math.max(0.4, Math.round(z * 10) / 10));
+    $('#tree').style.setProperty('--zoom', zoom);
+    $('#zoomReset').textContent = Math.round(zoom * 100) + '%';
+  };
+  $('#zoomIn').onclick = () => setZoom(zoom + 0.1);
+  $('#zoomOut').onclick = () => setZoom(zoom - 0.1);
+  $('#zoomReset').onclick = () => setZoom(1);
+  $('#tree').onclick = (e) => {
+    const b = e.target.closest('.person');
+    if (b) openDetail(b.dataset.id);
+  };
+  drawTree();
+}
+
+function personBtn(p) {
+  const me = p.id === state.profile?.person_id;
+  const img = photoUrl(p);
+  const k = kin.get(p.id);
+  const isRef = k?.side === 'self';
+  const cls = ['person', p.gender || '', p.is_deceased ? 'dead' : '', me ? 'me' : '', isRef ? 'ref' : ''].join(' ');
+  const yrs = yearsText(p);
+  const kinLabel = isRef ? '호칭 기준' : k?.term;
+  const label = [p.name, kinLabel, me ? '(나)' : '', p.is_deceased ? '작고' : '', ageText(p), '상세 보기'].filter(Boolean).join(', ');
+  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" aria-label="${esc(label)}">
+    ${img ? `<img src="${esc(img)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+    ${kinLabel ? `<span class="kin${isRef ? ' is-ref' : ''}">${esc(kinLabel)}</span>` : ''}
+    <span class="nm">${esc(p.name)}</span>
+    ${yrs ? `<span class="yr">${esc(yrs)}</span>` : ''}
+    ${ageText(p) ? `<span class="yr">${esc(ageText(p))}</span>` : ''}
+  </button>`;
+}
+
+function nodeHtml(n) {
+  const head = n.spouse
+    ? `<div class="couple" role="group" aria-label="${esc(n.person.name)}·${esc(n.spouse.name)} 부부">${personBtn(n.person)}<span class="link" aria-hidden="true"></span>${personBtn(n.spouse)}</div>`
+    : personBtn(n.person);
+  return head + (n.children.length ? `<ul>${n.children.map((c) => `<li>${nodeHtml(c)}</li>`).join('')}</ul>` : '');
+}
+
+function drawTree() {
+  const el = $('#tree');
+  if (!el) return;
+  const refId = computeKin();
+  $('#refSelect').innerHTML = refOptions(refId);
+  const list = mode === 'list';
+  $('#treeWrap').hidden = list;
+  $('#kinList').hidden = !list;
+  $$('.zoom button, #searchInput').forEach((b) => (b.disabled = list));
+  if (list) return drawKinList(refId);
+  if (!state.persons.length) {
+    el.innerHTML = `<p class="empty">아직 등록된 구성원이 없어요.<br>‘구성원 추가’로 가장 윗대 어른(증조할아버지)부터 등록해 보세요.</p>`;
+    $('#treeMeta').textContent = '';
+    return;
+  }
+  el.innerHTML = buildForest(state.persons).map((n) => `<div class="root"><ul><li>${nodeHtml(n)}</li></ul></div>`).join('');
+  const alive = state.persons.filter((p) => !p.is_deceased).length;
+  const ref = state.byId.get(refId);
+  $('#treeMeta').textContent = `구성원 ${state.persons.length}명 (생존 ${alive}명) · ` +
+    (ref ? `${ref.name} 기준 호칭으로 보고 있어요.` : '호칭 기준을 고르면 이름 위에 호칭이 나와요.');
+  applySearch();
+}
+
+// ---------------- 호칭표 ----------------
+function drawKinList(refId) {
+  const box = $('#kinList');
+  const ref = state.byId.get(refId);
+  if (!ref) {
+    box.innerHTML = '<p class="empty">위에서 호칭 기준 인물을 골라 주세요.</p>';
+    $('#treeMeta').textContent = '';
+    return;
+  }
+  const SIDE_ORDER = { self: 0, 친가: 1, 외가: 2, 시가: 3, 처가: 3, '배우자 쪽': 3 };
+  const rows = state.persons
+    .map((p) => ({ p, k: kin.get(p.id) }))
+    .sort((a, b) => {
+      if (!a.k || !b.k) return a.k ? -1 : b.k ? 1 : 0;
+      return (SIDE_ORDER[a.k.side] ?? 9) - (SIDE_ORDER[b.k.side] ?? 9)
+        || (a.k.chon ?? 99) - (b.k.chon ?? 99)
+        || sortPersons(a.p, b.p);
+    });
+  $('#treeMeta').textContent = `${ref.name} 기준 · 이름을 누르면 상세 정보를 볼 수 있어요.`;
+  box.innerHTML = `
+    <div class="table-wrap"><table class="kin-table">
+      <caption class="sr-only">${esc(ref.name)} 기준 가족 호칭표: 이름, 호칭, 부를 때, 촌수, 구분, 관계</caption>
+      <thead><tr><th scope="col">이름</th><th scope="col">호칭 (가리킬 때)</th><th scope="col">부를 때</th><th scope="col">촌수</th><th scope="col">구분</th><th scope="col">관계</th></tr></thead>
+      <tbody>${rows.map(({ p, k }) => `<tr${k?.side === 'self' ? ' class="ref-row"' : ''}>
+        <th scope="row"><button type="button" class="linkish" data-pid="${esc(p.id)}">${esc(p.name)}</button></th>
+        <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong></td>
+        <td>${esc(k?.call || '')}</td>
+        <td class="nowrap">${k ? (k.side === 'self' ? '—' : k.chon != null ? `${k.chon}촌` : '인척') : '—'}</td>
+        <td class="nowrap">${esc(k && k.side !== 'self' ? k.side : '')}</td>
+        <td class="muted">${esc(k ? (k.side === 'self' ? '' : k.desc) : '연결된 관계 없음')}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    <p class="meta">호칭은 표준 언어 예절을 따르되 집안·지역마다 다를 수 있어요. 형제 간 손위·손아래는 출생연도로 판단해요.</p>`;
+}
+
+function applySearch() {
+  const q = $('#searchInput')?.value.trim();
+  let first = null;
+  $$('.person').forEach((b) => {
+    const hit = !!q && state.byId.get(b.dataset.id)?.name.includes(q);
+    b.classList.toggle('hit', hit);
+    if (hit && !first) first = b;
+  });
+  first?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+}
+
+// ---------------- 상세 ----------------
+const relBtn = (p) => (p ? `<button type="button" class="linkish" data-goto="${esc(p.id)}">${esc(p.name)}</button>` : '—');
+const lock = (p, key) => (p.can_edit && p.vis && p.vis[key] === false ? ' <span class="tag">비공개</span>' : '');
+const mdText = (md, lunar) => (md ? `${Number(md.slice(0, 2))}월 ${Number(md.slice(3))}일${lunar ? ' (음력)' : ''}` : '');
+
+export function openDetail(id) {
+  const p = state.byId.get(id);
+  if (!p) return;
+  const refId = computeKin();
+  const k = kin.get(id);
+  const ref = state.byId.get(refId);
+  const f = state.byId.get(p.father_id);
+  const m = state.byId.get(p.mother_id);
+  const s = state.byId.get(p.spouse_id);
+  const kids = state.persons.filter((x) => x.father_id === p.id || x.mother_id === p.id).sort(sortPersons);
+  const img = photoUrl(p);
+  const row = (k, v, key) => (v ? `<dt>${k}</dt><dd>${v}${key ? lock(p, key) : ''}</dd>` : '');
+
+  const body = openModal(`
+    <div class="detail-head">
+      ${img ? `<img class="detail-photo" src="${esc(img)}" alt="${esc(p.name)} 사진">` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+      <div>
+        <h2>${esc(p.name)}${p.id === state.profile.person_id ? ' <span class="tag">나</span>' : ''}</h2>
+        <p class="muted">${esc([p.gender === 'M' ? '남' : p.gender === 'F' ? '여' : '', yearsText(p), ageText(p)].filter(Boolean).join(' · '))}</p>
+      </div>
+    </div>
+    ${ref && k && k.side !== 'self' ? `<div class="kin-box">
+      <p class="kin-main"><span class="muted">${esc(ref.name)} 기준</span> <strong>${esc(k.term)}</strong>
+        <span class="muted">${k.chon != null ? `${k.chon}촌` : '인척'}</span></p>
+      ${k.call ? `<p>부를 때: ${esc(k.call)}</p>` : ''}
+      <p class="muted">${esc(k.desc)}</p>
+    </div>` : ''}
+    <dl class="kv">
+      ${row('출생일', esc(mdText(p.birth_md, p.birth_lunar)), 'birth_md')}
+      ${p.is_deceased ? row('기일', esc(mdText(p.death_md, p.death_lunar)), 'death_md') : ''}
+      ${row('거주지', esc(p.region), 'region')}
+      ${row('휴대전화', p.phone ? `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : '', 'phone')}
+      ${row('이메일', p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '', 'email')}
+      ${row('카카오톡', esc(p.kakao_id), 'kakao')}
+      <dt>아버지</dt><dd>${relBtn(f)}</dd>
+      <dt>어머니</dt><dd>${relBtn(m)}</dd>
+      <dt>배우자</dt><dd>${relBtn(s)}</dd>
+      <dt>자녀</dt><dd>${kids.length ? kids.map(relBtn).join(', ') : '—'}</dd>
+    </dl>
+    ${p.bio ? `<p class="note">${nl2br(p.bio)}</p>` : ''}
+    <div class="actions">
+      ${isAdmin() ? `<button type="button" class="btn danger" data-act="delete">삭제</button>` : ''}
+      ${p.can_edit ? `<button type="button" class="btn" data-act="history">변경 이력</button>` : ''}
+      ${refId !== p.id ? `<button type="button" class="btn" data-act="setref">이 사람 기준으로 호칭 보기</button>` : ''}
+      <button type="button" class="btn" data-act="child">자녀 추가</button>
+      ${!s ? `<button type="button" class="btn" data-act="spouse">배우자 추가</button>` : ''}
+      ${p.can_edit ? `<button type="button" class="btn primary" data-act="edit">수정</button>` : ''}
+      <button type="button" class="btn ghost" data-act="close">닫기</button>
+    </div>`);
+
+  body.onclick = async (e) => {
+    const go = e.target.closest('[data-goto]');
+    if (go) return openDetail(go.dataset.goto);
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'close') return closeModal();
+    if (act === 'setref') {
+      setRef(p.id);
+      closeModal();
+      toast(`${p.name} 기준 호칭으로 바꿨어요`);
+      if ($('#tree')) drawTree();
+      else location.hash = '#/family';
+      return;
+    }
+    if (act === 'edit') return openEdit(p);
+    if (act === 'history') return openHistory(p);
+    if (act === 'child') {
+      const father = p.gender === 'F' ? s : p;
+      const mother = p.gender === 'F' ? p : s;
+      return openEdit(null, { father_id: father?.id, mother_id: mother?.id });
+    }
+    if (act === 'spouse') return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null });
+    if (act === 'delete') {
+      if (!confirmBox(`${p.name} 님을 가계도에서 삭제할까요?\n부모·배우자·자녀 연결도 함께 끊어집니다.\n(변경 로그에는 기록이 남아요)`)) return;
+      const { error } = await sb.from('persons').delete().eq('id', p.id);
+      if (error) return toast(error.message, true);
+      if (p.photo_path) await sb.storage.from('photos').remove([p.photo_path]);
+      closeModal();
+      toast('삭제했어요');
+      await refresh();
+    }
+  };
+}
+
+// ---------------- 변경 이력 ----------------
+const FIELD_LABEL = {
+  name: '이름', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
+  is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
+  father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
+  phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '순서',
+};
+export const fieldLabel = (k) => FIELD_LABEL[k] || k;
+
+async function openHistory(p) {
+  const { data, error } = await sb.from('change_logs').select('*').eq('record_id', p.id).order('changed_at', { ascending: false }).limit(100);
+  if (error) return toast(error.message, true);
+  const show = (v, k) => {
+    if (v == null || v === '') return '—';
+    if (/_id$/.test(k)) return esc(state.byId.get(v)?.name || '(삭제된 인물)');
+    if (k === 'vis') return esc(Object.entries(v).map(([a, b]) => `${fieldLabel(a === 'kakao' ? 'kakao_id' : a)}:${b ? '공개' : '비공개'}`).join(', '));
+    if (k === 'photo_path') return '사진 변경';
+    return esc(typeof v === 'object' ? JSON.stringify(v) : v);
+  };
+  const items = (data || []).map((l) => {
+    const head = `<strong>${esc(l.changed_by_name || '—')}</strong> · ${esc(fmtDateTime(l.changed_at))} · ${l.action === 'INSERT' ? '등록' : l.action === 'DELETE' ? '삭제' : '수정'}`;
+    const rows = l.action === 'UPDATE'
+      ? (l.changed_fields || []).map((k) => `<li>${esc(fieldLabel(k))}: ${show(l.old_data?.[k], k)} → ${show(l.new_data?.[k], k)}</li>`).join('')
+      : '';
+    return `<li class="log">${head}${rows ? `<ul>${rows}</ul>` : ''}</li>`;
+  });
+  const body = openModal(`
+    <h2>${esc(p.name)} 변경 이력</h2>
+    ${items.length ? `<ul class="logs">${items.join('')}</ul>` : '<p class="muted">기록이 없어요.</p>'}
+    <div class="actions"><button type="button" class="btn" data-back>돌아가기</button></div>`);
+  body.querySelector('[data-back]').onclick = () => openDetail(p.id);
+}
+
+// ---------------- 추가 / 수정 ----------------
+const OPT_FIELDS = [
+  ['phone', '휴대전화', 'phone', 'tel', '010-0000-0000'],
+  ['region', '거주지역', 'region', 'text', '예: 서울 강남구'],
+  ['email', '이메일', 'email', 'email', ''],
+  ['kakao_id', '카카오톡 ID', 'kakao', 'text', ''],
+];
+const DEFAULT_VIS = { photo: true, birth_md: true, death_md: true, region: true, phone: false, email: false, kakao: false };
+
+function options(excludeId, value, filter = () => true) {
+  return `<option value="">— 없음 —</option>` + state.persons
+    .filter((x) => x.id !== excludeId && filter(x))
+    .sort(sortPersons)
+    .map((x) => `<option value="${esc(x.id)}" ${x.id === value ? 'selected' : ''}>${esc(x.name)}${x.birth_year ? ` (${x.birth_year})` : ''}</option>`)
+    .join('');
+}
+const visBox = (key, vis) =>
+  `<label class="vis"><input type="checkbox" name="vis_${key}" ${vis[key] ? 'checked' : ''}> 공개</label>`;
+
+export function openEdit(p, preset = {}) {
+  const v = { ...(p || {}), ...preset };
+  const vis = { ...DEFAULT_VIS, ...(p?.vis || {}) };
+  const img = photoUrl(p);
+  const body = openModal(`
+    <form id="personForm" novalidate>
+      <h2>${p ? esc(p.name) + ' 정보 수정' : '구성원 추가'}</h2>
+
+      <fieldset><legend>기본 정보</legend>
+        <label>이름 <span class="req">(필수)</span><input type="text" name="name" required value="${esc(v.name)}"></label>
+        <div class="radios" role="radiogroup" aria-label="성별">
+          <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
+          <label><input type="radio" name="gender" value="F" ${v.gender === 'F' ? 'checked' : ''}> 여</label>
+        </div>
+        <label>출생연도 <input type="number" name="birth_year" inputmode="numeric" min="1700" max="2200" placeholder="예: 1925" value="${esc(v.birth_year)}"></label>
+        <div class="opt">
+          <label>출생월일 <input type="text" name="birth_md" inputmode="numeric" placeholder="MM-DD (예: 03-15)" value="${esc(v.birth_md)}"></label>
+          <label class="vis"><input type="checkbox" name="birth_lunar" ${v.birth_lunar ? 'checked' : ''}> 음력</label>
+          ${visBox('birth_md', vis)}
+        </div>
+        <label class="check"><input type="checkbox" name="is_deceased" ${v.is_deceased ? 'checked' : ''}> 작고하셨어요</label>
+        <div class="death" ${v.is_deceased ? '' : 'hidden'}>
+          <label>사망연도 <input type="number" name="death_year" inputmode="numeric" min="1700" max="2200" value="${esc(v.death_year)}"></label>
+          <div class="opt">
+            <label>기일 (사망월일) <input type="text" name="death_md" inputmode="numeric" placeholder="MM-DD" value="${esc(v.death_md)}"></label>
+            <label class="vis"><input type="checkbox" name="death_lunar" ${v.death_lunar ? 'checked' : ''}> 음력</label>
+            ${visBox('death_md', vis)}
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset><legend>가족 관계</legend>
+        <label>아버지 <select name="father_id">${options(p?.id, v.father_id, (x) => x.gender !== 'F')}</select></label>
+        <label>어머니 <select name="mother_id">${options(p?.id, v.mother_id, (x) => x.gender !== 'M')}</select></label>
+        <label>배우자 <select name="spouse_id">${options(p?.id, v.spouse_id)}</select></label>
+      </fieldset>
+
+      <fieldset><legend>선택 정보 <span class="muted">· ‘공개’를 끄면 관리자·본인·직계 가족만 볼 수 있어요</span></legend>
+        <div class="opt photo-row">
+          ${img ? `<img class="thumb" src="${esc(img)}" alt="현재 사진">` : ''}
+          <label>사진 <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+          ${visBox('photo', vis)}
+        </div>
+        ${img ? `<label class="check"><input type="checkbox" name="photo_remove"> 현재 사진 삭제</label>` : ''}
+        ${OPT_FIELDS.map(([f, label, key, type, ph]) => `
+          <div class="opt">
+            <label>${label} <input type="${type}" name="${f}" placeholder="${ph}" value="${esc(v[f])}"></label>
+            ${visBox(key, vis)}
+          </div>`).join('')}
+        <label>소개·메모 <textarea name="bio" rows="3">${esc(v.bio)}</textarea></label>
+      </fieldset>
+
+      <p class="msg" id="formMsg" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn ghost" data-cancel>취소</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>`, { wide: true });
+
+  const form = body.querySelector('#personForm');
+  form.is_deceased.onchange = () => (form.querySelector('.death').hidden = !form.is_deceased.checked);
+  form.querySelector('[data-cancel]').onclick = () => (p ? openDetail(p.id) : closeModal());
+  form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p); };
+}
+
+const MD_RE = /^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
+function normMD(s) {
+  s = (s || '').trim().replace(/[./\s]/g, '-');
+  if (!s) return null;
+  const m = s.match(/^(\d{1,2})-?(\d{1,2})$/) || s.match(/^(\d{2})(\d{2})$/);
+  if (!m) return 'x';
+  const out = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  return MD_RE.test(out) ? out : 'x';
+}
+
+async function savePerson(form, p) {
+  const msg = form.querySelector('#formMsg');
+  const fail = (t, el) => { msg.textContent = t; el?.focus(); };
+  const val = (n) => form[n].value.trim() || null;
+  const num = (n) => (form[n].value ? parseInt(form[n].value, 10) : null);
+
+  if (!val('name')) return fail('이름을 입력해 주세요.', form.name);
+  const birth_md = normMD(form.birth_md.value);
+  if (birth_md === 'x') return fail('출생월일은 MM-DD 형식으로 입력해 주세요. 예: 03-15', form.birth_md);
+  const deceased = form.is_deceased.checked;
+  const death_md = deceased ? normMD(form.death_md.value) : null;
+  if (death_md === 'x') return fail('기일은 MM-DD 형식으로 입력해 주세요.', form.death_md);
+
+  const vis = {};
+  for (const k of Object.keys(DEFAULT_VIS)) vis[k] = !!form[`vis_${k}`]?.checked;
+
+  const row = {
+    name: val('name'),
+    gender: form.querySelector('[name=gender]:checked')?.value || null,
+    birth_year: num('birth_year'),
+    birth_md,
+    birth_lunar: form.birth_lunar.checked,
+    is_deceased: deceased,
+    death_year: deceased ? num('death_year') : null,
+    death_md,
+    death_lunar: deceased && form.death_lunar.checked,
+    father_id: form.father_id.value || null,
+    mother_id: form.mother_id.value || null,
+    spouse_id: form.spouse_id.value || null,
+    phone: val('phone'), region: val('region'), email: val('email'), kakao_id: val('kakao_id'),
+    bio: val('bio'),
+    vis,
+  };
+  if (row.birth_year && row.death_year && row.death_year < row.birth_year) return fail('사망연도가 출생연도보다 빨라요.', form.death_year);
+
+  msg.textContent = '저장 중…';
+  const q = p ? sb.from('persons').update(row).eq('id', p.id).select('id, photo_path') : sb.from('persons').insert(row).select('id, photo_path');
+  const { data, error } = await q;
+  if (error) return fail('저장 실패: ' + error.message);
+  if (!data?.length) return fail('이 구성원을 수정할 권한이 없어요.');
+  const id = data[0].id;
+  const oldPath = data[0].photo_path;
+
+  // 사진 처리
+  const file = form.photo.files[0];
+  try {
+    if (file) {
+      msg.textContent = '사진 올리는 중…';
+      const blob = await resizeImage(file);
+      const path = `${id}/${Date.now()}.jpg`;
+      const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      await sb.from('persons').update({ photo_path: path }).eq('id', id);
+      if (oldPath) await sb.storage.from('photos').remove([oldPath]);
+    } else if (form.photo_remove?.checked && oldPath) {
+      await sb.from('persons').update({ photo_path: null }).eq('id', id);
+      await sb.storage.from('photos').remove([oldPath]);
+    }
+  } catch (err) {
+    toast('정보는 저장됐지만 사진 처리에 실패했어요: ' + err.message, true);
+  }
+
+  toast('저장했어요');
+  await refresh();
+  openDetail(id);
+}
+
+async function refresh() {
+  await loadPersons();
+  drawTree();
+}

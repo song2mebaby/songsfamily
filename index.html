@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>송가네 가계도</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+
+  <header class="top">
+    <a class="brand" href="#/" id="siteTitle">송가네 가계도</a>
+    <div class="user" id="userBox" hidden>
+      <span id="whoami" class="who"></span>
+      <button type="button" id="btnLogout" class="btn sm">로그아웃</button>
+    </div>
+  </header>
+
+  <nav class="mainnav" id="mainNav" aria-label="주 메뉴" hidden>
+    <a href="#/">대시보드</a>
+    <a href="#/family">가계도</a>
+    <a href="#/notices">공지·경조사</a>
+    <a href="#/issues">논의</a>
+    <a href="#/polls">설문</a>
+    <a href="#/admin" id="navAdmin" hidden>관리 <span id="pendingBadge" class="count" hidden></span></a>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <!-- 설정 안내 -->
+    <section id="viewSetup" class="card narrow" hidden>
+      <h2>설정이 필요해요</h2>
+      <p><code>config.js</code>에 Supabase URL과 anon key를 입력해 주세요. 방법은 README에 있어요.</p>
+    </section>
+
+    <!-- 로그인 -->
+    <section id="viewAuth" class="card narrow" hidden aria-labelledby="authTitle">
+      <h2 id="authTitle">가족 로그인</h2>
+      <div class="tabs" role="tablist" aria-label="로그인 방식">
+        <button type="button" role="tab" id="tabLogin" aria-selected="true" aria-controls="formLogin">로그인</button>
+        <button type="button" role="tab" id="tabSignup" aria-selected="false" aria-controls="formSignup">가입 신청</button>
+      </div>
+      <form id="formLogin" role="tabpanel" aria-labelledby="tabLogin">
+        <label>이메일 <input type="email" name="email" autocomplete="email" required></label>
+        <label>비밀번호 <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn primary block">로그인</button>
+      </form>
+      <form id="formSignup" role="tabpanel" aria-labelledby="tabSignup" hidden>
+        <label>이름 <input type="text" name="name" autocomplete="name" required></label>
+        <label>이메일 <input type="email" name="email" autocomplete="email" required></label>
+        <label>비밀번호 (6자 이상) <input type="password" name="password" minlength="6" autocomplete="new-password" required></label>
+        <button type="submit" class="btn primary block">가입 신청</button>
+        <p class="muted">가입 후 관리자가 승인하면 들어올 수 있어요.</p>
+      </form>
+      <div class="divider"><span>또는</span></div>
+      <button type="button" id="btnKakao" class="btn kakao block">카카오로 시작하기</button>
+      <p id="authMsg" class="msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 승인 대기 -->
+    <section id="viewPending" class="card narrow" hidden>
+      <h2>승인 대기 중이에요</h2>
+      <p id="pendingText">관리자가 가입을 승인하면 들어올 수 있어요.</p>
+      <button type="button" id="btnRecheck" class="btn">다시 확인</button>
+    </section>
+
+    <!-- 앱 본문 -->
+    <div id="view" hidden></div>
+  </main>
+
+  <dialog id="modal" aria-label="상세">
+    <button type="button" class="modal-close" id="modalClose" aria-label="닫기">×</button>
+    <div class="dlg-body" id="modalBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

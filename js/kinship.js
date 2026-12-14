@@ -1,0 +1,255 @@
+// 기준 인물 → 대상 인물 한국식 호칭 계산 (순수 함수)
+import { KIN_TERMS } from './kinship-data.js';
+
+const PARENT = new Set(['f', 'm']);
+const CHILD = new Set(['s', 'd', 'c']);
+const SPOUSE = new Set(['h', 'w', 'sp']);
+const SIB = /^(e|y)?[BZS]$/;
+
+/** persons → 인접 목록 (부모·자녀·배우자) */
+export function buildGraph(persons) {
+  const byId = new Map(persons.map((p) => [p.id, p]));
+  const adj = new Map(persons.map((p) => [p.id, []]));
+  const add = (a, b, t) => adj.has(a) && byId.has(b) && adj.get(a).push([b, t]);
+  const childTok = (p) => (p.gender === 'M' ? 's' : p.gender === 'F' ? 'd' : 'c');
+  const spouseTok = (p) => (p.gender === 'M' ? 'h' : p.gender === 'F' ? 'w' : 'sp');
+  // 탐색 우선순위: 아버지 → 어머니 → 자녀 → 배우자 (혈족 경로 우선)
+  for (const p of persons) {
+    if (p.father_id) add(p.id, p.father_id, 'f');
+    if (p.mother_id) add(p.id, p.mother_id, 'm');
+  }
+  for (const p of persons) {
+    for (const pid of [p.father_id, p.mother_id]) if (pid) add(pid, p.id, childTok(p));
+  }
+  for (const p of persons) {
+    if (p.spouse_id && byId.has(p.spouse_id)) {
+      const s = byId.get(p.spouse_id);
+      if (!adj.get(p.id).some(([x]) => x === s.id)) add(p.id, s.id, spouseTok(s));
+      if (!adj.get(s.id).some(([x]) => x === p.id)) add(s.id, p.id, spouseTok(p));
+    }
+  }
+  return { byId, adj };
+}
+
+/** 기준 인물에서 모든 사람까지 최단 경로 (BFS) */
+function paths(graph, refId) {
+  const prev = new Map([[refId, null]]);
+  const q = [refId];
+  while (q.length) {
+    const cur = q.shift();
+    for (const [nx, t] of graph.adj.get(cur) || []) {
+      if (prev.has(nx)) continue;
+      prev.set(nx, [cur, t]);
+      q.push(nx);
+    }
+  }
+  return prev;
+}
+
+function rawPath(prev, refId, targetId) {
+  if (!prev.has(targetId)) return null;
+  const nodes = [targetId];
+  const toks = [];
+  let cur = targetId;
+  while (cur !== refId) {
+    const [p, t] = prev.get(cur);
+    toks.unshift(t);
+    nodes.unshift(p);
+    cur = p;
+  }
+  return { nodes, toks };
+}
+
+/** -1: a가 손위, 1: a가 손아래, 0: 알 수 없음 */
+function compareAge(a, b) {
+  if (!a?.birth_year || !b?.birth_year) return 0;
+  if (a.birth_year !== b.birth_year) return a.birth_year < b.birth_year ? -1 : 1;
+  if (a.birth_md && b.birth_md && !a.birth_lunar && !b.birth_lunar && a.birth_md !== b.birth_md) return a.birth_md < b.birth_md ? -1 : 1;
+  return 0;
+}
+
+/** 부모→자녀 = 형제자매, 부모→배우자 = 다른 부모, 배우자→자녀 = 자녀 로 묶기 */
+function collapse({ nodes, toks }, byId) {
+  const outT = [];
+  const outN = [nodes[0]];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    const t2 = toks[i + 1];
+    if (PARENT.has(t) && t2 && CHILD.has(t2) && nodes[i + 2] !== nodes[i]) {
+      const me = byId.get(nodes[i]);
+      const sib = byId.get(nodes[i + 2]);
+      const g = sib.gender === 'M' ? 'B' : sib.gender === 'F' ? 'Z' : 'S';
+      const age = compareAge(sib, me);
+      outT.push((age < 0 ? 'e' : age > 0 ? 'y' : '') + g);
+      outN.push(nodes[i + 2]);
+      i++;
+    } else if (PARENT.has(t) && t2 && SPOUSE.has(t2)) {
+      outT.push(t === 'f' ? 'm' : 'f'); // 아버지의 아내 → 어머니
+      outN.push(nodes[i + 2]);
+      i++;
+    } else if (SPOUSE.has(t) && t2 && CHILD.has(t2)) {
+      outT.push(t2); // 배우자의 자녀 → 자녀
+      outN.push(nodes[i + 2]);
+      i++;
+    } else {
+      outT.push(t);
+      outN.push(nodes[i + 1]);
+    }
+  }
+  return { nodes: outN, toks: outT };
+}
+
+// ---------- 낱말 ----------
+function sibWord(egoG, tgtG, age) {
+  if (age < 0) {
+    if (tgtG === 'M') return egoG === 'F' ? '오빠' : egoG === 'M' ? '형' : '형/오빠';
+    if (tgtG === 'F') return egoG === 'F' ? '언니' : egoG === 'M' ? '누나' : '누나/언니';
+  }
+  if (age > 0) return '동생';
+  return '';
+}
+function tokWord(tok, fromP, toP) {
+  if (SIB.test(tok)) {
+    const age = tok[0] === 'e' ? -1 : tok[0] === 'y' ? 1 : 0;
+    return sibWord(fromP?.gender, toP?.gender, age) || (tok.endsWith('B') ? '남자 형제' : tok.endsWith('Z') ? '여자 형제' : '형제자매');
+  }
+  return { f: '아버지', m: '어머니', h: '남편', w: '아내', sp: '배우자', s: '아들', d: '딸', c: '자녀' }[tok];
+}
+const gw = (p, male, female, neutral) => (p?.gender === 'M' ? male : p?.gender === 'F' ? female : neutral);
+
+function lookup(key, egoG) {
+  const tryKey = (k) => KIN_TERMS[`${egoG}|${k}`] ?? KIN_TERMS[k];
+  let v = tryKey(key);
+  if (v == null) v = tryKey(key.replace(/\b[ey]([BZ])\b/g, '$1')); // 나이 미상 일반형
+  if (v == null) return null;
+  return Array.isArray(v) ? { term: v[0], call: v[1] } : { term: v, call: v };
+}
+
+/** 혈족 경로 모양: 위로 up, 형제 sib(0/1), 아래로 down */
+function bloodShape(toks) {
+  let i = 0, up = 0, sib = 0, down = 0;
+  while (i < toks.length && PARENT.has(toks[i])) { up++; i++; }
+  if (i < toks.length && SIB.test(toks[i])) { sib = 1; i++; }
+  while (i < toks.length && CHILD.has(toks[i])) { down++; i++; }
+  return i === toks.length ? { up, sib, down } : null;
+}
+const ancestorWord = (n) => (n === 1 ? '' : n === 2 ? '' : n === 3 ? '증조' : n === 4 ? '고조' : `${n}대조 `);
+
+/** 규칙 기반 혈족 호칭 */
+function bloodTerm(toks, ego, tgt) {
+  const sh = bloodShape(toks);
+  if (!sh) return null;
+  const { up, sib, down } = sh;
+  const chon = up + down + 2 * sib;
+  const outer = toks[0] === 'm'; // 외가
+  if (!sib && !down) { // 조상
+    if (up === 1) return gw(tgt, '아버지', '어머니', '부모');
+    const base = up === 2 ? gw(tgt, '할아버지', '할머니', '조부모') : ancestorWord(up) + gw(tgt, '할아버지', '할머니', '조부모');
+    return (outer ? '외' : '') + base;
+  }
+  if (!sib && !up) { // 자손
+    const outerD = toks[0] === 'd';
+    const names = [null, gw(tgt, '아들', '딸', '자녀'), gw(tgt, '손자', '손녀', '손주'), gw(tgt, '증손자', '증손녀', '증손주'), gw(tgt, '고손자', '고손녀', '고손주')];
+    const w = names[down] || `${down}대손`;
+    return (outerD && down >= 2 ? '외' : '') + w;
+  }
+  if (!sib) return null;
+  const gen = down - up;
+  if (gen === 0) { // 같은 항렬
+    if (up === 0) return null; // 형제자매는 표에서
+    let prefix;
+    if (up === 1) {
+      const side = toks[0];
+      const s = toks[1].slice(-1);
+      prefix = side === 'f' ? (s === 'Z' ? '고종사촌' : '사촌') : (s === 'Z' ? '이종사촌' : '외사촌');
+    } else {
+      prefix = (outer ? '외' : '') + (up === 2 ? '육촌' : up === 3 ? '팔촌' : `${chon}촌`);
+    }
+    const w = sibWord(ego?.gender, tgt?.gender, compareAge(tgt, ego));
+    return w ? `${prefix} ${w}` : prefix;
+  }
+  if (gen < 0) { // 윗항렬
+    const g = -gen;
+    if (g === 1) return `${chon}촌 ${gw(tgt, '아저씨', '아주머니', '어른')}`;
+    if (g === 2) return `${chon}촌 ${gw(tgt, '할아버지', '할머니', '조부모')}`;
+    return `${chon}촌 ${ancestorWord(g)}${gw(tgt, '할아버지', '할머니', '조부모')}`;
+  }
+  // 아랫항렬
+  if (gen === 1) return up === 0 ? gw(tgt, '조카', '조카딸', '조카') : `${chon}촌 조카`;
+  if (gen === 2) return up === 0 ? gw(tgt, '종손자', '종손녀', '종손주') : `${chon}촌 ${gw(tgt, '손자', '손녀', '손주')}`;
+  return `${chon}촌 후손`;
+}
+
+function chonOf(toks) {
+  if (toks.some((t) => SPOUSE.has(t))) return null; // 인척·배우자
+  return toks.reduce((n, t) => n + (SIB.test(t) ? 2 : 1), 0);
+}
+
+/**
+ * 기준 → 대상 호칭
+ * @returns {{term, call, chon, desc, side} | null}
+ */
+export function kinTerm(graph, prev, refId, targetId) {
+  const { byId } = graph;
+  if (refId === targetId) return { term: '본인', call: '', chon: 0, desc: '기준 인물', side: 'self' };
+  const raw = rawPath(prev, refId, targetId);
+  if (!raw) return null;
+  const { nodes, toks } = collapse(raw, byId);
+  const ego = byId.get(refId);
+  const tgt = byId.get(targetId);
+  const egoG = ego?.gender || (toks[0] === 'w' ? 'M' : toks[0] === 'h' ? 'F' : '');
+  const key = toks.join('.');
+  const desc = toks.map((t, i) => tokWord(t, byId.get(nodes[i]), byId.get(nodes[i + 1]))).join('의 ');
+  const chon = chonOf(toks);
+  const side = toks[0] === 'm' ? '외가' : SPOUSE.has(toks[0]) ? (egoG === 'F' ? '시가' : egoG === 'M' ? '처가' : '배우자 쪽') : '친가';
+
+  let r = lookup(key, egoG);
+  if (!r) {
+    const b = bloodTerm(toks, ego, tgt);
+    if (b) r = { term: b, call: b };
+  }
+  if (!r && SPOUSE.has(toks[toks.length - 1]) && toks.length > 1) {
+    // 혈족의 배우자: 사촌형의 아내 → '사촌 형수' 등
+    const baseToks = toks.slice(0, -1);
+    const base = lookup(baseToks.join('.'), egoG)?.term || bloodTerm(baseToks, ego, byId.get(nodes[nodes.length - 2]));
+    if (base) {
+      const sp = toks[toks.length - 1];
+      const t = /(형|오빠)$/.test(base) && sp === 'w' ? base.replace(/(형|오빠)$/, (m) => (m === '형' ? ' 형수' : ' 올케'))
+        : /(누나|언니)$/.test(base) && sp === 'h' ? base.replace(/(누나|언니)$/, (m) => (m === '누나' ? ' 매형' : ' 형부'))
+        : /아저씨$/.test(base) && sp === 'w' ? base.replace(/아저씨$/, '아주머니')
+        : /조카$/.test(base) && sp === 'w' ? base + '며느리'
+        : /조카딸$/.test(base) && sp === 'h' ? base.replace(/딸$/, '사위')
+        : `${base}의 ${sp === 'h' ? '남편' : sp === 'w' ? '아내' : '배우자'}`;
+      r = { term: t, call: t };
+    }
+  }
+  if (!r && SPOUSE.has(toks[0]) && toks.length > 1) {
+    // 배우자 쪽 친척: 배우자 기준 호칭 앞에 '남편의/아내의'
+    const spouse = byId.get(nodes[1]);
+    const subPrev = paths(graph, spouse.id);
+    const sub = kinTerm(graph, subPrev, spouse.id, targetId);
+    if (sub && sub.side !== 'self') {
+      // 배우자의 윗항렬 혈족은 '시-'/'처-' (시증조할아버지, 처당숙), 그 외는 '남편의 ○○'
+      const sh = bloodShape(toks.slice(1));
+      const elder = sh && sh.up > sh.down;
+      const pre = egoG === 'F' ? '시' : egoG === 'M' ? '처' : '';
+      const t = elder && pre ? pre + sub.term.replace(/^\d+촌 /, '') : `${tokWord(toks[0])}의 ${sub.term}`;
+      r = { term: t, call: t };
+    }
+  }
+  if (!r) r = { term: desc, call: '' };
+  return { term: r.term, call: r.call === r.term ? '' : r.call, chon, desc, side };
+}
+
+/** 기준 인물 기준 전체 호칭 표 */
+export function kinTable(persons, refId) {
+  const graph = buildGraph(persons);
+  if (!graph.byId.has(refId)) return new Map();
+  const prev = paths(graph, refId);
+  const out = new Map();
+  for (const p of persons) {
+    const k = kinTerm(graph, prev, refId, p.id);
+    if (k) out.set(p.id, k);
+  }
+  return out;
+}

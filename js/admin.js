@@ -1,0 +1,160 @@
+import { sb, state, $, esc, uid, toast, fmtDateTime, ymd } from './core.js';
+import { fieldLabel } from './family.js';
+import { sortPersons } from './tree.js';
+
+const TABS = [
+  ['members', '가입자'],
+  ['access', '접속 로그'],
+  ['changes', '변경 로그'],
+  ['backup', '백업'],
+];
+const TABLE_LABEL = { persons: '구성원', profiles: '계정', notices: '공지', issues: '논의', polls: '설문' };
+
+export async function renderAdmin(view, tab = 'members') {
+  view.innerHTML = `
+    <div class="page-head"><h2>관리</h2></div>
+    <nav class="subtabs" aria-label="관리 메뉴">
+      ${TABS.map(([k, l]) => `<a href="#/admin/${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}
+    </nav>
+    <div id="adminBody"><p class="muted">불러오는 중…</p></div>`;
+  const body = $('#adminBody');
+  if (tab === 'members') return members(body);
+  if (tab === 'access') return accessLogs(body);
+  if (tab === 'changes') return changeLogs(body);
+  if (tab === 'backup') return backup(body);
+}
+
+// ---------- 가입자 ----------
+async function members(body) {
+  const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+  if (error) return (body.innerHTML = `<p class="msg">${esc(error.message)}</p>`);
+  const ST = { pending: '대기', approved: '승인', rejected: '거절' };
+  const personOpts = (sel) => `<option value="">— 연결 안 함 —</option>` +
+    [...state.persons].sort(sortPersons).map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}${p.birth_year ? ` (${p.birth_year})` : ''}</option>`).join('');
+  body.innerHTML = `
+    <div class="table-wrap"><table>
+      <caption class="sr-only">가입자 목록</caption>
+      <thead><tr><th scope="col">이름</th><th scope="col">로그인</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">처리</th></tr></thead>
+      <tbody>${data.map((u) => {
+        const self = u.id === uid();
+        return `<tr data-uid="${esc(u.id)}">
+          <td>${esc(u.display_name || '—')}<br><small class="muted">${esc(u.email || '')} · ${esc(fmtDateTime(u.created_at))}</small></td>
+          <td>${u.provider === 'kakao' ? '카카오' : '이메일'}</td>
+          <td class="st-${esc(u.status)}">${ST[u.status]}</td>
+          <td><label class="sr-only" for="r-${esc(u.id)}">권한</label>
+            <select id="r-${esc(u.id)}" data-f="role" ${self ? 'disabled' : ''}>
+              <option value="member" ${u.role === 'member' ? 'selected' : ''}>구성원</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>관리자</option></select></td>
+          <td><label class="sr-only" for="p-${esc(u.id)}">가계도 연결</label>
+            <select id="p-${esc(u.id)}" data-f="person_id">${personOpts(u.person_id)}</select></td>
+          <td class="nowrap">
+            ${u.status !== 'approved' ? `<button type="button" class="btn sm primary" data-st="approved">승인</button>` : ''}
+            ${u.status !== 'rejected' && !self ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}</td>
+        </tr>`;
+      }).join('')}</tbody></table></div>`;
+
+  const upd = async (id, patch) => {
+    const { error: e } = await sb.from('profiles').update(patch).eq('id', id);
+    if (e) return toast(e.message, true);
+    toast('저장했어요');
+    if (id === uid()) Object.assign(state.profile, patch);
+    document.dispatchEvent(new Event('pending-changed'));
+    members(body);
+  };
+  body.onclick = (e) => {
+    const b = e.target.closest('[data-st]');
+    if (b) upd(b.closest('tr').dataset.uid, { status: b.dataset.st });
+  };
+  body.onchange = (e) => {
+    const s = e.target.closest('select[data-f]');
+    if (s) upd(s.closest('tr').dataset.uid, { [s.dataset.f]: s.value || null });
+  };
+}
+
+// ---------- 접속 로그 ----------
+function device(ua = '') {
+  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : '기타';
+  const br = /KAKAOTALK/i.test(ua) ? '카카오톡' : /SamsungBrowser/.test(ua) ? '삼성인터넷' : /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox/.test(ua) ? 'Firefox' : '기타';
+  return `${os} · ${br}`;
+}
+
+async function accessLogs(body) {
+  const { data, error } = await sb.from('access_logs').select('*').order('at', { ascending: false }).limit(300);
+  if (error) return (body.innerHTML = `<p class="msg">${esc(error.message)}</p>`);
+  body.innerHTML = `
+    <p class="meta">최근 300건</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">접속 로그</caption>
+      <thead><tr><th scope="col">일시</th><th scope="col">이름</th><th scope="col">구분</th><th scope="col">기기</th></tr></thead>
+      <tbody>${data.map((l) => `<tr>
+        <td class="nowrap">${esc(fmtDateTime(l.at))}</td><td>${esc(l.user_name || '—')}</td>
+        <td>${l.event === 'login' ? '로그인' : '방문'}</td><td title="${esc(l.user_agent)}">${esc(device(l.user_agent))}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>`;
+}
+
+// ---------- 변경 로그 ----------
+async function changeLogs(body) {
+  const { data, error } = await sb.from('change_logs').select('*').order('changed_at', { ascending: false }).limit(300);
+  if (error) return (body.innerHTML = `<p class="msg">${esc(error.message)}</p>`);
+  const ACT = { INSERT: '등록', UPDATE: '수정', DELETE: '삭제' };
+  body.innerHTML = `
+    <p class="meta">최근 300건 · 기록은 화면에서 수정·삭제할 수 없어요.</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">변경 로그</caption>
+      <thead><tr><th scope="col">일시</th><th scope="col">변경자</th><th scope="col">대상</th><th scope="col">작업</th><th scope="col">변경 항목</th></tr></thead>
+      <tbody>${data.map((l) => `<tr>
+        <td class="nowrap">${esc(fmtDateTime(l.changed_at))}</td>
+        <td>${esc(l.changed_by_name || '—')}</td>
+        <td>${esc(TABLE_LABEL[l.table_name] || l.table_name)} · ${esc(l.record_label || '')}</td>
+        <td>${ACT[l.action] || esc(l.action)}</td>
+        <td>${esc((l.changed_fields || []).map(fieldLabel).join(', '))}</td></tr>`).join('')
+        || '<tr><td colspan="5" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>`;
+}
+
+// ---------- 백업 ----------
+const BACKUP_TABLES = ['persons', 'profiles', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
+
+async function fetchAll(table) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from(table).select('*').range(from, from + 999);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+
+function backup(body) {
+  body.innerHTML = `
+    <section class="panel">
+      <h3>지금 백업 내려받기</h3>
+      <p>모든 데이터(구성원, 계정, 공지, 논의, 설문, 댓글, 로그)를 JSON 파일 하나로 저장해요. 사진은 파일 경로만 들어가고, 누가 어디에 투표했는지는 익명 보호를 위해 빠져요.</p>
+      <button type="button" class="btn primary" id="btnBackup">백업 파일 받기</button>
+      <p class="msg" role="status" id="bkMsg"></p>
+    </section>
+    <section class="panel">
+      <h3>자동 백업</h3>
+      <p>GitHub 비공개 저장소에서 매일 자동으로 백업해요. 데이터와 사진 파일이 모두 포함돼요. 설정 방법은 README의 ‘자동 백업’을 참고하세요.</p>
+    </section>`;
+  $('#btnBackup').onclick = async () => {
+    const msg = $('#bkMsg');
+    msg.textContent = '백업 중…';
+    try {
+      const dump = { version: 2, created_at: new Date().toISOString(), created_by: state.profile.display_name, tables: {} };
+      for (const t of BACKUP_TABLES) {
+        msg.textContent = `백업 중… (${t})`;
+        dump.tables[t] = await fetchAll(t);
+      }
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `song-family-backup-${ymd(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      msg.textContent = '백업 파일을 내려받았어요. 개인정보가 들어 있으니 안전한 곳에 보관하세요.';
+    } catch (e) {
+      msg.textContent = '백업 실패: ' + e.message;
+    }
+  };
+}
