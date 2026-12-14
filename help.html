@@ -38,6 +38,7 @@
         <li><a href="#start">시작하기 (가입·로그인)</a></li>
         <li><a href="#screen">화면 구성</a></li>
         <li><a href="#dashboard">대시보드</a></li>
+        <li><a href="#celebrate">큰 생신·결혼기념일</a></li>
         <li><a href="#tree">가계도 보기</a></li>
         <li><a href="#write">정보 작성하기</a></li>
         <li><a href="#privacy">공개 범위 설정</a></li>
@@ -117,30 +118,52 @@
         </ul>
         <p class="muted">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 생일·기일을 "월일까지 공개"로 설정한 사람만 대시보드에 나와요.</p>
 
-        <h3>큰 생신·결혼기념일 이름</h3>
-        <p>해당하는 날에는 대시보드 목록과 배너에 이름이 함께 붙고, 인물 상세의 <strong>디데이 보기</strong>에서 다음 큰 기념일까지 남은 날을 알려줘요.</p>
+        <p>환갑·칠순, 은혼식·금혼식 같은 큰 기념일 표시 기준은 <a href="#celebrate">큰 생신·결혼기념일</a>을 보세요.</p>
+      </section>
+
+
+      <!-- 3-1 -->
+      <section id="celebrate" class="panel">
+        <h2>3-1. 큰 생신·결혼기념일</h2>
+        <p>환갑·칠순 같은 큰 생신과 은혼식·금혼식 같은 결혼기념일은 이름이 붙은 뱃지로 따로 알려줘요.</p>
+
+        <h3>큰 생신</h3>
         <div class="table-wrap"><table>
           <caption class="sr-only">큰 생신 이름과 기준 나이</caption>
-          <thead><tr><th scope="col">큰 생신</th><th scope="col">만 나이</th><th scope="col">세는나이</th></tr></thead>
+          <thead><tr><th scope="col">이름</th><th scope="col">기준 (만 나이 생일)</th><th scope="col">세는나이로는</th></tr></thead>
           <tbody>
-            <tr><th scope="row">환갑(還甲)</th><td>만 60세</td><td>61세</td></tr>
-            <tr><th scope="row">칠순(七旬)</th><td>만 70세</td><td>71세</td></tr>
-            <tr><th scope="row">팔순(八旬)</th><td>만 80세</td><td>81세</td></tr>
-            <tr><th scope="row">구순(九旬)</th><td>만 90세</td><td>91세</td></tr>
-            <tr><th scope="row">백수(白壽)</th><td>만 99세</td><td>100세</td></tr>
+            <tr><th scope="row"><span class="badge big">환갑</span> 還甲</th><td>만 60세</td><td>61세</td></tr>
+            <tr><th scope="row"><span class="badge big">칠순</span> 七旬</th><td>만 70세</td><td>71세</td></tr>
+            <tr><th scope="row"><span class="badge big">팔순</span> 八旬</th><td>만 80세</td><td>81세</td></tr>
+            <tr><th scope="row"><span class="badge big">구순</span> 九旬</th><td>만 90세</td><td>91세</td></tr>
+            <tr><th scope="row"><span class="badge big">백수</span> 白壽</th><td>만 99세</td><td>100세</td></tr>
           </tbody>
         </table></div>
-        <p class="muted">송가네는 만 나이 기준으로 챙겨요 (칠순 = 만 70세 생일). 환갑은 어느 방식이든 만 60세 생일이에요.</p>
+
+        <h3>결혼기념일</h3>
         <div class="table-wrap"><table>
-          <caption class="sr-only">결혼기념일 이름</caption>
-          <thead><tr><th scope="col">결혼기념일</th><th scope="col">주년</th><th scope="col">의미</th></tr></thead>
+          <caption class="sr-only">결혼기념일 이름과 주년</caption>
+          <thead><tr><th scope="col">이름</th><th scope="col">주년</th><th scope="col">의미</th></tr></thead>
           <tbody>
-            <tr><th scope="row">은혼식(銀婚式)</th><td>25주년</td><td>은</td></tr>
-            <tr><th scope="row">진주혼식(眞珠婚式)</th><td>30주년</td><td>진주</td></tr>
-            <tr><th scope="row">금혼식(金婚式)</th><td>50주년</td><td>금</td></tr>
-            <tr><th scope="row">회혼례(回婚禮)</th><td>60주년</td><td>혼례를 다시 올리는 우리 전통 잔치</td></tr>
+            <tr><th scope="row"><span class="badge big b-silver">은혼식</span> 銀婚式</th><td>25주년</td><td>은</td></tr>
+            <tr><th scope="row"><span class="badge big b-pearl">진주혼식</span> 眞珠婚式</th><td>30주년</td><td>진주</td></tr>
+            <tr><th scope="row"><span class="badge big b-gold">금혼식</span> 金婚式</th><td>50주년</td><td>금</td></tr>
+            <tr><th scope="row"><span class="badge big b-red">회혼례</span> 回婚禮</th><td>60주년</td><td>혼례를 다시 올리는 우리 전통 잔치</td></tr>
           </tbody>
         </table></div>
+
+        <h3>표시 기준 (정책)</h3>
+        <ul class="dots">
+          <li><strong>나이 기준</strong>: 송가네는 <strong>만 나이</strong>로 챙겨요. 칠순은 만 70세 생일이에요. 환갑은 어느 방식이든 만 60세 생일이에요.</li>
+          <li><strong>필요한 정보</strong>: 큰 생신은 출생연도와 출생월일이, 결혼기념일은 결혼연도와 결혼기념일(월일)이 모두 있어야 계산해요.</li>
+          <li><strong>공개 범위</strong>: 출생·결혼을 <strong>"월일까지 공개"</strong>로 한 경우에만 대시보드에 나와요. 관리자·직계에게도 같아요.</li>
+          <li><strong>대시보드</strong>: 오늘부터 <strong>60일 이내</strong>인 날만 목록과 배너에 뱃지로 나와요.</li>
+          <li><strong>결혼기념일</strong>: 부부가 <strong>모두 생존</strong>해 있을 때 부부 한 줄로 나와요.</li>
+          <li><strong>작고하신 분</strong>: 큰 생신은 표시하지 않고 기일(N주기)로 챙겨요.</li>
+          <li><strong>음력 생일</strong>: 그해 음력 생일을 양력으로 바꾼 날을 기준으로 해요.</li>
+          <li><strong>디데이 보기</strong>: 인물 상세에서 다음 큰 생신·큰 결혼기념일까지 남은 날을 언제든 볼 수 있어요.</li>
+        </ul>
+        <p class="muted">기준(세는나이·만 나이)을 바꾸고 싶으면 관리자에게 말해 주세요. 사이트 설정 한 곳만 바꾸면 돼요.</p>
       </section>
 
       <!-- 4 -->
