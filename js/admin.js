@@ -1,4 +1,4 @@
-import { sb, state, $, esc, uid, toast, fmtDateTime, ymd } from './core.js';
+import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox } from './core.js';
 import { fieldLabel } from './family.js';
 import { sortPersons } from './tree.js';
 
@@ -8,7 +8,7 @@ const TABS = [
   ['changes', '변경 로그'],
   ['backup', '백업'],
 ];
-const TABLE_LABEL = { persons: '구성원', profiles: '계정', notices: '공지', issues: '논의', polls: '설문' };
+const TABLE_LABEL = { persons: '구성원', profiles: '계정', notices: '공지', issues: '논의', polls: '설문', edit_grants: '임시 권한' };
 
 export async function renderAdmin(view, tab = 'members') {
   view.innerHTML = `
@@ -26,15 +26,32 @@ export async function renderAdmin(view, tab = 'members') {
 
 // ---------- 가입자 ----------
 async function members(body) {
-  const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+  const [{ data, error }, { data: grants }] = await Promise.all([
+    sb.from('profiles').select('*').order('created_at', { ascending: false }),
+    sb.from('edit_grants').select('*').is('revoked_at', null).gt('expires_at', new Date().toISOString()),
+  ]);
   if (error) return (body.innerHTML = `<p class="msg">${esc(error.message)}</p>`);
+  const activeGrant = (u) => (grants || []).filter((g) => g.user_id === u.id).sort((a, b) => b.expires_at.localeCompare(a.expires_at))[0];
+  const grantCell = (u) => {
+    if (u.role === 'admin') return '<span class="muted small">전체 권한</span>';
+    if (u.status !== 'approved') return '<span class="muted small">승인 후 가능</span>';
+    if (!u.person_id) return '<span class="muted small">가계도 연결 후 가능</span>';
+    const g = activeGrant(u);
+    if (g) {
+      const left = Math.ceil((new Date(g.expires_at) - new Date()) / 86400000);
+      return `<span class="tag ok">~${esc(fmtDate(g.expires_at))} (${left}일)</span>
+        <button type="button" class="btn sm" data-grant="extend">30일 연장</button>
+        <button type="button" class="btn sm ghost" data-grant="revoke" data-gid="${esc(g.id)}">해제</button>`;
+    }
+    return `<button type="button" class="btn sm" data-grant="give">30일 부여</button>`;
+  };
   const ST = { pending: '대기', approved: '승인', rejected: '거절' };
   const personOpts = (sel) => `<option value="">— 연결 안 함 —</option>` +
     [...state.persons].sort(sortPersons).map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}${p.birth_year ? ` (${p.birth_year})` : ''}</option>`).join('');
   body.innerHTML = `
     <div class="table-wrap"><table>
       <caption class="sr-only">가입자 목록</caption>
-      <thead><tr><th scope="col">이름</th><th scope="col">로그인</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">처리</th></tr></thead>
+      <thead><tr><th scope="col">이름</th><th scope="col">로그인</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">임시 편집 권한 <span class="muted small">(형제·하위 자손)</span></th><th scope="col">처리</th></tr></thead>
       <tbody>${data.map((u) => {
         const self = u.id === uid();
         return `<tr data-uid="${esc(u.id)}">
@@ -47,6 +64,7 @@ async function members(body) {
               <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>관리자</option></select></td>
           <td><label class="sr-only" for="p-${esc(u.id)}">가계도 연결</label>
             <select id="p-${esc(u.id)}" data-f="person_id">${personOpts(u.person_id)}</select></td>
+          <td class="grant-cell">${grantCell(u)}</td>
           <td class="nowrap">
             ${u.status !== 'approved' ? `<button type="button" class="btn sm primary" data-st="approved">승인</button>` : ''}
             ${u.status !== 'rejected' && !self ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}</td>
@@ -61,9 +79,31 @@ async function members(body) {
     document.dispatchEvent(new Event('pending-changed'));
     members(body);
   };
-  body.onclick = (e) => {
+  body.onclick = async (e) => {
     const b = e.target.closest('[data-st]');
-    if (b) upd(b.closest('tr').dataset.uid, { status: b.dataset.st });
+    if (b) return upd(b.closest('tr').dataset.uid, { status: b.dataset.st });
+    const gb = e.target.closest('[data-grant]');
+    if (!gb) return;
+    const u = data.find((x) => x.id === gb.closest('tr').dataset.uid);
+    const who = state.byId.get(u.person_id);
+    if (gb.dataset.grant === 'revoke') {
+      if (!confirmBox(`${u.display_name} 님의 임시 편집 권한을 지금 해제할까요?`)) return;
+      const { error: e2 } = await sb.from('edit_grants').update({ revoked_at: new Date().toISOString() }).eq('id', gb.dataset.gid);
+      if (e2) return toast(e2.message, true);
+      toast('해제했어요');
+      return members(body);
+    }
+    const cur = activeGrant(u);
+    const base = gb.dataset.grant === 'extend' && cur ? new Date(cur.expires_at) : new Date();
+    const until = new Date(base.getTime() + 30 * 86400000);
+    if (!confirmBox(`${u.display_name} 님에게 ${fmtDate(until.toISOString())}까지 임시 편집 권한을 줄까요?\n\n기준: ${who?.name || ''}\n범위: 형제자매와 그 아래 모든 자손, 그리고 이들의 배우자`)) return;
+    if (cur) await sb.from('edit_grants').update({ revoked_at: new Date().toISOString() }).eq('id', cur.id);
+    const { error: e3 } = await sb.from('edit_grants').insert({
+      user_id: u.id, person_id: u.person_id, expires_at: until.toISOString(), granted_by_name: state.profile.display_name,
+    });
+    if (e3) return toast(e3.message, true);
+    toast('임시 편집 권한을 줬어요');
+    members(body);
   };
   body.onchange = (e) => {
     const s = e.target.closest('select[data-f]');
@@ -112,7 +152,7 @@ async function changeLogs(body) {
 }
 
 // ---------- 백업 ----------
-const BACKUP_TABLES = ['persons', 'profiles', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
+const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
 
 async function fetchAll(table) {
   if (table === 'persons') { // 연락처 열은 직접 조회 불가 → 관리자 전용 함수 사용

@@ -36,11 +36,17 @@ export async function renderMe(view) {
   const kids = state.persons.filter((x) => x.father_id === p.id || x.mother_id === p.id).sort(sortPersons);
   const img = photoUrl(p);
   const total = 7;
+  const { data: grants } = await sb.from('edit_grants').select('*').eq('user_id', state.session.user.id)
+    .is('revoked_at', null).gt('expires_at', new Date().toISOString()).order('expires_at', { ascending: false }).limit(1);
+  const grant = grants?.[0];
 
   view.innerHTML = `
     <div class="page-head"><h2>내 정보</h2>
       <button type="button" class="btn primary" id="editMe">내 정보 수정</button></div>
 
+    ${grant ? `<p class="todo-banner grant-banner"><strong>임시 편집 권한이 있어요.</strong>
+      형제자매와 그 아래 자녀·손주(배우자 포함) 정보를 수정할 수 있어요.
+      <span>~${new Date(grant.expires_at).toLocaleDateString('ko-KR')}까지</span></p>` : ''}
     <section class="panel me-card">
       ${img ? `<button type="button" class="photo-zoom" id="meZoom" aria-label="내 사진 크게 보기"><img class="detail-photo" src="${esc(img)}" alt=""></button>` : `<span class="avatar lg" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
       <div>
