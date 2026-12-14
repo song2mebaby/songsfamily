@@ -69,7 +69,8 @@ export function nextOccurrence(md, lunar) {
 // ---------- 나이 표시 ----------
 export function ageText(p) {
   if (p.age == null) return '';
-  const a = p.age_exact ? `만 ${p.age}세` : `만 ${Math.max(p.age - 1, 0)}~${p.age}세`;
+  // 월일을 모르면 연도 차이로 계산 (범위 표기 없이 한 숫자로)
+  const a = `만 ${p.age}세`;
   return p.is_deceased ? `향년 ${a}` : a;
 }
 export function yearsText(p) {
