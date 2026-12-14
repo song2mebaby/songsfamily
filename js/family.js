@@ -725,7 +725,37 @@ export function openEdit(p, preset = {}, opts = {}) {
     if (msg) form.photo_extra.value = '';
   };
   form.querySelector('[data-cancel]').onclick = () => (p && !opts.afterSave ? openDetail(p.id) : closeModal());
-  form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p, opts); };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try { await savePerson(form, p, opts); }
+    catch (err) { showSaveError(form, friendlyError(err)); console.error(err); }
+    finally { if (btn.isConnected) btn.disabled = false; }
+  };
+}
+
+// 저장 실패 안내: 폼 아래 빨간 안내 + 토스트 + 해당 칸으로 이동
+function showSaveError(form, text, el) {
+  const msg = form.querySelector('#formMsg');
+  msg.textContent = '저장하지 못했어요. ' + text;
+  msg.classList.add('err');
+  toast('저장하지 못했어요: ' + text, true);
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); }
+  else msg.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+// 서버·네트워크 오류를 알아듣기 쉬운 말로
+function friendlyError(err) {
+  const m = String(err?.message || err || '');
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return '인터넷 연결을 확인하고 다시 저장해 주세요.';
+  if (/JWT|expired|not authenticated|session/i.test(m)) return '로그인이 만료됐어요. 새로고침 후 다시 로그인해 주세요.';
+  if (/row-level security|permission denied|42501/i.test(m)) return '이 구성원을 수정할 권한이 없어요. 관리자에게 문의해 주세요.';
+  if (/duplicate key|23505/i.test(m)) return '이미 같은 정보가 있어요.';
+  if (/violates check constraint|23514/i.test(m)) return '입력한 값 중 형식이 맞지 않는 칸이 있어요. (' + m + ')';
+  if (/foreign key|23503/i.test(m)) return '연결한 아버지·어머니·배우자를 찾을 수 없어요. 다시 선택해 주세요.';
+  if (/invalid input syntax/i.test(m)) return '숫자 칸에 글자가 들어갔어요. 연도·세(世)를 확인해 주세요.';
+  return m ? `오류 내용: ${m}` : '알 수 없는 오류예요. 새로고침 후 다시 시도해 주세요.';
 }
 
 // 부모 직접입력 값: 가계도에서 골랐으면 없음. 직접입력 칸에 적고 '입력'을 안 눌렀어도 저장
@@ -762,7 +792,8 @@ function normMD(s) {
 
 async function savePerson(form, p, opts = {}) {
   const msg = form.querySelector('#formMsg');
-  const fail = (t, el) => { msg.textContent = t; el?.focus(); };
+  msg.classList.remove('err');
+  const fail = (t, el) => { showSaveError(form, t, el); };
   const val = (n) => form[n].value.trim() || null;
   const num = (n) => (form[n].value ? parseInt(form[n].value, 10) : null);
 
@@ -819,7 +850,7 @@ async function savePerson(form, p, opts = {}) {
   msg.textContent = '저장 중…';
   const q = p ? sb.from('persons').update(row).eq('id', p.id).select('id, photo_path') : sb.from('persons').insert(row).select('id, photo_path');
   const { data, error } = await q;
-  if (error) return fail('저장 실패: ' + error.message);
+  if (error) return fail(friendlyError(error));
   if (!data?.length) return fail('이 구성원을 수정할 권한이 없어요.');
   const id = data[0].id;
   const oldPath = data[0].photo_path;
