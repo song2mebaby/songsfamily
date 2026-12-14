@@ -984,6 +984,24 @@ create trigger edit_grants_log after insert or update or delete on public.edit_g
 
 
 -- =========================================================
+-- 16. buly 짧은 링크 기록 (migrations/011 와 동일)
+-- =========================================================
+-- 011: buly.kr 짧은 링크 기록 (관리자 전용)
+create table if not exists public.short_links (
+  id          uuid primary key default gen_random_uuid(),
+  org_url     text not null,
+  short_url   text not null,
+  title       text,
+  created_by  uuid default auth.uid(),
+  created_at  timestamptz default now()
+);
+alter table public.short_links enable row level security;
+drop policy if exists short_links_admin on public.short_links;
+create policy short_links_admin on public.short_links for all using (public.is_admin()) with check (public.is_admin());
+grant select, insert, delete on public.short_links to authenticated;
+
+
+-- =========================================================
 -- [초기화] 이전 버전을 실행한 적이 있을 때만, 위 내용보다 먼저 실행
 -- (데이터가 모두 지워집니다)
 -- ---------------------------------------------------------

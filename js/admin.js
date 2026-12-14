@@ -6,6 +6,7 @@ const TABS = [
   ['members', '가입자'],
   ['access', '접속 로그'],
   ['changes', '변경 로그'],
+  ['links', '짧은 링크'],
   ['backup', '백업'],
 ];
 const TABLE_LABEL = { persons: '구성원', profiles: '계정', notices: '공지', issues: '논의', polls: '설문', edit_grants: '임시 권한' };
@@ -21,6 +22,7 @@ export async function renderAdmin(view, tab = 'members') {
   if (tab === 'members') return members(body);
   if (tab === 'access') return accessLogs(body);
   if (tab === 'changes') return changeLogs(body);
+  if (tab === 'links') return shortLinks(body);
   if (tab === 'backup') return backup(body);
 }
 
@@ -202,4 +204,83 @@ function backup(body) {
       msg.textContent = '백업 실패: ' + e.message;
     }
   };
+}
+
+// ---------- 짧은 링크 (buly.kr) ----------
+const SITE = 'https://song2mebaby.github.io/songsfamily/';
+export async function makeShortLink(orgUrl, title) {
+  const { data, error } = await sb.functions.invoke('buly', { body: { org_url: orgUrl, title } });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch { /* 무시 */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data.url;
+}
+
+async function shortLinks(body) {
+  body.innerHTML = `
+    <section class="panel">
+      <h3>짧은 링크 만들기 <span class="muted">buly.kr</span></h3>
+      <p class="muted small">밴드·카톡에 올릴 짧은 주소를 만들어요. 클릭 통계는 <a href="https://www.buly.kr" target="_blank" rel="noopener">buly.kr<span class="sr-only"> (새 창)</span></a>에 로그인해서 확인해요.</p>
+      <div class="quick-links">
+        <button type="button" class="btn sm" data-q="${SITE}" data-t="사이트 메인">사이트 메인</button>
+        <button type="button" class="btn sm" data-q="${SITE}help.html" data-t="도움말">도움말</button>
+        <button type="button" class="btn sm" data-q="${SITE}help.html#start" data-t="가입 방법">가입 방법</button>
+        <button type="button" class="btn sm" data-q="${SITE}#/origin" data-t="지신공파 유래">지신공파 유래</button>
+      </div>
+      <form id="slForm" class="sl-form">
+        <label>원래 주소 <input type="url" name="org_url" required placeholder="https://"></label>
+        <label>메모 <input type="text" name="title" placeholder="예: 추석 모임 공지"></label>
+        <button type="submit" class="btn primary">만들기</button>
+      </form>
+      <p class="msg" id="slMsg" role="status" aria-live="polite"></p>
+    </section>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">만든 짧은 링크 목록</caption>
+      <thead><tr><th scope="col">짧은 주소</th><th scope="col">메모</th><th scope="col">원래 주소</th><th scope="col">만든 날</th><th scope="col"><span class="sr-only">작업</span></th></tr></thead>
+      <tbody id="slRows"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
+    </table></div>`;
+
+  const load = async () => {
+    const { data, error } = await sb.from('short_links').select('*').order('created_at', { ascending: false });
+    if (error) return ($('#slRows').innerHTML = `<tr><td colspan="5" class="msg">${esc(error.message)}</td></tr>`);
+    $('#slRows').innerHTML = data.length ? data.map((l) => `<tr>
+      <td class="nowrap"><a href="${esc(l.short_url)}" target="_blank" rel="noopener">${esc(l.short_url)}</a></td>
+      <td>${esc(l.title || '')}</td>
+      <td class="url-cell"><span title="${esc(l.org_url)}">${esc(l.org_url)}</span></td>
+      <td class="nowrap">${esc(fmtDate(l.created_at))}</td>
+      <td class="nowrap"><button type="button" class="btn sm" data-copy="${esc(l.short_url)}">복사</button>
+        <button type="button" class="btn sm ghost" data-del="${esc(l.id)}">삭제</button></td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">아직 만든 링크가 없어요.</td></tr>';
+  };
+  const make = async (url, title) => {
+    const msg = $('#slMsg');
+    msg.classList.remove('ok'); msg.textContent = '만드는 중…';
+    try {
+      const short = await makeShortLink(url, title);
+      try { await navigator.clipboard.writeText(short); } catch { /* 무시 */ }
+      msg.classList.add('ok'); msg.textContent = `${short} 를 만들고 복사했어요.`;
+      load();
+    } catch (e) { msg.textContent = '실패: ' + e.message; }
+  };
+  body.querySelector('.quick-links').onclick = (e) => {
+    const b = e.target.closest('[data-q]');
+    if (b) make(b.dataset.q, b.dataset.t);
+  };
+  $('#slForm').onsubmit = (e) => {
+    e.preventDefault();
+    make(e.target.org_url.value.trim(), e.target.title.value.trim());
+  };
+  $('#slRows').onclick = async (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); toast('복사했어요'); } catch { toast('복사하지 못했어요', true); } return; }
+    const d = e.target.closest('[data-del]');
+    if (d && confirmBox('목록에서 지울까요? (buly.kr의 링크는 그대로 남아요)')) {
+      await sb.from('short_links').delete().eq('id', d.dataset.del);
+      load();
+    }
+  };
+  load();
 }

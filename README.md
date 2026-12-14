@@ -93,6 +93,7 @@
 | `migrations/002_birth_death_visibility.sql` | 출생·사망 공개 범위 3단계 |
 | `migrations/003_marriage.sql` | 결혼연도·결혼기념일, 공개 범위, 배우자 자동 동기화 |
 | `migrations/004_generation_death_place.sql` | 세(世), 별세 장소 |
+| `migrations/011_short_links.sql` | buly.kr 짧은 링크 기록 |
 | `migrations/010_edit_grants.sql` | 30일 임시 편집 권한 (형제·하위 자손) |
 | `migrations/009_fix_marriage_sync.sql` | 배우자 새로 연결 시 결혼 정보가 지워지던 버그 수정 + 복구 |
 | `migrations/008_birth_time.sql` | 생시 (쌍둥이 서열) |
@@ -104,7 +105,16 @@
 
 ---
 
-## 5. 백업·복원
+## 5. 짧은 링크 (buly.kr)
+
+`supabase/functions/buly` Edge Function이 buly.kr API로 단축 URL을 만들어요 (관리자만).
+- 관리 → **짧은 링크**: 사이트 메인·도움말 등 바로 만들기, 직접 입력, 목록·복사
+- 공지 상세의 **짧은 링크 만들기** (관리자)
+- 클릭 통계는 buly.kr에 로그인해서 확인해요 (buly 공개 API는 단축만 제공)
+
+설정: Supabase **Edge Functions → Secrets**에 `BULY_PARTNER_API_ID`(buly API 코드)를 넣어요. API 코드는 코드·저장소에 넣지 않아요.
+
+## 5-1. 백업·복원
 
 | 방식 | 주기 | 내용 | 위치 |
 |---|---|---|---|

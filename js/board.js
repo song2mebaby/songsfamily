@@ -82,9 +82,22 @@ async function renderNoticeDetail(view, id) {
         ${n.event_date ? `<dt>일시</dt><dd>${esc(fmtDate(n.event_date))} ${esc(n.event_time || '')}</dd>` : ''}
         ${n.event_place ? `<dt>장소</dt><dd>${esc(n.event_place)}</dd>` : ''}</dl>` : ''}
       <div class="post-body">${nl2br(n.body)}</div>
-      ${canManage(n) ? `<div class="actions"><button type="button" class="btn danger" id="del">삭제</button><button type="button" class="btn" id="edit">수정</button></div>` : ''}
+      ${canManage(n) || isAdmin() ? `<div class="actions">
+        ${isAdmin() ? `<button type="button" class="btn" id="shortLink">짧은 링크 만들기</button>` : ''}
+        ${canManage(n) ? `<button type="button" class="btn danger" id="del">삭제</button><button type="button" class="btn" id="edit">수정</button>` : ''}</div>` : ''}
     </article>
     <section class="comments-wrap" id="cmt"></section>`;
+  $('#shortLink')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true; b.textContent = '만드는 중…';
+    try {
+      const { makeShortLink } = await import('./admin.js');
+      const url = await makeShortLink(location.origin + location.pathname + '#/notices/' + id, n.title);
+      try { await navigator.clipboard.writeText(url); } catch { /* 무시 */ }
+      toast(`${url} 복사했어요`);
+      b.textContent = url;
+    } catch (err) { toast(err.message, true); b.textContent = '짧은 링크 만들기'; b.disabled = false; }
+  });
   if (canManage(n)) {
     $('#edit').onclick = () => editNotice(n);
     $('#del').onclick = async () => {
