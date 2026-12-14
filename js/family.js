@@ -1,7 +1,7 @@
 import {
   sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox,
   loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
-  solarDate, dayCount, nextMilestone, fmtMD, today,
+  solarDate, dayCount, nextMilestone, fmtMD, today, nextOccurrence,
 } from './core.js';
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
@@ -324,23 +324,41 @@ function hangHtml(p) {
 // ---------------- 디데이 ----------------
 function ddayHtml(p) {
   const items = [];
-  const add = (label, start, verb) => {
-    if (!start || start > today()) return;
+  const t = today();
+  const dd = (d) => { const n = Math.round((d - t) / 86400000); return n === 0 ? '오늘' : `D-${n}`; };
+  const add = (label, start, verb, extra = '') => {
+    if (!start || start > t) return;
     const n = dayCount(start);
     const ms = nextMilestone(start);
     items.push(`<li><span class="dd-label">${label}</span>
       <strong>${verb} 지 ${n.toLocaleString()}일째</strong>
-      <span class="muted">${start.getFullYear()}. ${fmtMD(start)}부터 · 다음 ${ms.days.toLocaleString()}일: ${ms.date.getFullYear()}. ${fmtMD(ms.date)}</span></li>`);
+      <span class="muted">${start.getFullYear()}. ${fmtMD(start)}부터 · 다음 ${ms.days.toLocaleString()}일: ${ms.date.getFullYear()}. ${fmtMD(ms.date)}</span>
+      ${extra}</li>`);
   };
   const birth = solarDate(p.birth_year, p.birth_md, p.birth_lunar);
   const marry = solarDate(p.marriage_year, p.marriage_md, false);
   const death = p.is_deceased ? solarDate(p.death_year, p.death_md, p.death_lunar) : null;
   if (birth && !p.is_deceased) add('출생', birth, '태어난');
-  if (marry) add('결혼', marry, '결혼한');
+
+  // 결혼: 결혼 데이터가 있으면 표시 (월일이 있으면 날수·다음 결혼기념일, 연도만 있으면 햇수)
+  if (marry) {
+    const next = nextOccurrence(p.marriage_md, false);
+    const years = next ? next.getFullYear() - p.marriage_year : null;
+    const extra = next && years > 0
+      ? `<span class="dd-next">다음 결혼기념일: <strong>${years}주년</strong> · ${next.getFullYear()}. ${fmtMD(next)} (${dd(next)})</span>`
+      : '';
+    add('결혼', marry, '결혼한', extra);
+  } else if (p.marriage_year && p.marriage_year <= t.getFullYear()) {
+    const y = t.getFullYear() - p.marriage_year;
+    items.push(`<li><span class="dd-label">결혼</span>
+      <strong>결혼 ${y > 0 ? `${y}년째` : '올해'}</strong>
+      <span class="muted">${p.marriage_year}년 결혼 · 결혼기념일(월일)을 넣으면 날수와 다음 기념일을 계산해요</span></li>`);
+  }
+
   if (death) add('작고', death, '돌아가신');
   if (!items.length) return '';
   return `<details class="dday-box"><summary>디데이 보기</summary><ul>${items.join('')}</ul>
-    <p class="muted small">시작일을 1일째로 세요. 음력은 해당 연도 양력으로 바꿔 계산해요. 연도와 월일이 모두 보일 때만 계산돼요.</p></details>`;
+    <p class="muted small">시작일을 1일째로 세요. 음력은 해당 연도 양력으로 바꿔 계산해요. 연도와 월일이 모두 보일 때만 날수를 계산해요.</p></details>`;
 }
 
 // ---------------- 변경 이력 ----------------
