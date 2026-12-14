@@ -4,12 +4,13 @@ const W = (term, label = term) =>
   `<a class="wiki" href="https://ko.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(term)}&amp;go=Go" target="_blank" rel="noopener">${label}<span class="sr-only"> (위키백과, 새 창)</span></a>`;
 
 export const HANGNYEOL = [
-  [24, '종', '鍾', '앞'], [25, '호', '浩', '뒤'], [26, '영', '榮', '앞'], [27, '섭', '燮', '뒤'],
+  [24, '종', '鍾', '앞'], [25, '호', '浩', '뒤'], [26, '영', '榮', '앞'], [27, '섭', '燮', '뒤', { k: '현', h: '炫', note: '할아버지께서 현(炫)으로 바꾸심' }],
   [28, '기', '基', '앞'], [29, '현', '鉉', '뒤'], [30, '락', '洛', '앞'], [31, '화', '和', '뒤'],
   [32, '형', '炯', '앞'], [33, '균', '均', '뒤'], [34, '석', '錫', '앞'], [35, '수', '洙', '뒤'],
   [36, '병', '秉', '앞'], [37, '희', '熙', '뒤'], [38, '규', '奎', '앞'], [39, '진', '鎭', '뒤'],
   [40, '한', '漢', '앞'], [41, '상', '相', '뒤'],
 ];
+// 5번째 값: 집안에서 바꿔 쓰는 항렬자 (예: 27세 燮 → 炫)
 // 항렬자 부수 (오행 순환: 금 → 수 → 목 → 화 → 토)
 const OHAENG = { 鍾: '金', 浩: '水', 榮: '木', 燮: '火', 基: '土', 鉉: '金', 洛: '水', 和: '木', 炯: '火', 均: '土',
   錫: '金', 洙: '水', 秉: '木', 熙: '火', 奎: '土', 鎭: '金', 漢: '水', 相: '木' };
@@ -105,11 +106,17 @@ export function renderOrigin(view) {
       <div class="table-wrap"><table class="hang">
         <caption class="sr-only">지신공파 세대별 항렬자: 세, 항렬자, 이름 위치, 오행</caption>
         <thead><tr><th scope="col">세(世)</th><th scope="col">항렬자</th><th scope="col">이름 형태</th><th scope="col">오행</th></tr></thead>
-        <tbody>${HANGNYEOL.map(([se, k, h, pos]) => `<tr>
+        <tbody>${HANGNYEOL.map(([se, k, h, pos, alt]) => {
+          const form = (kk, hh) => (pos === '앞' ? `${kk}(${hh})○` : `○${kk}(${hh})`);
+          return `<tr${alt ? ' class="alt-row"' : ''}>
           <th scope="row">${se}세</th>
-          <td><strong>${k}</strong> <span lang="zh">(${h})</span></td>
-          <td>${pos === '앞' ? `${k}(${h})○` : `○${k}(${h})`} <span class="muted">· 이름 ${pos}</span></td>
-          <td lang="zh">${OHAENG[h] || ''}</td></tr>`).join('')}</tbody>
+          <td>${alt
+            ? `<s aria-hidden="true">${k}(${h})</s><span class="sr-only">원래 ${k}(${h})에서</span> <span aria-hidden="true">→</span> <strong>${alt.k}</strong> <span lang="zh">(${alt.h})</span>으로 대체`
+            : `<strong>${k}</strong> <span lang="zh">(${h})</span>`}</td>
+          <td>${alt ? `<s aria-hidden="true">${form(k, h)}</s> <span aria-hidden="true">→</span> ${form(alt.k, alt.h)}` : form(k, h)} <span class="muted">· 이름 ${pos}</span>
+            ${alt ? `<br><span class="muted small">${alt.note}</span>` : ''}</td>
+          <td lang="zh">${OHAENG[alt ? alt.h : h] || '火'}</td></tr>`;
+        }).join('')}</tbody>
       </table></div>
     </section>
 

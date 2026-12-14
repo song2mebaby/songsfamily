@@ -440,6 +440,8 @@ a.wiki:hover { color: var(--primary-700); }
 .b-col li { margin: 6px 0; }
 .b-col li.mine { color: var(--primary-700); }
 table.hang td, table.hang th { text-align: center; }
+table.hang .alt-row td, table.hang .alt-row th { background: var(--primary-soft); }
+table.hang s { color: var(--muted); }
 @media (max-width: 600px) { .b-cols { grid-template-columns: 1fr; } }
 
 /* ---------- footer ---------- */

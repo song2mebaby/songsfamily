@@ -306,15 +306,19 @@ export function openDetail(id) {
 // ---------------- 항렬 ----------------
 function hangOf(gen) {
   const r = HANGNYEOL.find(([se]) => se === gen);
-  return r ? { se: r[0], k: r[1], h: r[2], pos: r[3] } : null;
+  if (!r) return null;
+  const alt = r[4];
+  // 집안에서 바꾼 항렬자가 있으면 그것을 기준으로, 원래 글자도 일치로 인정
+  return alt ? { se: r[0], k: alt.k, h: alt.h, pos: r[3], orig: { k: r[1], h: r[2] } } : { se: r[0], k: r[1], h: r[2], pos: r[3] };
 }
 function hangHtml(p) {
   const h = hangOf(p.generation);
   if (!h) return '';
   const nameH = (p.name_hanja || '').replace(/^宋/, '');
-  const ok = nameH && (h.pos === '앞' ? nameH[0] === h.h : nameH.slice(-1) === h.h);
+  const ch = h.pos === '앞' ? nameH[0] : nameH.slice(-1);
+  const ok = nameH && (ch === h.h || ch === h.orig?.h);
   const state = !p.name_hanja ? '' : ok ? ' <span class="tag ok">항렬 일치</span>' : ' <span class="tag">항렬자 다름</span>';
-  return `${esc(h.k)}(${esc(h.h)}) · 이름 ${h.pos}${state}`;
+  return `${esc(h.k)}(${esc(h.h)}) · 이름 ${h.pos}${h.orig ? ` <span class="muted">(원래 ${esc(h.orig.k)} ${esc(h.orig.h)})</span>` : ''}${state}`;
 }
 
 // ---------------- 디데이 ----------------
@@ -503,7 +507,7 @@ export function openEdit(p, preset = {}, opts = {}) {
   form.is_deceased.onchange = () => (form.querySelector('.death').hidden = !form.is_deceased.checked);
   const hint = () => {
     const h = hangOf(parseInt(form.generation.value, 10));
-    form.querySelector('#hangHint').textContent = h ? `지신공파 ${h.se}세 항렬자: ${h.k}(${h.h}) · 이름 ${h.pos}` : '';
+    form.querySelector('#hangHint').textContent = h ? `지신공파 ${h.se}세 항렬자: ${h.k}(${h.h}) · 이름 ${h.pos}${h.orig ? ` (원래 ${h.orig.k} ${h.orig.h})` : ''}` : '';
   };
   form.generation.oninput = hint;
   hint();
