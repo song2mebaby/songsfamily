@@ -8,17 +8,25 @@ let myKin = new Map();
 const CAT = { notice: '공지', event: '행사', happy: '경사', sad: '조사' };
 export const catLabel = (c) => CAT[c] || c;
 
+// 월일까지 공개한 경우만 대시보드에 노출 (관리자·직계에게도 동일하게 적용)
+// vis 가 없으면(직계가 아닌 사람) 서버가 이미 비공개 월일을 가려서 보냄
+const mdPublic = (p, k) => {
+  if (!p.vis) return true;
+  const l = p.vis[k] || (p.vis[`${k}_md`] === false ? 'year' : 'full');
+  return l === 'full';
+};
+
 /** 생일·기일 목록 (days 일 이내) */
 export function anniversaries(days = 60) {
   const t = today();
   const limit = new Date(t); limit.setDate(limit.getDate() + days);
   const out = [];
   for (const p of state.persons) {
-    if (!p.is_deceased && p.birth_md) {
+    if (!p.is_deceased && p.birth_md && mdPublic(p, 'birth')) {
       const d = nextOccurrence(p.birth_md, p.birth_lunar);
       if (d && d <= limit) out.push({ type: 'birth', p, d, n: p.birth_year ? d.getFullYear() - p.birth_year : null });
     }
-    if (p.is_deceased && p.death_md) {
+    if (p.is_deceased && p.death_md && mdPublic(p, 'death')) {
       const d = nextOccurrence(p.death_md, p.death_lunar);
       if (d && d <= limit) out.push({ type: 'memorial', p, d, n: p.death_year ? d.getFullYear() - p.death_year : null });
     }
@@ -120,7 +128,7 @@ export async function renderDashboard(view) {
         <ul class="simple-list" id="dashOpen"><li class="muted">불러오는 중…</li></ul>
       </section>
     </div>
-    <p class="meta">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 비공개로 설정된 생일·기일은 표시되지 않아요.</p>`;
+    <p class="meta">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 월일까지 공개한 생일·기일만 표시돼요.</p>`;
 
   view.querySelector('[data-go]')?.addEventListener('click', () => (location.hash = '#/family'));
   view.querySelector('#dashRefresh').onclick = async () => {
