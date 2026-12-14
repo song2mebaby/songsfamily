@@ -411,13 +411,13 @@ function options(excludeId, value, filter = () => true) {
 const visBox = (key, vis) =>
   `<label class="vis"><input type="checkbox" name="vis_${key}" ${vis[key] ? 'checked' : ''}> 공개</label>`;
 
-export function openEdit(p, preset = {}) {
+export function openEdit(p, preset = {}, opts = {}) {
   const v = { ...(p || {}), ...preset };
   const vis = { ...DEFAULT_VIS, ...(p?.vis || {}) };
   const img = photoUrl(p);
   const body = openModal(`
     <form id="personForm" novalidate>
-      <h2>${p ? esc(p.name) + ' 정보 수정' : '구성원 추가'}</h2>
+      <h2>${esc(opts.title || (p ? p.name + ' 정보 수정' : '구성원 추가'))}</h2>
 
       <fieldset><legend>기본 정보</legend>
         <div class="grid2">
@@ -513,8 +513,8 @@ export function openEdit(p, preset = {}) {
     form.querySelector('#formMsg').textContent = err || '';
     if (err) form.photo.value = '';
   };
-  form.querySelector('[data-cancel]').onclick = () => (p ? openDetail(p.id) : closeModal());
-  form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p); };
+  form.querySelector('[data-cancel]').onclick = () => (p && !opts.afterSave ? openDetail(p.id) : closeModal());
+  form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p, opts); };
 }
 
 // 사진 업로드 규칙
@@ -539,7 +539,7 @@ function normMD(s) {
   return MD_RE.test(out) ? out : 'x';
 }
 
-async function savePerson(form, p) {
+async function savePerson(form, p, opts = {}) {
   const msg = form.querySelector('#formMsg');
   const fail = (t, el) => { msg.textContent = t; el?.focus(); };
   const val = (n) => form[n].value.trim() || null;
@@ -623,6 +623,7 @@ async function savePerson(form, p) {
 
   toast('저장했어요');
   await refresh();
+  if (opts.afterSave) { closeModal(); return opts.afterSave(id); }
   openDetail(id);
 }
 

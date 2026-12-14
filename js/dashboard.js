@@ -2,6 +2,7 @@ import { sb, state, esc, nextOccurrence, today, fmtMD, dday, fmtDate, photoUrl, 
 import { openDetail } from './family.js';
 import { kinTable } from './kinship.js';
 import { buildForest } from './tree.js';
+import { missingFields } from './me.js';
 
 let myKin = new Map();
 
@@ -100,6 +101,12 @@ export async function renderDashboard(view) {
   view.innerHTML = `
     <p class="today">${t.getFullYear()}년 ${t.getMonth() + 1}월 ${t.getDate()}일 ${WEEK[t.getDay()]}요일</p>
     <h2 class="hello"><em>${esc(name)}</em>님 안녕하세요.</h2>
+    ${(() => {
+      const mine = state.byId.get(state.profile?.person_id);
+      if (!mine) return `<a class="todo-banner" href="#/me"><strong>가계도에서 나를 연결해 주세요.</strong> 연결하면 내 정보와 가족 정보를 직접 채울 수 있어요. <span>나 찾기 →</span></a>`;
+      const miss = missingFields(mine);
+      return miss.length ? `<a class="todo-banner" href="#/me"><strong>내 정보 ${miss.length}개를 더 채워 주세요.</strong> ${esc(miss.join(', '))} <span>채우기 →</span></a>` : '';
+    })()}
     <button type="button" class="hero" ${next ? `data-pid="${esc(next.p.id)}"` : 'data-go="#/family"'}>
       <span class="hero-tag">다가오는 가족 기념일</span>
       <strong>${esc(heroTitle)}</strong>

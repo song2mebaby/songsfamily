@@ -6,6 +6,7 @@ import { renderNotices, renderIssues } from './board.js';
 import { renderPolls } from './polls.js';
 import { renderAdmin } from './admin.js';
 import { renderOrigin } from './origin.js';
+import { renderMe } from './me.js';
 
 document.title = SITE_TITLE;
 $('#siteTitle').textContent = SITE_TITLE;
@@ -139,6 +140,7 @@ async function refreshPending() {
 // ---------- 라우터 ----------
 const ROUTES = {
   '': renderDashboard,
+  me: renderMe,
   family: renderFamily,
   origin: renderOrigin,
   notices: renderNotices,

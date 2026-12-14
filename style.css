@@ -151,6 +151,18 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .today { margin: 0; color: var(--muted); font-size: .9rem; }
 .hello { margin: 4px 0 16px; font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; }
 .hello em { font-style: normal; color: var(--primary); }
+.todo-banner { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 14px 18px; margin: 0 0 16px;
+  border-radius: var(--radius); background: var(--primary-soft); border: 1px solid #f6c4dc; color: var(--ink); text-decoration: none; }
+.todo-banner span { margin-left: auto; color: var(--primary-700); font-weight: 700; }
+.todo-banner:hover { border-color: var(--primary); }
+.me-card { display: flex; gap: 20px; align-items: center; }
+.me-name { font-size: 1.3rem; font-weight: 700; margin: 0; }
+.progress { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; margin: 10px 0 6px; max-width: 360px; }
+.progress span { display: block; height: 100%; background: var(--grad); }
+.onboard .search { display: block; max-width: 420px; }
+.claim-list { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.claim-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.claim-list li:first-child { border-top: 0; }
 .hero {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
   width: 100%; min-height: 128px; padding: 26px 30px; margin-bottom: 28px; border: 0; text-align: left;
