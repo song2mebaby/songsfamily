@@ -39,7 +39,7 @@ async function uploadBoardImage(file) {
   if (ext === 'gif' || file.type === 'image/gif') throw new Error('GIF 파일은 올릴 수 없어요.');
   if (file.name.includes('.') && !IMG_EXT.includes(ext)) throw new Error(`지원하지 않는 형식이에요 (.${ext}).`);
   if (file.size > 10 * 1024 * 1024) throw new Error(`사진이 ${(file.size / 1024 / 1024).toFixed(1)}MB예요. 10MB 이하로 올려 주세요.`);
-  const blob = await resizeImage(file, 1280, 0.8);
+  const blob = await resizeImage(file, 1280, 0.8, 300);
   const path = `${uid()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const { error } = await sb.storage.from('board').upload(path, blob, { contentType: 'image/jpeg' });
   if (error) throw new Error(error.message);

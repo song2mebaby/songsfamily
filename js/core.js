@@ -103,18 +103,31 @@ export const LEADER_ICON = `<svg viewBox="0 0 20 22" width="18" height="20" aria
   <path d="m10 4.9 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L6.8 7.2 9 6.9z" fill="#fff8dc"/></svg>`;
 export const photoUrl = (p) => (p?.photo_path ? state.photoUrls.get(p.photo_path) : null);
 
-/** 이미지 축소 후 JPEG Blob (긴 변 max px, 품질 q) */
-export function resizeImage(file, max = 800, q = 0.82) {
+/**
+ * 이미지 자동 축소 → JPEG Blob
+ * 긴 변 max px, 품질 q에서 시작해, maxKB를 넘으면 품질 → 크기 순으로 낮춰 용량 상한을 보장
+ */
+export function resizeImage(file, max = 800, q = 0.82, maxKB = 200) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
-      const r = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * r);
-      c.height = Math.round(img.height * r);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지 변환 실패'))), 'image/jpeg', q);
+    img.onload = async () => {
       URL.revokeObjectURL(img.src);
+      const toBlob = (c, qq) => new Promise((r) => c.toBlob(r, 'image/jpeg', qq));
+      let side = max, qq = q, blob = null;
+      for (let i = 0; i < 12; i++) {
+        const r = Math.min(1, side / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * r));
+        c.height = Math.max(1, Math.round(img.height * r));
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); // 투명 PNG 배경
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        blob = await toBlob(c, qq);
+        if (!blob) return reject(new Error('이미지 변환 실패'));
+        if (blob.size <= maxKB * 1024) break;
+        if (qq > 0.6) qq = Math.round((qq - 0.08) * 100) / 100; else side = Math.round(side * 0.85);
+      }
+      resolve(blob);
     };
     img.onerror = () => reject(new Error('이미지를 읽지 못했어요'));
     img.src = URL.createObjectURL(file);

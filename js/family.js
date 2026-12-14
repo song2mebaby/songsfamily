@@ -894,7 +894,7 @@ async function savePerson(form, p, opts = {}) {
   try {
     if (file) {
       msg.textContent = '사진 올리는 중…';
-      const blob = await resizeImage(file).catch(() => {
+      const blob = await resizeImage(file, 800, 0.82, 150).catch(() => {
         throw new Error('이 기기 브라우저에서 사진을 읽지 못했어요. HEIC 사진이면 JPG로 바꿔서 올려 주세요.');
       });
       const path = `${id}/${Date.now()}.jpg`;
@@ -927,7 +927,7 @@ async function savePerson(form, p, opts = {}) {
     const extraFiles = [...(form.photo_extra?.files || [])].slice(0, form._epLeft ? form._epLeft() : EXTRA_MAX);
     for (const [i, f] of extraFiles.entries()) {
       msg.textContent = `추가 사진 올리는 중… (${i + 1}/${extraFiles.length})`;
-      const blob = await resizeImage(f, 1280, 0.8).catch(() => {
+      const blob = await resizeImage(f, 1280, 0.8, 300).catch(() => {
         throw new Error('사진을 읽지 못했어요. HEIC 사진이면 JPG로 바꿔서 올려 주세요.');
       });
       const path = `${id}/x-${Date.now()}-${i}.jpg`;
