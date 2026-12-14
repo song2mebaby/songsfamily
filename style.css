@@ -583,3 +583,4 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .ep-list:empty { display: none; }
 .ep-list li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ep-list img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.pk-list .pk-none { color: var(--muted); border-bottom: 1px dashed var(--line); }

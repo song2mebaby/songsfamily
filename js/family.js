@@ -461,7 +461,7 @@ const levelSel = (k, label, vis) => `<label class="lvl">공개 범위
 const personLabel = (x) => `${x.name}${x.name_hanja ? ' ' + x.name_hanja : ''}${x.birth_year ? ` (${x.birth_year})` : ''}`;
 // 배우자(며느리·사위 등)만 가계도에 없는 부모 이름을 직접 입력할 수 있음
 const curHtml = (cur, text) => cur ? esc(personLabel(cur))
-  : text ? `${esc(text)} <span class="tag">직접입력</span>` : '<span class="muted">선택 안 함</span>';
+  : text ? `${esc(text)} <span class="tag">직접입력</span>` : '<span class="muted">미입력</span>';
 function pickerField(name, label, value, text = '', allowFree = false) {
   const cur = state.byId.get(value);
   const free = name !== 'spouse_id';
@@ -505,6 +505,8 @@ function setupPickers(form, selfId) {
     const set = (id, text = '') => {
       hidden.value = id || '';
       if (textEl) textEl.value = id ? '' : text;
+      const fi = pk.querySelector('.pk-free-in');
+      if (fi) fi.value = id ? '' : text;
       const cur = state.byId.get(id);
       pk.querySelector('.pk-val').innerHTML = curHtml(cur, textEl ? text : '');
       openBtn.textContent = cur || text ? '변경' : '선택';
@@ -540,7 +542,8 @@ function setupPickers(form, selfId) {
         .filter((x) => !t || x.name.includes(t) || (x.name_hanja || '').includes(t) || String(x.birth_year || '').includes(t))
         .sort(sortPersons);
       const shown = rows.slice(0, 40);
-      list.innerHTML = shown.length
+      const none = `<li><button type="button" class="pk-none" data-pick="" ${!hidden.value && !textEl?.value ? 'aria-current="true"' : ''}>미입력 <span class="muted">· 비워 두기</span></button></li>`;
+      list.innerHTML = none + (shown.length
         ? shown.map((x) => {
           const f = state.byId.get(x.father_id);
           const m = state.byId.get(x.mother_id);
@@ -548,7 +551,7 @@ function setupPickers(form, selfId) {
           return `<li><button type="button" data-pick="${esc(x.id)}" ${x.id === hidden.value ? 'aria-current="true"' : ''}>
             <strong>${esc(personLabel(x))}</strong>${sub ? ` <span class="muted">${esc(sub)}</span>` : ''}</button></li>`;
         }).join('') + (rows.length > shown.length ? `<li class="muted pk-more">${rows.length - shown.length}명 더 있어요. 검색어를 더 입력해 주세요.</li>` : '')
-        : `<li class="muted pk-more">검색 결과가 없어요.${freeIn && !freeIn.closest('.pk-free').hidden ? ' 아래 직접입력 (배우자만)을 써 주세요.' : ' 먼저 가계도에 등록해 주세요. 배우자(며느리·사위)라면 배우자를 먼저 선택하면 직접입력이 나와요.'}</li>`;
+        : `<li class="muted pk-more">검색 결과가 없어요.${freeIn && !freeIn.closest('.pk-free').hidden ? ' 아래 직접입력 (배우자만)을 써 주세요.' : ' 먼저 가계도에 등록해 주세요. 배우자(며느리·사위)라면 배우자를 먼저 선택하면 직접입력이 나와요.'}</li>`);
     };
     const toggle = (open) => {
       panel.hidden = !open;
@@ -561,7 +564,7 @@ function setupPickers(form, selfId) {
     q.onkeydown = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggle(false); openBtn.focus(); }
       if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('button')?.focus(); }
-      if (e.key === 'Enter') { e.preventDefault(); list.querySelector('button')?.click(); }
+      if (e.key === 'Enter') { e.preventDefault(); list.querySelector(q.value.trim() ? '[data-pick]:not([data-pick=""])' : 'button')?.click(); }
     };
     list.onkeydown = (e) => {
       const btns = [...list.querySelectorAll('button')];
@@ -573,7 +576,7 @@ function setupPickers(form, selfId) {
     list.onclick = (e) => {
       const b = e.target.closest('[data-pick]');
       if (!b) return;
-      set(b.dataset.pick);
+      set(b.dataset.pick || null);
       toggle(false);
       openBtn.focus();
     };
@@ -731,6 +734,16 @@ export function openEdit(p, preset = {}, opts = {}) {
   form.onsubmit = (e) => { e.preventDefault(); savePerson(form, p, opts); };
 }
 
+// 부모 직접입력 값: 가계도에서 골랐으면 없음. 직접입력 칸에 적고 '입력'을 안 눌렀어도 저장
+function parentName(form, k) {
+  if (form[`${k}_id`]?.value) return null;
+  const saved = form[`${k}_name`]?.value.trim();
+  if (saved) return saved;
+  const fr = form.querySelector(`.picker[data-name="${k}_id"] .pk-free`);
+  const typed = fr && !fr.hidden ? fr.querySelector('.pk-free-in').value.trim() : '';
+  return typed || null;
+}
+
 // 사진 업로드 규칙
 const PHOTO_EXT = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'heic', 'heif', 'avif'];
 const PHOTO_ACCEPT = PHOTO_EXT.map((e) => '.' + e).join(',');
@@ -790,8 +803,8 @@ async function savePerson(form, p, opts = {}) {
     death_lunar: deceased && form.death_lunar.checked,
     father_id: form.father_id.value || null,
     mother_id: form.mother_id.value || null,
-    father_name: form.father_id.value ? null : (form.father_name.value.trim() || null),
-    mother_name: form.mother_id.value ? null : (form.mother_name.value.trim() || null),
+    father_name: parentName(form, 'father'),
+    mother_name: parentName(form, 'mother'),
     spouse_id: form.spouse_id.value || null,
     marriage_year: num('marriage_year'),
     marriage_md,
