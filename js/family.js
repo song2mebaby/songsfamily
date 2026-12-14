@@ -405,6 +405,92 @@ const levelSel = (k, label, vis) => `<label class="lvl">공개 범위
   <select name="vis_${k}" aria-label="${label} 정보 공개 범위">${LEVELS.map(([val, t]) =>
     `<option value="${val}" ${levelOf(vis, k) === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 
+// ---------- 인물 검색 선택 (아버지·어머니·배우자) ----------
+const personLabel = (x) => `${x.name}${x.name_hanja ? ' ' + x.name_hanja : ''}${x.birth_year ? ` (${x.birth_year})` : ''}`;
+function pickerField(name, label, value) {
+  const cur = state.byId.get(value);
+  return `<div class="picker" data-name="${name}">
+    <span class="pk-label" id="pk-${name}-l">${label}</span>
+    <input type="hidden" name="${name}" value="${esc(value || '')}">
+    <div class="pk-current">
+      <span class="pk-val" aria-live="polite">${cur ? esc(personLabel(cur)) : '<span class="muted">선택 안 함</span>'}</span>
+      <button type="button" class="btn sm" data-pk-open aria-expanded="false" aria-describedby="pk-${name}-l">${cur ? '변경' : '선택'}</button>
+      <button type="button" class="btn sm ghost" data-pk-clear ${cur ? '' : 'hidden'}>지우기</button>
+    </div>
+    <div class="pk-panel" hidden>
+      <input type="search" class="pk-q" placeholder="이름·한자·출생연도로 검색" aria-label="${label} 검색">
+      <ul class="pk-list"></ul>
+    </div>
+  </div>`;
+}
+function setupPickers(form, selfId) {
+  const filters = {
+    father_id: (x) => x.gender !== 'F',
+    mother_id: (x) => x.gender !== 'M',
+    spouse_id: () => true,
+  };
+  form.querySelectorAll('.picker').forEach((pk) => {
+    const name = pk.dataset.name;
+    const hidden = pk.querySelector(`input[name=${name}]`);
+    const panel = pk.querySelector('.pk-panel');
+    const q = pk.querySelector('.pk-q');
+    const list = pk.querySelector('.pk-list');
+    const openBtn = pk.querySelector('[data-pk-open]');
+    const clearBtn = pk.querySelector('[data-pk-clear]');
+    const set = (id) => {
+      hidden.value = id || '';
+      const cur = state.byId.get(id);
+      pk.querySelector('.pk-val').innerHTML = cur ? esc(personLabel(cur)) : '<span class="muted">선택 안 함</span>';
+      openBtn.textContent = cur ? '변경' : '선택';
+      clearBtn.hidden = !cur;
+    };
+    const draw = () => {
+      const t = q.value.trim();
+      const rows = state.persons
+        .filter((x) => x.id !== selfId && filters[name](x))
+        .filter((x) => !t || x.name.includes(t) || (x.name_hanja || '').includes(t) || String(x.birth_year || '').includes(t))
+        .sort(sortPersons);
+      const shown = rows.slice(0, 40);
+      list.innerHTML = shown.length
+        ? shown.map((x) => {
+          const f = state.byId.get(x.father_id);
+          const m = state.byId.get(x.mother_id);
+          const sub = [x.generation ? `${x.generation}세` : '', f || m ? `부모 ${[f?.name, m?.name].filter(Boolean).join('·')}` : ''].filter(Boolean).join(' · ');
+          return `<li><button type="button" data-pick="${esc(x.id)}" ${x.id === hidden.value ? 'aria-current="true"' : ''}>
+            <strong>${esc(personLabel(x))}</strong>${sub ? ` <span class="muted">${esc(sub)}</span>` : ''}</button></li>`;
+        }).join('') + (rows.length > shown.length ? `<li class="muted pk-more">${rows.length - shown.length}명 더 있어요. 검색어를 더 입력해 주세요.</li>` : '')
+        : '<li class="muted pk-more">검색 결과가 없어요. 먼저 가계도에 등록해 주세요.</li>';
+    };
+    const toggle = (open) => {
+      panel.hidden = !open;
+      openBtn.setAttribute('aria-expanded', String(open));
+      if (open) { q.value = ''; draw(); q.focus(); }
+    };
+    openBtn.onclick = () => toggle(panel.hidden);
+    clearBtn.onclick = () => { set(null); openBtn.focus(); };
+    q.oninput = draw;
+    q.onkeydown = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggle(false); openBtn.focus(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('button')?.focus(); }
+      if (e.key === 'Enter') { e.preventDefault(); list.querySelector('button')?.click(); }
+    };
+    list.onkeydown = (e) => {
+      const btns = [...list.querySelectorAll('button')];
+      const i = btns.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); btns[Math.min(i + 1, btns.length - 1)]?.focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); (i <= 0 ? q : btns[i - 1]).focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggle(false); openBtn.focus(); }
+    };
+    list.onclick = (e) => {
+      const b = e.target.closest('[data-pick]');
+      if (!b) return;
+      set(b.dataset.pick);
+      toggle(false);
+      openBtn.focus();
+    };
+  });
+}
+
 function options(excludeId, value, filter = () => true) {
   return `<option value="">— 없음 —</option>` + state.persons
     .filter((x) => x.id !== excludeId && filter(x))
@@ -455,9 +541,9 @@ export function openEdit(p, preset = {}, opts = {}) {
       </fieldset>
 
       <fieldset><legend>가족 관계</legend>
-        <label>아버지 <select name="father_id">${options(p?.id, v.father_id, (x) => x.gender !== 'F')}</select></label>
-        <label>어머니 <select name="mother_id">${options(p?.id, v.mother_id, (x) => x.gender !== 'M')}</select></label>
-        <label>배우자 <select name="spouse_id">${options(p?.id, v.spouse_id)}</select></label>
+        ${pickerField('father_id', '아버지', v.father_id)}
+        ${pickerField('mother_id', '어머니', v.mother_id)}
+        ${pickerField('spouse_id', '배우자', v.spouse_id)}
         <div class="date-row">
           <label>결혼연도 <input type="number" name="marriage_year" inputmode="numeric" min="1700" max="2200" value="${esc(v.marriage_year)}"></label>
           <label>결혼기념일 (월일) <input type="text" name="marriage_md" inputmode="numeric" placeholder="MM-DD" value="${esc(v.marriage_md)}"></label>
@@ -504,6 +590,7 @@ export function openEdit(p, preset = {}, opts = {}) {
     </form>`, { wide: true });
 
   const form = body.querySelector('#personForm');
+  setupPickers(form, p?.id);
   form.is_deceased.onchange = () => (form.querySelector('.death').hidden = !form.is_deceased.checked);
   const hint = () => {
     const h = hangOf(parseInt(form.generation.value, 10));

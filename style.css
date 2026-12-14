@@ -382,6 +382,17 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .dd-label { grid-row: span 2; color: var(--muted); font-size: .88rem; }
 .dday-box p { padding: 0 14px 10px; margin: 0; }
 .tag.ok { border-color: #9bd1b2; color: var(--ok); }
+.picker { margin: 10px 0; }
+.pk-label { display: block; font-size: .88rem; color: var(--sub); margin-bottom: 4px; }
+.pk-current { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; }
+.pk-val { flex: 1; min-width: 0; }
+.pk-panel { margin-top: 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; padding: 8px; }
+.pk-panel .pk-q { margin: 0 0 6px; }
+.pk-list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+.pk-list button { display: block; width: 100%; text-align: left; font: inherit; padding: 8px 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--ink); }
+.pk-list button:hover, .pk-list button:focus-visible { background: var(--primary-soft); }
+.pk-list button[aria-current="true"] { background: var(--primary-100); }
+.pk-more { padding: 8px 10px; font-size: .85rem; }
 .hint-row { font-size: .88rem; margin: 10px 0 4px; }
 .detail-head p { margin: 4px 0 0; }
 .detail-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }
