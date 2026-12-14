@@ -7,7 +7,22 @@ const SPOUSE = new Set(['h', 'w', 'sp']);
 const SIB = /^(e|y)?[BZS]$/;
 
 /** persons → 인접 목록 (부모·자녀·배우자) */
+// 성별이 비어 있으면 관계로 짐작: 누군가의 아버지 → 남, 어머니 → 여, 배우자가 남/여 → 반대
+function inferGender(persons) {
+  const fathers = new Set(persons.map((p) => p.father_id).filter(Boolean));
+  const mothers = new Set(persons.map((p) => p.mother_id).filter(Boolean));
+  const raw = new Map(persons.map((p) => [p.id, p]));
+  return persons.map((p) => {
+    if (p.gender === 'M' || p.gender === 'F') return p;
+    const sg = raw.get(p.spouse_id)?.gender
+      || persons.find((x) => x.spouse_id === p.id && (x.gender === 'M' || x.gender === 'F'))?.gender;
+    const g = fathers.has(p.id) ? 'M' : mothers.has(p.id) ? 'F' : sg === 'F' ? 'M' : sg === 'M' ? 'F' : null;
+    return g ? { ...p, gender: g } : p;
+  });
+}
+
 export function buildGraph(persons) {
+  persons = inferGender(persons);
   const byId = new Map(persons.map((p) => [p.id, p]));
   const adj = new Map(persons.map((p) => [p.id, []]));
   const add = (a, b, t) => adj.has(a) && byId.has(b) && adj.get(a).push([b, t]);
