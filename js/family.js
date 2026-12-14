@@ -487,10 +487,13 @@ function pickerField(name, label, value, text = '', allowFree = false) {
     </div>
   </div>`;
 }
-function setupPickers(form, selfId) {
+// 부모 후보: 저장된 세(世)보다 윗대만 (세가 없으면 배우자의 세로 판단)
+const genOf = (x) => x.generation ?? state.byId.get(x.spouse_id)?.generation ?? null;
+function setupPickers(form, selfId, selfGen) {
+  const upper = (x) => selfGen == null || (genOf(x) != null && genOf(x) < selfGen);
   const filters = {
-    father_id: (x) => x.gender !== 'F',
-    mother_id: (x) => x.gender !== 'M',
+    father_id: (x) => x.gender !== 'F' && upper(x),
+    mother_id: (x) => x.gender !== 'M' && upper(x),
     spouse_id: () => true,
   };
   form.querySelectorAll('.picker').forEach((pk) => {
@@ -535,7 +538,10 @@ function setupPickers(form, selfId) {
         .sort(sortPersons);
       const shown = rows.slice(0, 40);
       const none = `<li><button type="button" class="pk-none" data-pick="" ${!hidden.value && !textEl?.value ? 'aria-current="true"' : ''}>미입력 <span class="muted">· 비워 두기</span></button></li>`;
-      list.innerHTML = none + (shown.length
+      const genNote = name === 'spouse_id' ? ''
+        : selfGen != null ? `<li class="muted pk-more">${selfGen}세 기준 윗대(1~${selfGen - 1}세) 분들만 보여요.</li>`
+        : `<li class="muted pk-more">세(世)를 입력해 저장하면 윗대 분들만 추려서 보여드려요.</li>`;
+      list.innerHTML = none + genNote + (shown.length
         ? shown.map((x) => {
           const f = state.byId.get(x.father_id);
           const m = state.byId.get(x.mother_id);
@@ -628,7 +634,9 @@ export function openEdit(p, preset = {}, opts = {}) {
         </div>
       </fieldset>
 
-      <fieldset><legend>가족 관계</legend>
+      <fieldset class="rel-set${p ? '' : ' locked'}" id="relSet"><legend>가족 관계</legend>
+        ${p ? '' : `<p class="note rel-lock">기본 정보를 먼저 <strong>저장</strong>하면 아버지·어머니·배우자를 고를 수 있어요.
+          저장하면 이 화면이 다시 열리고, 저장한 세(世)를 기준으로 윗대 분들만 부모 목록에 나와요.</p>`}
         ${pickerField('father_id', '아버지', v.father_id, v.father_name, !!v.spouse_id)}
         ${pickerField('mother_id', '어머니', v.mother_id, v.mother_name, !!v.spouse_id)}
         ${pickerField('spouse_id', '배우자', v.spouse_id)}
@@ -684,7 +692,9 @@ export function openEdit(p, preset = {}, opts = {}) {
     </form>`, { wide: true });
 
   const form = body.querySelector('#personForm');
-  setupPickers(form, p?.id);
+  setupPickers(form, p?.id, p ? p.generation : undefined);
+  if (!p) form.querySelectorAll('#relSet .picker button').forEach((b) => (b.disabled = true));
+  if (opts.focusRel) setTimeout(() => form.querySelector('#relSet').scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
   form.is_deceased.onchange = () => (form.querySelector('.death').hidden = !form.is_deceased.checked);
   const hint = () => {
     const h = hangOf(parseInt(form.generation.value, 10));
@@ -897,6 +907,10 @@ async function savePerson(form, p, opts = {}) {
   toast('저장했어요');
   await refresh();
   if (opts.afterSave) { closeModal(); return opts.afterSave(id); }
+  if (!p) {
+    toast('기본 정보를 저장했어요. 이제 가족 관계를 선택해 주세요.');
+    return openEdit(state.byId.get(id), {}, { focusRel: true });
+  }
   openDetail(id);
 }
 
