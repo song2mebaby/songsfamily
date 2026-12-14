@@ -5,6 +5,7 @@
 - 사이트: https://song2mebaby.github.io/songsfamily/
 - 자동 백업 저장소 (비공개): https://github.com/song2mebaby/songsfamily-backup
 - 운영 정책: [docs/POLICY.md](docs/POLICY.md)
+- 나중에 할 일: [docs/TODO.md](docs/TODO.md)
 - 이용 매뉴얼: https://song2mebaby.github.io/songsfamily/help.html (사이트 상단 **도움말** 버튼, 로그인 전에도 볼 수 있음)
 
 ---
@@ -130,6 +131,7 @@ supabase/
   migrations/       기존 DB 변경용
 docs/
   POLICY.md         운영 정책서
+  TODO.md           나중에 할 일
 ```
 
 ---
@@ -138,3 +140,8 @@ docs/
 - 코드를 올린 뒤 화면이 안 바뀌면 `Ctrl + Shift + R`로 새로고침해요 (브라우저 캐시).
 - Supabase 무료 플랜은 7일간 접속이 없으면 일시 정지돼요. 자동 백업이 매일 접속해서 정지를 막아줘요.
 - `config.js`의 anon 키는 공개돼도 괜찮아요. service_role / secret 키는 절대 코드에 넣지 않아요.
+
+---
+
+가족회장 송주현 · 개인정보보호책임자 송승현 (song2mebaby@gmail.com)
+Copyright © SongsFamily All rights reserved.
