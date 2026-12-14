@@ -1,6 +1,7 @@
-import { sb, state, esc, nextOccurrence, today, fmtMD, dday, fmtDate, photoUrl } from './core.js';
+import { sb, state, esc, nextOccurrence, today, fmtMD, dday, fmtDate, photoUrl, loadPersons } from './core.js';
 import { openDetail } from './family.js';
 import { kinTable } from './kinship.js';
+import { buildForest } from './tree.js';
 
 let myKin = new Map();
 
@@ -51,14 +52,48 @@ export async function renderDashboard(view) {
   const births = anns.filter((a) => a.type === 'birth');
   const mems = anns.filter((a) => a.type === 'memorial');
   const alive = state.persons.filter((p) => !p.is_deceased).length;
+  const t = today();
+  const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  const monthEnd = new Date(t.getFullYear(), t.getMonth() + 1, 0);
+  const thisMonth = (a) => a.d <= monthEnd;
+  const name = state.profile?.display_name || '';
+
+  // 다음 기념일 (히어로)
+  const next = anns[0];
+  const nk = next && myKin.get(next.p.id);
+  const heroTitle = next
+    ? `${nk && nk.side !== 'self' ? nk.term + ' ' : ''}${next.p.name} ${next.type === 'birth' ? '생신' : '기일'} · ${dday(next.d)}`
+    : '가족 기념일을 확인하세요.';
+  const heroSub = next ? fmtMD(next.d) : '구성원의 생일·기일을 등록하면 여기에 가장 가까운 날이 보여요.';
+
+  // 세대별 구성원
+  const gens = [];
+  const walk = (n, d) => {
+    gens[d] = (gens[d] || 0) + 1 + (n.spouse ? 1 : 0);
+    n.children.forEach((c) => walk(c, d + 1));
+  };
+  buildForest(state.persons).forEach((n) => walk(n, 0));
+  const gmax = Math.max(1, ...gens.filter(Boolean));
 
   view.innerHTML = `
-    <div class="page-head"><h2>대시보드</h2></div>
+    <p class="today">${t.getFullYear()}년 ${t.getMonth() + 1}월 ${t.getDate()}일 ${WEEK[t.getDay()]}요일</p>
+    <h2 class="hello"><em>${esc(name)}</em>님 안녕하세요.</h2>
+    <button type="button" class="hero" ${next ? `data-pid="${esc(next.p.id)}"` : 'data-go="#/family"'}>
+      <span class="hero-tag">다가오는 가족 기념일</span>
+      <strong>${esc(heroTitle)}</strong>
+      <span class="hero-sub">${esc(heroSub)}</span>
+      <span class="hero-btn">바로가기 →</span>
+    </button>
+
+    <div class="sec-head"><h3>대시보드 · 가족 현황</h3>
+      <button type="button" class="btn" id="dashRefresh">새로고침</button></div>
     <section class="stats" aria-label="가족 현황">
-      <div class="stat"><span class="num">${state.persons.length}</span><span class="lbl">전체 구성원</span></div>
-      <div class="stat"><span class="num">${alive}</span><span class="lbl">생존</span></div>
-      <div class="stat"><span class="num">${state.persons.length - alive}</span><span class="lbl">작고</span></div>
-      <div class="stat"><span class="num" id="statOpen">–</span><span class="lbl">진행 중 설문·논의</span></div>
+      <div class="stat"><span class="num">${state.persons.length}명</span><span class="lbl">전체 구성원</span></div>
+      <div class="stat"><span class="num">${alive}명</span><span class="lbl">생존</span></div>
+      <div class="stat"><span class="num">${state.persons.length - alive}명</span><span class="lbl">작고</span></div>
+      <div class="stat"><span class="num">${births.filter(thisMonth).length}건</span><span class="lbl">이번 달 생일</span></div>
+      <div class="stat"><span class="num">${mems.filter(thisMonth).length}건</span><span class="lbl">이번 달 기일</span></div>
+      <div class="stat" id="statVote"><span class="num" id="statOpen">–</span><span class="lbl">미참여 설문</span></div>
     </section>
 
     <div class="grid">
@@ -69,6 +104,12 @@ export async function renderDashboard(view) {
       <section class="panel" aria-labelledby="hMem">
         <h3 id="hMem">다가오는 기일·추모 <span class="muted">60일 이내</span></h3>
         ${mems.length ? `<ul class="ann-list">${mems.map(annItem).join('')}</ul>` : '<p class="muted">예정된 기일이 없어요.</p>'}
+      </section>
+      <section class="panel" aria-labelledby="hGen">
+        <h3 id="hGen">세대별 구성원</h3>
+        ${gens.length ? `<ul class="bars">${gens.map((n, i) => `<li><span>${i + 1}세대</span>
+          <span class="track" aria-hidden="true"><span style="width:${((n || 0) / gmax) * 100}%"></span></span>
+          <span class="v">${n || 0}</span></li>`).join('')}</ul>` : '<p class="muted">구성원을 등록해 주세요.</p>'}
       </section>
       <section class="panel" aria-labelledby="hNotice">
         <h3 id="hNotice">공지·경조사 <a class="more" href="#/notices">전체 보기</a></h3>
@@ -81,6 +122,11 @@ export async function renderDashboard(view) {
     </div>
     <p class="meta">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 비공개로 설정된 생일·기일은 표시되지 않아요.</p>`;
 
+  view.querySelector('[data-go]')?.addEventListener('click', () => (location.hash = '#/family'));
+  view.querySelector('#dashRefresh').onclick = async () => {
+    await loadPersons();
+    renderDashboard(view);
+  };
   view.querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => openDetail(b.dataset.pid)));
 
   const [notices, polls, issues, myVotes] = await Promise.all([
@@ -100,7 +146,9 @@ export async function renderDashboard(view) {
   const now = new Date();
   const openPolls = (polls.data || []).filter((p) => !p.closes_at || new Date(p.closes_at) > now);
   const il = issues.data || [];
-  view.querySelector('#statOpen').textContent = openPolls.length + il.length;
+  const unvoted = openPolls.filter((p) => !voted.has(p.id)).length;
+  view.querySelector('#statOpen').textContent = `${unvoted}건`;
+  view.querySelector('#statVote').classList.toggle('hl', unvoted > 0);
   const items = [
     ...openPolls.map((p) => `<li><a href="#/polls/${esc(p.id)}"><span class="badge">설문</span> ${esc(p.title)}</a>
       <span class="muted">${voted.has(p.id) ? '참여함' : '<strong>미참여</strong>'}${p.closes_at ? ' · ~' + esc(fmtDate(p.closes_at)) : ''}</span></li>`),
