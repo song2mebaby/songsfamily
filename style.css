@@ -266,18 +266,19 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .couple { display: inline-flex; align-items: center; }
 .couple .link { width: 12px; height: 1px; background: var(--tree-line); }
 .person {
-  font: inherit; cursor: pointer; text-align: center; width: 112px; padding: 10px 8px;
+  font: inherit; cursor: pointer; text-align: center; width: 126px; padding: 10px 8px;
   border-radius: var(--radius); background: #fff; color: var(--ink); border: 1px solid var(--line);
 }
 .person:hover { background: var(--pearl); border-color: var(--primary); }
-.person .ph { position: relative; display: block; width: 44px; margin: 0 auto 6px; }
+.person { position: relative; }
+.person .ph { display: block; width: 44px; margin: 0 auto 6px; }
 .person img, .person .avatar { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: flex; margin: 0; }
-/* 세(世) 뱃지: 사진 왼쪽 위 */
+/* 세(世) 뱃지: 카드 왼쪽 위 모서리 (사진을 가리지 않음) */
 .gen-badge {
-  position: absolute; top: -6px; left: -18px; min-width: 24px; height: 20px; padding: 0 5px;
+  position: absolute; top: 6px; left: 4px; min-width: 22px; height: 17px; padding: 0 4px;
   display: inline-flex; align-items: center; justify-content: center; gap: 1px;
-  border-radius: 999px; background: var(--ink); color: #fff; font-size: .7rem; font-weight: 700; line-height: 1;
-  box-shadow: 0 0 0 2px #fff;
+  border-radius: 999px; background: var(--ink); color: #fff; font-size: .66rem; font-weight: 700; line-height: 1;
+  white-space: nowrap;
 }
 .gen-badge small { font-size: .62rem; font-weight: 600; opacity: .85; }
 .gen-badge.static { position: static; height: 24px; min-width: 40px; font-size: .8rem; box-shadow: none; }
