@@ -5,6 +5,8 @@ const yearOf = (y) => y || 9999;
 export function sortPersons(a, b) {
   return (
     yearOf(a.birth_year) - yearOf(b.birth_year) ||
+    String(a.birth_md || '99-99').localeCompare(String(b.birth_md || '99-99')) ||
+    String(a.birth_time || '99:99').localeCompare(String(b.birth_time || '99:99')) ||
     (a.sort_order || 0) - (b.sort_order || 0) ||
     String(a.name).localeCompare(String(b.name), 'ko')
   );

@@ -1,4 +1,4 @@
-import { sb, state, esc, nextOccurrence, today, fmtMD, dday, fmtDate, photoUrl, loadPersons } from './core.js';
+import { sb, state, esc, nextOccurrence, today, fmtMD, dday, fmtDate, photoUrl, loadPersons, ageMilestone, weddingMilestone } from './core.js';
 import { openDetail } from './family.js';
 import { kinTable } from './kinship.js';
 import { buildForest } from './tree.js';
@@ -16,6 +16,12 @@ const mdPublic = (p, k) => {
   const l = p.vis[k] || (p.vis[`${k}_md`] === false ? 'year' : 'full');
   return l === 'full';
 };
+
+/** 뱃지 색: 은혼식 은색, 진주혼식 진주색, 금혼식 금색, 회혼례 홍색, 큰 생신은 기본(분홍) */
+export const badgeTone = (name) => ({ 은혼식: 'b-silver', 진주혼식: 'b-pearl', 금혼식: 'b-gold', 회혼례: 'b-red' }[name] || '');
+
+/** 환갑·칠순…, 은혼식·금혼식… 이름 */
+const bigName = (a) => a.n == null ? null : a.type === 'birth' ? ageMilestone(a.n) : a.type === 'wedding' ? weddingMilestone(a.n) : null;
 
 /** 생일·기일 목록 (days 일 이내) */
 export function anniversaries(days = 60) {
@@ -53,6 +59,7 @@ function annItem(a) {
     : a.type === 'wedding'
       ? (a.n != null && a.n > 0 ? `결혼 ${a.n}주년` : '결혼기념일')
       : (a.n != null && a.n > 0 ? `${a.n}주기` : '기일');
+  const big = bigName(a);
   const lunarNote = lunar ? ` · 음력 ${Number(md.slice(0, 2))}.${Number(md.slice(3))}` : '';
   const term = (x) => { const k = x && myKin.get(x.id); return k ? (k.side === 'self' ? '나' : k.term) : ''; };
   const rel = [term(a.p), a.sp ? term(a.sp) : ''].filter(Boolean).join('·');
@@ -60,7 +67,7 @@ function annItem(a) {
   return `<li>
     <button type="button" class="ann ${a.type}" data-pid="${esc(a.p.id)}">
       ${img ? `<img src="${esc(img)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(a.p.name.slice(0, 1))}</span>`}
-      <span class="ann-main"><strong>${esc(a.p.name)}${a.sp ? ' · ' + esc(a.sp.name) : ''}</strong> <span class="muted">${esc(relText + sub)}</span>
+      <span class="ann-main"><strong>${esc(a.p.name)}${a.sp ? ' · ' + esc(a.sp.name) : ''}</strong> <span class="muted">${esc(relText + sub)}</span>${big ? ` <span class="badge big ${badgeTone(big)}">${esc(big)}</span>` : ''}
         <span class="ann-date">${esc(fmtMD(a.d))}${esc(lunarNote)}</span></span>
       <span class="dday ${dday(a.d) === 'D-DAY' ? 'now' : ''}">${dday(a.d)}</span>
     </button></li>`;
@@ -84,8 +91,8 @@ export async function renderDashboard(view) {
   const nk = next && myKin.get(next.p.id);
   const heroTitle = next
     ? (next.type === 'wedding'
-      ? `${next.p.name} · ${next.sp?.name || ''} ${next.n ? `결혼 ${next.n}주년` : '결혼기념일'} · ${dday(next.d)}`
-      : `${nk && nk.side !== 'self' ? nk.term + ' ' : ''}${next.p.name} ${next.type === 'birth' ? '생신' : '기일'} · ${dday(next.d)}`)
+      ? `${next.p.name} · ${next.sp?.name || ''} ${bigName(next) || (next.n ? `결혼 ${next.n}주년` : '결혼기념일')} · ${dday(next.d)}`
+      : `${nk && nk.side !== 'self' ? nk.term + ' ' : ''}${next.p.name} ${next.type === 'birth' ? (bigName(next) || '생신') : '기일'} · ${dday(next.d)}`)
     : '가족 기념일을 확인하세요.';
   const heroSub = next ? fmtMD(next.d) : '구성원의 생일·기일을 등록하면 여기에 가장 가까운 날이 보여요.';
 

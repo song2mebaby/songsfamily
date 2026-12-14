@@ -101,3 +101,40 @@ export function nextMilestone(start) {
   d.setDate(d.getDate() + m - 1);
   return { days: m, date: d };
 }
+
+// ---------- 큰 생신·결혼기념일 이름 ----------
+// 칠순 이상 기준: 'traditional' = 전통 세는나이 (칠순 만 69세) / 'man' = 만 나이 (칠순 만 70세)
+export const MILESTONE_BASIS = 'traditional';
+const AGE_MS = {
+  traditional: [[60, '환갑'], [69, '칠순'], [79, '팔순'], [89, '구순'], [98, '백수']],
+  man: [[60, '환갑'], [70, '칠순'], [80, '팔순'], [90, '구순'], [99, '백수']],
+};
+export const AGE_MILESTONES = AGE_MS[MILESTONE_BASIS];
+export const WEDDING_MILESTONES = [[25, '은혼식'], [30, '진주혼식'], [50, '금혼식'], [60, '회혼례']];
+/** 그 생일에 맞는 만 나이 → 이름 (없으면 null) */
+export const ageMilestone = (manAge) => AGE_MILESTONES.find(([a]) => a === manAge)?.[1] || null;
+/** 결혼 n주년 → 이름 (없으면 null) */
+export const weddingMilestone = (n) => WEDDING_MILESTONES.find(([a]) => a === n)?.[1] || null;
+
+/** 시작 연도·월일로부터 다음 큰 기념일 { name, n, date } */
+export function nextBigDay(startYear, md, lunar, list) {
+  if (!startYear || !md) return null;
+  const t = today();
+  for (const [n, name] of list) {
+    const d = solarDate(startYear + n, md, lunar);
+    if (d && d >= t) return { name, n, date: d };
+  }
+  return null;
+}
+
+// ---------- 생시 ----------
+const SIJIN = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
+/** '08:10' → '오전 8시 10분 (진시)' */
+export function birthTimeText(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const si = SIJIN[Math.floor(((h + 1) % 24) / 2)];
+  const ap = h < 12 ? '오전' : '오후';
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return `${ap} ${hh}시${m ? ` ${m}분` : ''} (${si}시)`;
+}

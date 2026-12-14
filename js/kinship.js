@@ -64,7 +64,9 @@ function rawPath(prev, refId, targetId) {
 function compareAge(a, b) {
   if (!a?.birth_year || !b?.birth_year) return 0;
   if (a.birth_year !== b.birth_year) return a.birth_year < b.birth_year ? -1 : 1;
-  if (a.birth_md && b.birth_md && !a.birth_lunar && !b.birth_lunar && a.birth_md !== b.birth_md) return a.birth_md < b.birth_md ? -1 : 1;
+  if (a.birth_md && b.birth_md && a.birth_lunar === b.birth_lunar && a.birth_md !== b.birth_md) return a.birth_md < b.birth_md ? -1 : 1;
+  // 같은 날 태어난 쌍둥이: 생시로 서열 판단
+  if (a.birth_md && a.birth_md === b.birth_md && a.birth_time && b.birth_time && a.birth_time !== b.birth_time) return a.birth_time < b.birth_time ? -1 : 1;
   return 0;
 }
 

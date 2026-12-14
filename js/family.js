@@ -2,6 +2,7 @@ import {
   sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox,
   loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
   solarDate, dayCount, nextMilestone, fmtMD, today, nextOccurrence,
+  AGE_MILESTONES, WEDDING_MILESTONES, weddingMilestone, nextBigDay, birthTimeText,
 } from './core.js';
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
@@ -244,7 +245,7 @@ export function openDetail(id) {
     </div>` : ''}
     <dl class="kv">
       ${row('항렬', hangHtml(p))}
-      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar)].filter(Boolean).join(' ')), 'birth')}
+      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time)].filter(Boolean).join(' ')), 'birth')}
       ${row('결혼', esc([p.marriage_year ? `${p.marriage_year}년` : '', mdText(p.marriage_md, false), s && p.marriage_year ? `(배우자 ${s.name})` : ''].filter(Boolean).join(' ')), 'marriage')}
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
       ${p.is_deceased ? row('별세 장소', esc(p.death_place), 'death') : ''}
@@ -322,6 +323,7 @@ function hangHtml(p) {
 }
 
 // ---------------- 디데이 ----------------
+const TONE = { 은혼식: 'b-silver', 진주혼식: 'b-pearl', 금혼식: 'b-gold', 회혼례: 'b-red' };
 function ddayHtml(p) {
   const items = [];
   const t = today();
@@ -338,15 +340,22 @@ function ddayHtml(p) {
   const birth = solarDate(p.birth_year, p.birth_md, p.birth_lunar);
   const marry = solarDate(p.marriage_year, p.marriage_md, false);
   const death = p.is_deceased ? solarDate(p.death_year, p.death_md, p.death_lunar) : null;
-  if (birth && !p.is_deceased) add('출생', birth, '태어난');
+  if (birth && !p.is_deceased) {
+    const big = nextBigDay(p.birth_year, p.birth_md, p.birth_lunar, AGE_MILESTONES);
+    add('출생', birth, '태어난', big
+      ? `<span class="dd-next">다음 큰 생신: <span class="badge big">${big.name}</span> 만 ${big.n}세 · ${big.date.getFullYear()}. ${fmtMD(big.date)} (${dd(big.date)})</span>` : '');
+  }
 
   // 결혼: 결혼 데이터가 있으면 표시 (월일이 있으면 날수·다음 결혼기념일, 연도만 있으면 햇수)
   if (marry) {
     const next = nextOccurrence(p.marriage_md, false);
     const years = next ? next.getFullYear() - p.marriage_year : null;
-    const extra = next && years > 0
-      ? `<span class="dd-next">다음 결혼기념일: <strong>${years}주년</strong> · ${next.getFullYear()}. ${fmtMD(next)} (${dd(next)})</span>`
+    const nm = years > 0 ? weddingMilestone(years) : null;
+    const big = nextBigDay(p.marriage_year, p.marriage_md, false, WEDDING_MILESTONES);
+    let extra = next && years > 0
+      ? `<span class="dd-next">다음 결혼기념일: <strong>${years}주년</strong>${nm ? ` <span class="badge big ${TONE[nm] || ''}">${nm}</span>` : ''} · ${next.getFullYear()}. ${fmtMD(next)} (${dd(next)})</span>`
       : '';
+    if (big && !nm) extra += `<span class="dd-next">다음 큰 결혼기념일: <span class="badge big ${TONE[big.name] || ''}">${big.name}</span> ${big.n}주년 · ${big.date.getFullYear()}. ${fmtMD(big.date)} (${dd(big.date)})</span>`;
     add('결혼', marry, '결혼한', extra);
   } else if (p.marriage_year && p.marriage_year <= t.getFullYear()) {
     const y = t.getFullYear() - p.marriage_year;
@@ -363,7 +372,7 @@ function ddayHtml(p) {
 
 // ---------------- 변경 이력 ----------------
 const FIELD_LABEL = {
-  name: '이름', name_hanja: '한자 이름', generation: '세(世)', death_place: '별세 장소', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
+  name: '이름', name_hanja: '한자 이름', generation: '세(世)', death_place: '별세 장소', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력', birth_time: '생시',
   is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
   marriage_year: '결혼연도', marriage_md: '결혼기념일',
   father_name: '아버지(직접 입력)', mother_name: '어머니(직접 입력)',
@@ -575,6 +584,8 @@ export function openEdit(p, preset = {}, opts = {}) {
           <label class="vis"><input type="checkbox" name="birth_lunar" ${v.birth_lunar ? 'checked' : ''}> 음력</label>
           ${levelSel('birth', '출생', vis)}
         </div>
+        <label class="time-lbl">생시 (태어난 시각, 선택) <input type="time" name="birth_time" value="${esc(v.birth_time)}">
+          <span class="muted small">쌍둥이처럼 같은 날 태어난 형제의 위아래를 정할 때 써요.</span></label>
         <label class="check"><input type="checkbox" name="is_deceased" ${v.is_deceased ? 'checked' : ''}> 작고하셨어요</label>
         <div class="death" ${v.is_deceased ? '' : 'hidden'}>
           <div class="date-row">
@@ -706,6 +717,7 @@ async function savePerson(form, p, opts = {}) {
     birth_year: num('birth_year'),
     birth_md,
     birth_lunar: form.birth_lunar.checked,
+    birth_time: birth_md && form.birth_time.value ? form.birth_time.value.slice(0, 5) : null,
     is_deceased: deceased,
     death_year: deceased ? num('death_year') : null,
     death_md,
