@@ -1,6 +1,7 @@
 import {
   sb, state, $, $$, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox,
   loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
+  solarDate, dayCount, nextMilestone, fmtMD, today,
 } from './core.js';
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
@@ -200,7 +201,7 @@ function applySearch() {
 const relBtn = (p) => (p ? `<button type="button" class="linkish" data-goto="${esc(p.id)}">${esc(p.name)}</button>` : '—');
 const lock = (p, key) => {
   if (!p.can_edit || !p.vis) return '';
-  if (key === 'birth' || key === 'death') {
+  if (key === 'birth' || key === 'death' || key === 'marriage') {
     const l = levelOf(p.vis, key);
     return l === 'year' ? ' <span class="tag">월일 비공개</span>' : l === 'none' ? ' <span class="tag">비공개</span>' : '';
   }
@@ -237,6 +238,7 @@ export function openDetail(id) {
     </div>` : ''}
     <dl class="kv">
       ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar)].filter(Boolean).join(' ')), 'birth')}
+      ${row('결혼', esc([p.marriage_year ? `${p.marriage_year}년` : '', mdText(p.marriage_md, false), s && p.marriage_year ? `(배우자 ${s.name})` : ''].filter(Boolean).join(' ')), 'marriage')}
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
       ${row('거주지', esc(p.region), 'region')}
       ${row('휴대전화', p.phone ? `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : '', 'phone')}
@@ -248,6 +250,7 @@ export function openDetail(id) {
       <dt>자녀</dt><dd>${kids.length ? kids.map(relBtn).join(', ') : '—'}</dd>
     </dl>
     ${p.bio ? `<p class="note">${nl2br(p.bio)}</p>` : ''}
+    ${ddayHtml(p)}
     <div class="actions">
       ${isAdmin() ? `<button type="button" class="btn danger" data-act="delete">삭제</button>` : ''}
       ${p.can_edit ? `<button type="button" class="btn" data-act="history">변경 이력</button>` : ''}
@@ -291,10 +294,33 @@ export function openDetail(id) {
   };
 }
 
+// ---------------- 디데이 ----------------
+function ddayHtml(p) {
+  const items = [];
+  const add = (label, start, verb) => {
+    if (!start || start > today()) return;
+    const n = dayCount(start);
+    const ms = nextMilestone(start);
+    items.push(`<li><span class="dd-label">${label}</span>
+      <strong>${verb} 지 ${n.toLocaleString()}일째</strong>
+      <span class="muted">${start.getFullYear()}. ${fmtMD(start)}부터 · 다음 ${ms.days.toLocaleString()}일: ${ms.date.getFullYear()}. ${fmtMD(ms.date)}</span></li>`);
+  };
+  const birth = solarDate(p.birth_year, p.birth_md, p.birth_lunar);
+  const marry = solarDate(p.marriage_year, p.marriage_md, false);
+  const death = p.is_deceased ? solarDate(p.death_year, p.death_md, p.death_lunar) : null;
+  if (birth && !p.is_deceased) add('출생', birth, '태어난');
+  if (marry) add('결혼', marry, '결혼한');
+  if (death) add('작고', death, '돌아가신');
+  if (!items.length) return '';
+  return `<details class="dday-box"><summary>디데이 보기</summary><ul>${items.join('')}</ul>
+    <p class="muted small">시작일을 1일째로 세요. 음력은 해당 연도 양력으로 바꿔 계산해요. 연도와 월일이 모두 보일 때만 계산돼요.</p></details>`;
+}
+
 // ---------------- 변경 이력 ----------------
 const FIELD_LABEL = {
   name: '이름', name_hanja: '한자 이름', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력',
   is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
+  marriage_year: '결혼연도', marriage_md: '결혼기념일',
   father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
   phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '순서',
 };
@@ -308,7 +334,7 @@ async function openHistory(p) {
     if (/_id$/.test(k)) return esc(state.byId.get(v)?.name || '(삭제된 인물)');
     if (k === 'vis') {
       const LV = { full: '월일까지', year: '연도만', none: '비공개' };
-      const NM = { birth: '출생', death: '사망', kakao: '카카오톡' };
+      const NM = { birth: '출생', death: '사망', marriage: '결혼', kakao: '카카오톡' };
       return esc(Object.entries(v).map(([a, b]) => `${NM[a] || fieldLabel(a)}:${typeof b === 'string' ? LV[b] || b : b ? '공개' : '비공개'}`).join(', '));
     }
     if (k === 'photo_path') return '사진 변경';
@@ -335,7 +361,7 @@ const OPT_FIELDS = [
   ['email', '이메일', 'email', 'email', ''],
   ['kakao_id', '카카오톡 ID', 'kakao', 'text', ''],
 ];
-const DEFAULT_VIS = { photo: true, birth: 'full', death: 'full', region: true, phone: false, email: false, kakao: false };
+const DEFAULT_VIS = { photo: true, birth: 'full', death: 'full', marriage: 'full', region: true, phone: false, email: false, kakao: false };
 const LEVELS = [['full', '월일까지 공개'], ['year', '연도만 공개'], ['none', '비공개']];
 // 예전 형식(birth_md: true/false) 호환
 const levelOf = (vis, k) => vis?.[k] || (vis?.[`${k}_md`] === false ? 'year' : 'full');
@@ -391,6 +417,13 @@ export function openEdit(p, preset = {}) {
         <label>아버지 <select name="father_id">${options(p?.id, v.father_id, (x) => x.gender !== 'F')}</select></label>
         <label>어머니 <select name="mother_id">${options(p?.id, v.mother_id, (x) => x.gender !== 'M')}</select></label>
         <label>배우자 <select name="spouse_id">${options(p?.id, v.spouse_id)}</select></label>
+        <div class="date-row">
+          <label>결혼연도 <input type="number" name="marriage_year" inputmode="numeric" min="1700" max="2200" value="${esc(v.marriage_year)}"></label>
+          <label>결혼기념일 (월일) <input type="text" name="marriage_md" inputmode="numeric" placeholder="MM-DD" value="${esc(v.marriage_md)}"></label>
+          <span></span>
+          ${levelSel('marriage', '결혼', vis)}
+        </div>
+        <p class="muted small">결혼 정보는 배우자에게도 똑같이 저장돼요.</p>
         ${p ? `<p class="hint-row"><strong>자녀</strong> ${esc(state.persons.filter((x) => x.father_id === p.id || x.mother_id === p.id).sort(sortPersons).map((x) => x.name).join(', ') || '없음')}
           <span class="muted">· 자녀는 각 자녀 정보의 아버지·어머니로 자동 연결돼요. 새 자녀는 상세 화면의 ‘자녀 추가’로 등록하세요.</span></p>` : ''}
       </fieldset>
@@ -464,6 +497,8 @@ async function savePerson(form, p) {
   const deceased = form.is_deceased.checked;
   const death_md = deceased ? normMD(form.death_md.value) : null;
   if (death_md === 'x') return fail('기일은 MM-DD 형식으로 입력해 주세요.', form.death_md);
+  const marriage_md = normMD(form.marriage_md.value);
+  if (marriage_md === 'x') return fail('결혼기념일은 MM-DD 형식으로 입력해 주세요.', form.marriage_md);
 
   const vis = {};
   for (const k of Object.keys(DEFAULT_VIS)) {
@@ -485,6 +520,8 @@ async function savePerson(form, p) {
     father_id: form.father_id.value || null,
     mother_id: form.mother_id.value || null,
     spouse_id: form.spouse_id.value || null,
+    marriage_year: num('marriage_year'),
+    marriage_md,
     phone: val('phone'), region: val('region'), email: val('email'), kakao_id: val('kakao_id'),
     bio: val('bio'),
     vis,

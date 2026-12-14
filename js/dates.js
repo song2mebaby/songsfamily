@@ -79,3 +79,25 @@ export function yearsText(p) {
   return b ? `${b} ~` : '';
 }
 
+
+// ---------- 디데이 ----------
+/** 연도+월일(+음력) → 양력 Date. 하나라도 없으면 null */
+export function solarDate(year, md, lunar) {
+  if (!year || !md) return null;
+  if (lunar) return lunarToSolar(year, md);
+  const [m, d] = md.split('-').map(Number);
+  const dt = new Date(year, m - 1, d);
+  return dt.getMonth() === m - 1 ? dt : null;
+}
+const DAY = 86400000;
+const utc = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+/** 시작일을 1일째로 센 오늘의 날수 */
+export const dayCount = (start) => Math.floor((utc(today()) - utc(start)) / DAY) + 1;
+/** 다음 1000일 단위 기념일 */
+export function nextMilestone(start) {
+  const n = dayCount(start);
+  const m = Math.ceil(n / 1000) * 1000 || 1000;
+  const d = new Date(start);
+  d.setDate(d.getDate() + m - 1);
+  return { days: m, date: d };
+}

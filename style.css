@@ -358,6 +358,14 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .detail-head { display: flex; gap: 16px; align-items: center; }
 .detail-head h2 { margin: 0; }
 .hanja { font-size: .85em; font-weight: 400; color: var(--sub); }
+.small { font-size: .8rem; margin: 2px 0 8px; }
+.dday-box { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--pearl); }
+.dday-box summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--primary-700); }
+.dday-box ul { list-style: none; margin: 0; padding: 0 14px; }
+.dday-box li { display: grid; grid-template-columns: 52px 1fr; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.dday-box li .muted { grid-column: 2; }
+.dd-label { grid-row: span 2; color: var(--muted); font-size: .88rem; }
+.dday-box p { padding: 0 14px 10px; margin: 0; }
 .hint-row { font-size: .88rem; margin: 10px 0 4px; }
 .detail-head p { margin: 4px 0 0; }
 .detail-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; }

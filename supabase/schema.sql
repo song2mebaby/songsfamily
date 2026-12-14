@@ -22,6 +22,8 @@ create table if not exists public.persons (
   death_year  int  check (death_year between 1700 and 2200),
   death_md    text check (death_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   death_lunar boolean not null default false,
+  marriage_year int check (marriage_year between 1700 and 2200),
+  marriage_md text check (marriage_md ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   father_id   uuid references public.persons(id) on delete set null,
   mother_id   uuid references public.persons(id) on delete set null,
   spouse_id   uuid references public.persons(id) on delete set null,
@@ -35,7 +37,7 @@ create table if not exists public.persons (
   kakao_id    text,
   -- 항목별 공개 여부 (true = 승인된 가족 모두 공개, false = 관리자·본인·직계만)
   vis jsonb not null default
-    '{"photo":true,"birth":"full","death":"full","region":true,"phone":false,"email":false,"kakao":false}',
+    '{"photo":true,"birth":"full","death":"full","marriage":"full","region":true,"phone":false,"email":false,"kakao":false}',
   created_by  uuid references auth.users(id) default auth.uid(),
   updated_by  uuid references auth.users(id),
   created_at  timestamptz default now(),
@@ -217,6 +219,7 @@ returns table (
   id uuid, name text, name_hanja text, gender text,
   birth_year int, birth_md text, birth_lunar boolean,
   is_deceased boolean, death_year int, death_md text, death_lunar boolean,
+  marriage_year int, marriage_md text,
   father_id uuid, mother_id uuid, spouse_id uuid, sort_order int, bio text,
   photo_path text, phone text, region text, email text, kakao_id text,
   vis jsonb, can_edit boolean, age int, age_exact boolean, updated_at timestamptz
@@ -229,6 +232,7 @@ language sql stable security definer set search_path = public as $$
     v.by, v.bmd, p.birth_lunar,
     p.is_deceased or p.death_year is not null,
     v.dy, v.dmd, p.death_lunar,
+    v.my, v.mmd,
     p.father_id, p.mother_id, p.spouse_id, p.sort_order, p.bio,
     case when e.ce or (p.vis->>'photo')::boolean  then p.photo_path end,
     case when e.ce or (p.vis->>'phone')::boolean  then p.phone end,
@@ -247,14 +251,17 @@ language sql stable security definer set search_path = public as $$
   cross join lateral (
     select
       coalesce(p.vis->>'birth', case when p.vis->>'birth_md' = 'false' then 'year' else 'full' end) as bl,
-      coalesce(p.vis->>'death', case when p.vis->>'death_md' = 'false' then 'year' else 'full' end) as dl
+      coalesce(p.vis->>'death', case when p.vis->>'death_md' = 'false' then 'year' else 'full' end) as dl,
+      coalesce(p.vis->>'marriage', 'full') as ml
   ) lv
   cross join lateral (
     select
       case when e.ce or lv.bl <> 'none' then p.birth_year end as by,
       case when e.ce or lv.bl = 'full'  then p.birth_md   end as bmd,
       case when e.ce or lv.dl <> 'none' then p.death_year end as dy,
-      case when e.ce or lv.dl = 'full'  then p.death_md   end as dmd
+      case when e.ce or lv.dl = 'full'  then p.death_md   end as dmd,
+      case when e.ce or lv.ml <> 'none' then p.marriage_year end as my,
+      case when e.ce or lv.ml = 'full'  then p.marriage_md   end as mmd
   ) v
   where public.is_approved();
 $$;
@@ -391,6 +398,25 @@ end $$;
 drop trigger if exists persons_sync_spouse on public.persons;
 create trigger persons_sync_spouse after insert or update of spouse_id on public.persons
   for each row execute function public.sync_spouse();
+
+-- 결혼일·공개 범위를 배우자에게도 똑같이 반영
+create or replace function public.sync_marriage() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if pg_trigger_depth() > 1 or new.spouse_id is null then return null; end if;
+  update persons
+     set marriage_year = new.marriage_year,
+         marriage_md   = new.marriage_md,
+         vis = jsonb_set(vis, '{marriage}', coalesce(new.vis->'marriage', '"full"'))
+   where id = new.spouse_id
+     and (marriage_year is distinct from new.marriage_year
+       or marriage_md   is distinct from new.marriage_md
+       or vis->'marriage' is distinct from new.vis->'marriage');
+  return null;
+end $$;
+drop trigger if exists persons_sync_marriage on public.persons;
+create trigger persons_sync_marriage after insert or update of marriage_year, marriage_md, vis, spouse_id on public.persons
+  for each row execute function public.sync_marriage();
 
 -- 변경 로그
 create or replace function public.log_change() returns trigger

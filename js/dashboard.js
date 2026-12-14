@@ -26,6 +26,15 @@ export function anniversaries(days = 60) {
       const d = nextOccurrence(p.birth_md, p.birth_lunar);
       if (d && d <= limit) out.push({ type: 'birth', p, d, n: p.birth_year ? d.getFullYear() - p.birth_year : null });
     }
+    // 결혼기념일: 부부 중 한 번만, 둘 다 생존한 경우
+    if (p.marriage_md && mdPublic(p, 'marriage') && !p.is_deceased) {
+      const sp = state.byId.get(p.spouse_id);
+      const first = !sp || p.id < sp.id;
+      if (first && !sp?.is_deceased) {
+        const d = nextOccurrence(p.marriage_md, false);
+        if (d && d <= limit) out.push({ type: 'wedding', p, sp, d, n: p.marriage_year ? d.getFullYear() - p.marriage_year : null });
+      }
+    }
     if (p.is_deceased && p.death_md && mdPublic(p, 'death')) {
       const d = nextOccurrence(p.death_md, p.death_lunar);
       if (d && d <= limit) out.push({ type: 'memorial', p, d, n: p.death_year ? d.getFullYear() - p.death_year : null });
@@ -36,18 +45,21 @@ export function anniversaries(days = 60) {
 
 function annItem(a) {
   const img = photoUrl(a.p);
-  const lunar = a.type === 'birth' ? a.p.birth_lunar : a.p.death_lunar;
-  const md = a.type === 'birth' ? a.p.birth_md : a.p.death_md;
+  const lunar = a.type === 'birth' ? a.p.birth_lunar : a.type === 'memorial' ? a.p.death_lunar : false;
+  const md = a.type === 'birth' ? a.p.birth_md : a.type === 'memorial' ? a.p.death_md : a.p.marriage_md;
   const sub = a.type === 'birth'
     ? (a.n != null ? `만 ${a.n}세 생일` : '생일')
-    : (a.n != null && a.n > 0 ? `${a.n}주기` : '기일');
+    : a.type === 'wedding'
+      ? (a.n != null && a.n > 0 ? `결혼 ${a.n}주년` : '결혼기념일')
+      : (a.n != null && a.n > 0 ? `${a.n}주기` : '기일');
   const lunarNote = lunar ? ` · 음력 ${Number(md.slice(0, 2))}.${Number(md.slice(3))}` : '';
-  const k = myKin.get(a.p.id);
-  const rel = k && k.side !== 'self' ? `${k.term} · ` : '';
+  const term = (x) => { const k = x && myKin.get(x.id); return k ? (k.side === 'self' ? '나' : k.term) : ''; };
+  const rel = [term(a.p), a.sp ? term(a.sp) : ''].filter(Boolean).join('·');
+  const relText = rel && rel !== '나' ? `${rel} · ` : '';
   return `<li>
     <button type="button" class="ann ${a.type}" data-pid="${esc(a.p.id)}">
       ${img ? `<img src="${esc(img)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(a.p.name.slice(0, 1))}</span>`}
-      <span class="ann-main"><strong>${esc(a.p.name)}</strong> <span class="muted">${esc(rel + sub)}</span>
+      <span class="ann-main"><strong>${esc(a.p.name)}${a.sp ? ' · ' + esc(a.sp.name) : ''}</strong> <span class="muted">${esc(relText + sub)}</span>
         <span class="ann-date">${esc(fmtMD(a.d))}${esc(lunarNote)}</span></span>
       <span class="dday ${dday(a.d) === 'D-DAY' ? 'now' : ''}">${dday(a.d)}</span>
     </button></li>`;
@@ -57,7 +69,7 @@ export async function renderDashboard(view) {
   const me = state.profile?.person_id;
   myKin = me && state.byId.has(me) ? kinTable(state.persons, me) : new Map();
   const anns = anniversaries(60);
-  const births = anns.filter((a) => a.type === 'birth');
+  const births = anns.filter((a) => a.type === 'birth' || a.type === 'wedding');
   const mems = anns.filter((a) => a.type === 'memorial');
   const alive = state.persons.filter((p) => !p.is_deceased).length;
   const t = today();
@@ -70,7 +82,9 @@ export async function renderDashboard(view) {
   const next = anns[0];
   const nk = next && myKin.get(next.p.id);
   const heroTitle = next
-    ? `${nk && nk.side !== 'self' ? nk.term + ' ' : ''}${next.p.name} ${next.type === 'birth' ? '생신' : '기일'} · ${dday(next.d)}`
+    ? (next.type === 'wedding'
+      ? `${next.p.name} · ${next.sp?.name || ''} ${next.n ? `결혼 ${next.n}주년` : '결혼기념일'} · ${dday(next.d)}`
+      : `${nk && nk.side !== 'self' ? nk.term + ' ' : ''}${next.p.name} ${next.type === 'birth' ? '생신' : '기일'} · ${dday(next.d)}`)
     : '가족 기념일을 확인하세요.';
   const heroSub = next ? fmtMD(next.d) : '구성원의 생일·기일을 등록하면 여기에 가장 가까운 날이 보여요.';
 
@@ -99,15 +113,15 @@ export async function renderDashboard(view) {
       <div class="stat"><span class="num">${state.persons.length}명</span><span class="lbl">전체 구성원</span></div>
       <div class="stat"><span class="num">${alive}명</span><span class="lbl">생존</span></div>
       <div class="stat"><span class="num">${state.persons.length - alive}명</span><span class="lbl">작고</span></div>
-      <div class="stat"><span class="num">${births.filter(thisMonth).length}건</span><span class="lbl">이번 달 생일</span></div>
+      <div class="stat"><span class="num">${births.filter((a) => a.type === 'birth' && thisMonth(a)).length}건</span><span class="lbl">이번 달 생일</span></div>
       <div class="stat"><span class="num">${mems.filter(thisMonth).length}건</span><span class="lbl">이번 달 기일</span></div>
       <div class="stat" id="statVote"><span class="num" id="statOpen">–</span><span class="lbl">미참여 설문</span></div>
     </section>
 
     <div class="grid">
       <section class="panel" aria-labelledby="hBirth">
-        <h3 id="hBirth">다가오는 생일 <span class="muted">60일 이내</span></h3>
-        ${births.length ? `<ul class="ann-list">${births.map(annItem).join('')}</ul>` : '<p class="muted">예정된 생일이 없어요.</p>'}
+        <h3 id="hBirth">다가오는 생일·결혼기념일 <span class="muted">60일 이내</span></h3>
+        ${births.length ? `<ul class="ann-list">${births.map(annItem).join('')}</ul>` : '<p class="muted">예정된 생일·결혼기념일이 없어요.</p>'}
       </section>
       <section class="panel" aria-labelledby="hMem">
         <h3 id="hMem">다가오는 기일·추모 <span class="muted">60일 이내</span></h3>
@@ -128,7 +142,7 @@ export async function renderDashboard(view) {
         <ul class="simple-list" id="dashOpen"><li class="muted">불러오는 중…</li></ul>
       </section>
     </div>
-    <p class="meta">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 월일까지 공개한 생일·기일만 표시돼요.</p>`;
+    <p class="meta">음력 날짜는 올해 양력으로 바꿔서 보여줘요. 월일까지 공개한 생일·기일·결혼기념일만 표시돼요.</p>`;
 
   view.querySelector('[data-go]')?.addEventListener('click', () => (location.hash = '#/family'));
   view.querySelector('#dashRefresh').onclick = async () => {
