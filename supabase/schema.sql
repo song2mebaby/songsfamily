@@ -35,7 +35,7 @@ create table if not exists public.persons (
   kakao_id    text,
   -- 항목별 공개 여부 (true = 승인된 가족 모두 공개, false = 관리자·본인·직계만)
   vis jsonb not null default
-    '{"photo":true,"birth_md":true,"death_md":true,"region":true,"phone":false,"email":false,"kakao":false}',
+    '{"photo":true,"birth":"full","death":"full","region":true,"phone":false,"email":false,"kakao":false}',
   created_by  uuid references auth.users(id) default auth.uid(),
   updated_by  uuid references auth.users(id),
   created_at  timestamptz default now(),
@@ -222,15 +222,13 @@ returns table (
   vis jsonb, can_edit boolean, age int, age_exact boolean, updated_at timestamptz
 )
 language sql stable security definer set search_path = public as $$
+  -- 출생·사망 공개 범위: full(월일까지) / year(연도만) / none(비공개)
+  -- 관리자·본인·직계(ce)는 항상 전체를 봄. 나이는 보이는 값으로만 계산
   select
     p.id, p.name, p.name_hanja, p.gender,
-    p.birth_year,
-    case when e.ce or (p.vis->>'birth_md')::boolean then p.birth_md end,
-    p.birth_lunar,
+    v.by, v.bmd, p.birth_lunar,
     p.is_deceased or p.death_year is not null,
-    p.death_year,
-    case when e.ce or (p.vis->>'death_md')::boolean then p.death_md end,
-    p.death_lunar,
+    v.dy, v.dmd, p.death_lunar,
     p.father_id, p.mother_id, p.spouse_id, p.sort_order, p.bio,
     case when e.ce or (p.vis->>'photo')::boolean  then p.photo_path end,
     case when e.ce or (p.vis->>'phone')::boolean  then p.phone end,
@@ -239,12 +237,25 @@ language sql stable security definer set search_path = public as $$
     case when e.ce or (p.vis->>'kakao')::boolean  then p.kakao_id end,
     case when e.ce then p.vis end,
     e.ce,
-    public.calc_age(p.birth_year, p.birth_md, p.is_deceased or p.death_year is not null, p.death_year, p.death_md),
-    (p.birth_md is not null and not p.birth_lunar
-      and (not (p.is_deceased or p.death_year is not null) or (p.death_md is not null and not p.death_lunar))),
+    public.calc_age(v.by, v.bmd, p.is_deceased or p.death_year is not null,
+                    v.dy, v.dmd),
+    (v.bmd is not null and not p.birth_lunar
+      and (not (p.is_deceased or p.death_year is not null) or (v.dmd is not null and not p.death_lunar))),
     p.updated_at
   from persons p
   cross join lateral (select public.can_edit_person(p.id) as ce) e
+  cross join lateral (
+    select
+      coalesce(p.vis->>'birth', case when p.vis->>'birth_md' = 'false' then 'year' else 'full' end) as bl,
+      coalesce(p.vis->>'death', case when p.vis->>'death_md' = 'false' then 'year' else 'full' end) as dl
+  ) lv
+  cross join lateral (
+    select
+      case when e.ce or lv.bl <> 'none' then p.birth_year end as by,
+      case when e.ce or lv.bl = 'full'  then p.birth_md   end as bmd,
+      case when e.ce or lv.dl <> 'none' then p.death_year end as dy,
+      case when e.ce or lv.dl = 'full'  then p.death_md   end as dmd
+  ) v
   where public.is_approved();
 $$;
 

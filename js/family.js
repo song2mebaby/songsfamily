@@ -198,7 +198,14 @@ function applySearch() {
 
 // ---------------- 상세 ----------------
 const relBtn = (p) => (p ? `<button type="button" class="linkish" data-goto="${esc(p.id)}">${esc(p.name)}</button>` : '—');
-const lock = (p, key) => (p.can_edit && p.vis && p.vis[key] === false ? ' <span class="tag">비공개</span>' : '');
+const lock = (p, key) => {
+  if (!p.can_edit || !p.vis) return '';
+  if (key === 'birth' || key === 'death') {
+    const l = levelOf(p.vis, key);
+    return l === 'year' ? ' <span class="tag">월일 비공개</span>' : l === 'none' ? ' <span class="tag">비공개</span>' : '';
+  }
+  return p.vis[key] === false ? ' <span class="tag">비공개</span>' : '';
+};
 const mdText = (md, lunar) => (md ? `${Number(md.slice(0, 2))}월 ${Number(md.slice(3))}일${lunar ? ' (음력)' : ''}` : '');
 
 export function openDetail(id) {
@@ -229,8 +236,8 @@ export function openDetail(id) {
       <p class="muted">${esc(k.desc)}</p>
     </div>` : ''}
     <dl class="kv">
-      ${row('출생일', esc(mdText(p.birth_md, p.birth_lunar)), 'birth_md')}
-      ${p.is_deceased ? row('기일', esc(mdText(p.death_md, p.death_lunar)), 'death_md') : ''}
+      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar)].filter(Boolean).join(' ')), 'birth')}
+      ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
       ${row('거주지', esc(p.region), 'region')}
       ${row('휴대전화', p.phone ? `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : '', 'phone')}
       ${row('이메일', p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '', 'email')}
@@ -299,7 +306,11 @@ async function openHistory(p) {
   const show = (v, k) => {
     if (v == null || v === '') return '—';
     if (/_id$/.test(k)) return esc(state.byId.get(v)?.name || '(삭제된 인물)');
-    if (k === 'vis') return esc(Object.entries(v).map(([a, b]) => `${fieldLabel(a === 'kakao' ? 'kakao_id' : a)}:${b ? '공개' : '비공개'}`).join(', '));
+    if (k === 'vis') {
+      const LV = { full: '월일까지', year: '연도만', none: '비공개' };
+      const NM = { birth: '출생', death: '사망', kakao: '카카오톡' };
+      return esc(Object.entries(v).map(([a, b]) => `${NM[a] || fieldLabel(a)}:${typeof b === 'string' ? LV[b] || b : b ? '공개' : '비공개'}`).join(', '));
+    }
     if (k === 'photo_path') return '사진 변경';
     return esc(typeof v === 'object' ? JSON.stringify(v) : v);
   };
@@ -324,7 +335,13 @@ const OPT_FIELDS = [
   ['email', '이메일', 'email', 'email', ''],
   ['kakao_id', '카카오톡 ID', 'kakao', 'text', ''],
 ];
-const DEFAULT_VIS = { photo: true, birth_md: true, death_md: true, region: true, phone: false, email: false, kakao: false };
+const DEFAULT_VIS = { photo: true, birth: 'full', death: 'full', region: true, phone: false, email: false, kakao: false };
+const LEVELS = [['full', '월일까지 공개'], ['year', '연도만 공개'], ['none', '비공개']];
+// 예전 형식(birth_md: true/false) 호환
+const levelOf = (vis, k) => vis?.[k] || (vis?.[`${k}_md`] === false ? 'year' : 'full');
+const levelSel = (k, label, vis) => `<label class="lvl">공개 범위
+  <select name="vis_${k}" aria-label="${label} 정보 공개 범위">${LEVELS.map(([val, t]) =>
+    `<option value="${val}" ${levelOf(vis, k) === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 
 function options(excludeId, value, filter = () => true) {
   return `<option value="">— 없음 —</option>` + state.persons
@@ -353,19 +370,19 @@ export function openEdit(p, preset = {}) {
           <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
           <label><input type="radio" name="gender" value="F" ${v.gender === 'F' ? 'checked' : ''}> 여</label>
         </div>
-        <label>출생연도 <input type="number" name="birth_year" inputmode="numeric" min="1700" max="2200" placeholder="예: 1925" value="${esc(v.birth_year)}"></label>
-        <div class="opt">
+        <div class="date-row">
+          <label>출생연도 <input type="number" name="birth_year" inputmode="numeric" min="1700" max="2200" placeholder="예: 1925" value="${esc(v.birth_year)}"></label>
           <label>출생월일 <input type="text" name="birth_md" inputmode="numeric" placeholder="MM-DD (예: 03-15)" value="${esc(v.birth_md)}"></label>
           <label class="vis"><input type="checkbox" name="birth_lunar" ${v.birth_lunar ? 'checked' : ''}> 음력</label>
-          ${visBox('birth_md', vis)}
+          ${levelSel('birth', '출생', vis)}
         </div>
         <label class="check"><input type="checkbox" name="is_deceased" ${v.is_deceased ? 'checked' : ''}> 작고하셨어요</label>
         <div class="death" ${v.is_deceased ? '' : 'hidden'}>
-          <label>사망연도 <input type="number" name="death_year" inputmode="numeric" min="1700" max="2200" value="${esc(v.death_year)}"></label>
-          <div class="opt">
+          <div class="date-row">
+            <label>사망연도 <input type="number" name="death_year" inputmode="numeric" min="1700" max="2200" value="${esc(v.death_year)}"></label>
             <label>기일 (사망월일) <input type="text" name="death_md" inputmode="numeric" placeholder="MM-DD" value="${esc(v.death_md)}"></label>
             <label class="vis"><input type="checkbox" name="death_lunar" ${v.death_lunar ? 'checked' : ''}> 음력</label>
-            ${visBox('death_md', vis)}
+            ${levelSel('death', '사망', vis)}
           </div>
         </div>
       </fieldset>
@@ -449,7 +466,10 @@ async function savePerson(form, p) {
   if (death_md === 'x') return fail('기일은 MM-DD 형식으로 입력해 주세요.', form.death_md);
 
   const vis = {};
-  for (const k of Object.keys(DEFAULT_VIS)) vis[k] = !!form[`vis_${k}`]?.checked;
+  for (const k of Object.keys(DEFAULT_VIS)) {
+    const el = form[`vis_${k}`];
+    vis[k] = el?.tagName === 'SELECT' ? el.value : !!el?.checked;
+  }
 
   const row = {
     name: val('name'),

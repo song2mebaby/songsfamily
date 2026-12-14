@@ -117,6 +117,10 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .opt { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .opt > label:first-child, .opt > label:nth-child(2):not(.vis) { flex: 1 1 200px; }
 .opt .vis { margin-bottom: 18px; font-size: .85rem; white-space: nowrap; }
+.date-row { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 10px; align-items: end; }
+.date-row .vis { margin-bottom: 18px; }
+.lvl select { min-width: 140px; }
+@media (max-width: 600px) { .date-row { grid-template-columns: 1fr 1fr; } }
 .photo-row .thumb { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 12px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .msg { min-height: 1.3em; font-size: .88rem; color: var(--danger); margin: 8px 0 0; }
