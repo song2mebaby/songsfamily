@@ -203,6 +203,10 @@ function applySearch() {
 const relBtn = (p) => (p ? `<button type="button" class="linkish" data-goto="${esc(p.id)}">${esc(p.name)}</button>` : '—');
 const lock = (p, key) => {
   if (!p.can_edit || !p.vis) return '';
+  if (CONTACT_KEYS.includes(key)) {
+    const l = contactLevel(p.vis, key);
+    return l === 'admin' ? ' <span class="tag">관리자만</span>' : l === 'family' ? ' <span class="tag">직계·관리자만</span>' : '';
+  }
   if (key === 'birth' || key === 'death' || key === 'marriage') {
     const l = levelOf(p.vis, key);
     return l === 'year' ? ' <span class="tag">월일 비공개</span>' : l === 'none' ? ' <span class="tag">비공개</span>' : '';
@@ -352,7 +356,7 @@ async function openHistory(p) {
     if (v == null || v === '') return '—';
     if (/_id$/.test(k)) return esc(state.byId.get(v)?.name || '(삭제된 인물)');
     if (k === 'vis') {
-      const LV = { full: '월일까지', year: '연도만', none: '비공개' };
+      const LV = { full: '월일까지', year: '연도만', none: '비공개', all: '공개', family: '직계·관리자만', admin: '관리자만' };
       const NM = { birth: '출생', death: '사망', marriage: '결혼', kakao: '카카오톡' };
       return esc(Object.entries(v).map(([a, b]) => `${NM[a] || fieldLabel(a)}:${typeof b === 'string' ? LV[b] || b : b ? '공개' : '비공개'}`).join(', '));
     }
@@ -380,7 +384,16 @@ const OPT_FIELDS = [
   ['email', '이메일', 'email', 'email', ''],
   ['kakao_id', '카카오톡 ID', 'kakao', 'text', ''],
 ];
-const DEFAULT_VIS = { photo: true, birth: 'full', death: 'full', marriage: 'full', region: true, phone: false, email: false, kakao: false };
+// 연락처 공개 범위: 공개 / 직계·관리자만 / 관리자만(+본인)
+const CONTACT_KEYS = ['phone', 'email', 'kakao'];
+const CONTACT_LEVELS = [['all', '공개'], ['family', '직계·관리자만'], ['admin', '관리자만']];
+const contactLevel = (vis, k) => {
+  const v = vis?.[k];
+  return typeof v === 'string' ? v : v === true ? 'all' : 'family';
+};
+// 관리자만 공개인 연락처는 관리자·본인만 보고 고칠 수 있음
+const contactLocked = (p, k) => !!p && !isAdmin() && p.id !== state.profile?.person_id && contactLevel(p.vis, k) === 'admin';
+const DEFAULT_VIS = { photo: true, birth: 'full', death: 'full', marriage: 'full', region: true, phone: 'family', email: 'family', kakao: 'family' };
 const LEVELS = [['full', '월일까지 공개'], ['year', '연도만 공개'], ['none', '비공개']];
 // 예전 형식(birth_md: true/false) 호환
 const levelOf = (vis, k) => vis?.[k] || (vis?.[`${k}_md`] === false ? 'year' : 'full');
@@ -452,7 +465,7 @@ export function openEdit(p, preset = {}) {
           <span class="muted">· 자녀는 각 자녀 정보의 아버지·어머니로 자동 연결돼요. 새 자녀는 상세 화면의 ‘자녀 추가’로 등록하세요.</span></p>` : ''}
       </fieldset>
 
-      <fieldset><legend>선택 정보 <span class="muted">· ‘공개’를 끄면 관리자·본인·직계 가족만 볼 수 있어요</span></legend>
+      <fieldset><legend>선택 정보 <span class="muted">· 사진·거주지역은 ‘공개’를 끄면 관리자·직계만, 연락처는 공개 범위에서 골라요</span></legend>
         <div class="opt photo-row">
           ${img ? `<img class="thumb" src="${esc(img)}" alt="현재 사진">` : ''}
           <label>사진 <span class="muted">(JPG·PNG 등 일반 이미지, 최대 10MB, GIF 불가)</span>
@@ -460,11 +473,22 @@ export function openEdit(p, preset = {}) {
           ${visBox('photo', vis)}
         </div>
         ${img ? `<label class="check"><input type="checkbox" name="photo_remove"> 현재 사진 삭제</label>` : ''}
-        ${OPT_FIELDS.map(([f, label, key, type, ph]) => `
+        ${OPT_FIELDS.map(([f, label, key, type, ph]) => {
+          if (!CONTACT_KEYS.includes(key)) return `
           <div class="opt">
             <label>${label} <input type="${type}" name="${f}" placeholder="${ph}" value="${esc(v[f])}"></label>
             ${visBox(key, vis)}
-          </div>`).join('')}
+          </div>`;
+          const locked = contactLocked(p, key);
+          const lv = contactLevel(vis, key);
+          return `
+          <div class="opt">
+            <label>${label} <input type="${type}" name="${f}" placeholder="${locked ? '관리자에게만 공개된 정보예요' : ph}" value="${locked ? '' : esc(v[f])}" ${locked ? 'disabled' : ''}></label>
+            <label class="lvl">공개 범위
+              <select name="vis_${key}" aria-label="${label} 공개 범위" ${locked ? 'disabled' : ''}>${CONTACT_LEVELS.map(([val, t]) =>
+                `<option value="${val}" ${lv === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          </div>`;
+        }).join('')}
         <label>소개·메모 <textarea name="bio" rows="3">${esc(v.bio)}</textarea></label>
       </fieldset>
 
@@ -558,6 +582,10 @@ async function savePerson(form, p) {
     bio: val('bio'),
     vis,
   };
+  // 볼 수 없는 연락처는 보내지 않음 (기존 값·공개 범위 유지)
+  for (const [f, k] of [['phone', 'phone'], ['email', 'email'], ['kakao_id', 'kakao']]) {
+    if (contactLocked(p, k)) { delete row[f]; row.vis[k] = contactLevel(p.vis, k); }
+  }
   if (row.generation != null && (row.generation < 1 || row.generation > 99)) return fail('세(世)는 1~99 사이 숫자로 입력해 주세요.', form.generation);
   if (row.birth_year && row.death_year && row.death_year < row.birth_year) return fail('사망연도가 출생연도보다 빨라요.', form.death_year);
   const photoFile = form.photo.files[0];

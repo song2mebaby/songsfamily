@@ -115,6 +115,11 @@ async function changeLogs(body) {
 const BACKUP_TABLES = ['persons', 'profiles', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
 
 async function fetchAll(table) {
+  if (table === 'persons') { // 연락처 열은 직접 조회 불가 → 관리자 전용 함수 사용
+    const { data, error } = await sb.rpc('admin_export_persons');
+    if (error) throw new Error(`persons: ${error.message}`);
+    return data;
+  }
   const out = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from(table).select('*').range(from, from + 999);
