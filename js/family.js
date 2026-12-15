@@ -78,7 +78,10 @@ export async function renderFamily(view) {
     </div>
     <div class="tree-stage" id="treeStage">
       <div class="tree-wrap" id="treeWrap" tabindex="0" aria-label="가계도 영역. 끌어서 이동, 휠로 확대·축소, 방향키로 이동"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
-      <div class="minimap" id="miniMap" aria-hidden="true" title="미니맵: 누르거나 끌면 그 위치로 이동"><svg id="miniSvg"></svg><span class="mm-view" id="miniView"></span></div>
+      <div class="minimap${localStorage.getItem('miniFold') === '1' ? ' folded' : ''}" id="miniMap" title="미니맵: 누르거나 끌면 그 위치로 이동">
+        <button type="button" class="mm-fold" id="miniFold" aria-label="미니맵 접기/펴기" aria-expanded="${localStorage.getItem('miniFold') === '1' ? 'false' : 'true'}"></button>
+        <div class="mm-body" aria-hidden="true"><svg id="miniSvg"></svg><span class="mm-view" id="miniView"></span></div>
+      </div>
     </div>
     <div id="kinList" hidden></div>`;
 
@@ -98,7 +101,10 @@ export async function renderFamily(view) {
     const w = $('#treeWrap');
     if (!w || !w.isConnected) return removeEventListener('resize', fitTree);
     const top = w.getBoundingClientRect().top + window.scrollY;
-    w.style.height = Math.max(320, window.innerHeight - top - 16) + 'px';
+    // 휴대폰: 화면 위쪽 메뉴가 많아 남는 높이가 작으므로, 화면 높이의 88%로 넉넉하게 (페이지를 조금 내려서 봄)
+    const mobile = window.innerWidth <= 768;
+    w.style.height = (mobile ? Math.max(420, Math.round(window.innerHeight * 0.88))
+      : Math.max(320, window.innerHeight - top - 16)) + 'px';
   };
   removeEventListener('resize', window.__fitTree || (() => {}));
   window.__fitTree = fitTree;
@@ -217,7 +223,7 @@ function setupPan(wrap, setZoom, getZoom) {
 }
 
 // ---------------- 미니맵 ----------------
-const MM_W = 168, MM_MAXH = 120;
+const mmSize = () => (window.innerWidth <= 768 ? [112, 80] : [168, 120]);
 let mmScale = 1;
 function updateMiniMap(rebuild) {
   const w = $('#treeWrap'), mm = $('#miniMap');
@@ -226,6 +232,7 @@ function updateMiniMap(rebuild) {
   const fits = sw <= w.clientWidth + 4 && sh <= w.clientHeight + 4;
   mm.hidden = fits; // 한 화면에 다 들어오면 숨김
   if (fits) return;
+  const [MM_W, MM_MAXH] = mmSize();
   mmScale = Math.min(MM_W / sw, MM_MAXH / sh);
   const W = Math.round(sw * mmScale), H = Math.round(sh * mmScale);
   if (rebuild) {
@@ -239,7 +246,7 @@ function updateMiniMap(rebuild) {
       const cls = b.classList.contains('me') ? 'me' : b.classList.contains('hit') ? 'hit' : '';
       return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, r.width * mmScale).toFixed(1)}" height="${Math.max(2, r.height * mmScale).toFixed(1)}" rx="1" class="${cls}"/>`;
     }).join('');
-    mm.style.width = W + 'px'; mm.style.height = H + 'px';
+    const body = mm.querySelector('.mm-body'); body.style.width = W + 'px'; body.style.height = H + 'px';
   }
   const v = $('#miniView');
   v.style.left = w.scrollLeft * mmScale + 'px';
@@ -249,16 +256,25 @@ function updateMiniMap(rebuild) {
 }
 function setupMiniMap() {
   const mm = $('#miniMap');
+  const fold = $('#miniFold');
+  fold.onclick = (e) => {
+    e.stopPropagation();
+    const f = mm.classList.toggle('folded');
+    fold.setAttribute('aria-expanded', String(!f));
+    try { localStorage.setItem('miniFold', f ? '1' : '0'); } catch { /* 저장 안 돼도 됨 */ }
+  };
+  fold.addEventListener('pointerdown', (e) => e.stopPropagation());
+  const area = mm.querySelector('.mm-body');
   const jump = (e) => {
-    const w = $('#treeWrap'), r = mm.getBoundingClientRect();
+    const w = $('#treeWrap'), r = area.getBoundingClientRect();
     w.scrollLeft = (e.clientX - r.left) / mmScale - w.clientWidth / 2;
     w.scrollTop = (e.clientY - r.top) / mmScale - w.clientHeight / 2;
   };
   let down = false;
-  mm.addEventListener('pointerdown', (e) => { down = true; mm.setPointerCapture(e.pointerId); jump(e); });
-  mm.addEventListener('pointermove', (e) => { if (down) jump(e); });
-  mm.addEventListener('pointerup', () => (down = false));
-  mm.addEventListener('pointercancel', () => (down = false));
+  area.addEventListener('pointerdown', (e) => { down = true; area.setPointerCapture(e.pointerId); jump(e); });
+  area.addEventListener('pointermove', (e) => { if (down) jump(e); });
+  area.addEventListener('pointerup', () => (down = false));
+  area.addEventListener('pointercancel', () => (down = false));
   addEventListener('resize', () => updateMiniMap(true));
 }
 
@@ -290,7 +306,7 @@ export const TREE_GUIDE_HTML = `
   <ul class="dots">
     <li><strong>이동</strong>: 가계도 안을 손가락으로 밀면 위아래·좌우로 움직여요.</li>
     <li><strong>확대·축소</strong>: 두 손가락으로 벌리거나 오므려요. − / + 버튼도 돼요.</li>
-    <li><strong>미니맵</strong>: 오른쪽 아래 작은 지도를 누르면 그 위치로 바로 가요.</li>
+    <li><strong>미니맵</strong>: 오른쪽 아래 작은 지도를 누르면 그 위치로 바로 가요. 가려서 답답하면 지도 모서리의 접기 버튼으로 작게 접어 둘 수 있어요.</li>
     <li><strong>호칭표 보기</strong>: 위의 <strong>호칭표</strong>를 누르면 목록으로 보여서 작은 화면에서 찾기 편해요.</li>
     <li><strong>인물 보기</strong>: 카드를 누르면 상세가 열리고, 사진은 옆으로 밀어서 넘겨 봐요.</li>
   </ul>`;
