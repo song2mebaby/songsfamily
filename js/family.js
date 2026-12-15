@@ -88,6 +88,18 @@ export async function renderFamily(view) {
     if (b) openDetail(b.dataset.pid);
   };
 
+  // 가계도 영역을 화면에 꼭 맞춤: 창 세로 크기에서 위쪽 영역을 뺀 만큼 (세로 690px 모니터에서도 페이지가 길어지지 않게)
+  const fitTree = () => {
+    const w = $('#treeWrap');
+    if (!w || !w.isConnected) return removeEventListener('resize', fitTree);
+    const top = w.getBoundingClientRect().top + window.scrollY;
+    w.style.height = Math.max(320, window.innerHeight - top - 16) + 'px';
+  };
+  removeEventListener('resize', window.__fitTree || (() => {}));
+  window.__fitTree = fitTree;
+  addEventListener('resize', fitTree);
+  requestAnimationFrame(fitTree);
+
   $('#btnAddPerson').onclick = () => openEdit(null);
   $('#searchInput').oninput = applySearch;
   const setZoom = (z) => {

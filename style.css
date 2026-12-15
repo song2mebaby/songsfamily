@@ -249,7 +249,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .tree-wrap {
   overflow: auto; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 28px 12px;
-  height: min(690px, 78vh); box-sizing: border-box; /* 세로 690 고정 (작은 화면은 화면 높이에 맞춤) */
+  height: 70vh; box-sizing: border-box; /* 실제 높이는 js에서 창 크기에 맞춤 */
 }
 .tree { zoom: var(--zoom, 1); width: max-content; margin: 0 auto; }
 .tree .root { margin-bottom: 40px; }
