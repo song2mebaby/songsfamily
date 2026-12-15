@@ -248,7 +248,8 @@ legend { font-weight: 600; font-size: .92rem; padding: 0 6px; color: var(--ink);
 .zoom { display: flex; gap: 4px; }
 .tree-wrap {
   overflow: auto; background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 28px 12px; min-height: 60vh;
+  border-radius: var(--radius); padding: 28px 12px;
+  height: min(690px, 78vh); box-sizing: border-box; /* 세로 690 고정 (작은 화면은 화면 높이에 맞춤) */
 }
 .tree { zoom: var(--zoom, 1); width: max-content; margin: 0 auto; }
 .tree .root { margin-bottom: 40px; }
