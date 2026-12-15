@@ -1,4 +1,4 @@
-import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox } from './core.js';
+import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox, openModal, closeModal } from './core.js';
 import { fieldLabel } from './family.js';
 import { sortPersons } from './tree.js';
 
@@ -48,8 +48,12 @@ async function members(body) {
     return `<button type="button" class="btn sm" data-grant="give">30일 부여</button>`;
   };
   const ST = { pending: '대기', approved: '승인', rejected: '거절' };
-  const personOpts = (sel) => `<option value="">— 연결 안 함 —</option>` +
-    [...state.persons].sort(sortPersons).map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}${p.birth_year ? ` (${p.birth_year})` : ''}</option>`).join('');
+  const pLabel = (p) => `${esc(p.name)}${p.generation ? ` <span class="muted small">${p.generation}세</span>` : ''}${p.birth_year ? ` <span class="muted small">${p.birth_year}</span>` : ''}`;
+  const linkCell = (u) => {
+    const p = state.byId.get(u.person_id);
+    return `<span class="link-who">${p ? pLabel(p) : '<span class="muted">연결 안 됨</span>'}</span>
+      <button type="button" class="btn sm" data-pick-person aria-label="${esc(u.display_name || '가입자')}의 가계도 속 본인 ${p ? '변경' : '찾기'}">${p ? '변경' : '찾기'}</button>`;
+  };
   body.innerHTML = `
     <div class="table-wrap"><table>
       <caption class="sr-only">가입자 목록</caption>
@@ -64,8 +68,7 @@ async function members(body) {
             <select id="r-${esc(u.id)}" data-f="role" ${self ? 'disabled' : ''}>
               <option value="member" ${u.role === 'member' ? 'selected' : ''}>구성원</option>
               <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>관리자</option></select></td>
-          <td><label class="sr-only" for="p-${esc(u.id)}">가계도 연결</label>
-            <select id="p-${esc(u.id)}" data-f="person_id">${personOpts(u.person_id)}</select></td>
+          <td class="link-cell">${linkCell(u)}</td>
           <td class="grant-cell">${grantCell(u)}</td>
           <td class="nowrap">
             ${u.status !== 'approved' ? `<button type="button" class="btn sm primary" data-st="approved">승인</button>` : ''}
@@ -81,7 +84,42 @@ async function members(body) {
     document.dispatchEvent(new Event('pending-changed'));
     members(body);
   };
+  // 가계도 속 본인: 이름으로 검색해서 고르기
+  const pickPerson = (u) => {
+    const linked = new Map(data.filter((x) => x.person_id && x.id !== u.id).map((x) => [x.person_id, x.display_name || x.email]));
+    const m = openModal(`
+      <h2>가계도 속 본인 찾기</h2>
+      <p class="muted">${esc(u.display_name || '')} ${u.email ? `· ${esc(u.email)}` : ''}</p>
+      <label class="search">이름 검색 <input type="search" id="ppQ" placeholder="이름 일부를 입력" value="${esc(u.display_name || '')}" autocomplete="off"></label>
+      <ul class="claim-list" id="ppList" role="list"></ul>
+      <div class="actions">
+        ${u.person_id ? '<button type="button" class="btn danger" data-unlink>연결 해제</button>' : ''}
+        <button type="button" class="btn ghost" data-x>닫기</button>
+      </div>`);
+    const draw = () => {
+      const q = m.querySelector('#ppQ').value.trim();
+      const rows = [...state.persons].filter((p) => !q || p.name.includes(q)).sort(sortPersons).slice(0, 50);
+      m.querySelector('#ppList').innerHTML = rows.length ? rows.map((p) => {
+        const other = linked.get(p.id);
+        const cur = p.id === u.person_id;
+        return `<li><span>${pLabel(p)}${cur ? ' <span class="tag ok">현재 연결</span>' : ''}${other ? ` <span class="tag">${esc(other)} 님과 연결됨</span>` : ''}</span>
+          ${cur || other ? '' : `<button type="button" class="btn sm primary" data-pp="${esc(p.id)}">이 사람으로 연결</button>`}</li>`;
+      }).join('') : '<li class="muted">찾는 이름이 없어요. 가계도에 먼저 등록해 주세요.</li>';
+    };
+    m.querySelector('#ppQ').oninput = draw;
+    draw();
+    m.querySelector('#ppQ').focus();
+    m.onclick = (e) => {
+      if (e.target.closest('[data-x]')) return closeModal();
+      if (e.target.closest('[data-unlink]')) { closeModal(); return upd(u.id, { person_id: null }); }
+      const b = e.target.closest('[data-pp]');
+      if (b) { closeModal(); upd(u.id, { person_id: b.dataset.pp }); }
+    };
+  };
+
   body.onclick = async (e) => {
+    const pk = e.target.closest('[data-pick-person]');
+    if (pk) return pickPerson(data.find((x) => x.id === pk.closest('tr').dataset.uid));
     const b = e.target.closest('[data-st]');
     if (b) return upd(b.closest('tr').dataset.uid, { status: b.dataset.st });
     const gb = e.target.closest('[data-grant]');
