@@ -77,7 +77,10 @@ export async function renderFamily(view) {
       <button type="button" class="btn sm" id="btnTreeGuide" aria-haspopup="dialog">이용 안내</button>
       <p class="meta" id="treeMeta"></p>
     </div>
-    <div class="tree-wrap" id="treeWrap" tabindex="0" aria-label="가계도 영역. 방향키로 이동, 더하기·빼기로 확대·축소"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
+    <div class="tree-stage" id="treeStage">
+      <div class="tree-wrap" id="treeWrap" tabindex="0" aria-label="가계도 영역. 끌어서 이동, 휠로 확대·축소, 방향키로 이동"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
+      <div class="minimap" id="miniMap" aria-hidden="true" title="미니맵: 누르거나 끌면 그 위치로 이동"><svg id="miniSvg"></svg><span class="mm-view" id="miniView"></span></div>
+    </div>
     <div id="kinList" hidden></div>`;
 
   $('#refSelect').onchange = (e) => { setRef(e.target.value || null); drawTree(); };
@@ -105,10 +108,20 @@ export async function renderFamily(view) {
 
   $('#btnAddPerson').onclick = () => openEdit(null);
   $('#searchInput').oninput = applySearch;
-  const setZoom = (z) => {
-    zoom = Math.min(1.6, Math.max(0.4, Math.round(z * 10) / 10));
+  // 확대·축소: fx, fy(가계도 영역 안 좌표)를 기준점으로 그 자리가 그대로 보이게
+  const setZoom = (z, fx, fy, fine) => {
+    const w = $('#treeWrap');
+    const old = zoom;
+    const nz = Math.min(1.6, Math.max(0.3, fine ? Math.round(z * 100) / 100 : Math.round(z * 10) / 10));
+    if (nz === old) return;
+    if (fx == null) { fx = w.clientWidth / 2; fy = w.clientHeight / 2; }
+    const cx = (w.scrollLeft + fx) / old, cy = (w.scrollTop + fy) / old;
+    zoom = nz;
     $('#tree').style.setProperty('--zoom', zoom);
     $('#zoomReset').textContent = Math.round(zoom * 100) + '%';
+    w.scrollLeft = cx * zoom - fx;
+    w.scrollTop = cy * zoom - fy;
+    updateMiniMap(true);
   };
   $('#zoomIn').onclick = () => setZoom(zoom + 0.1);
   $('#zoomOut').onclick = () => setZoom(zoom - 0.1);
@@ -120,6 +133,7 @@ export async function renderFamily(view) {
   };
   $('#btnTreeGuide').onclick = openTreeGuide;
   setupPan($('#treeWrap'), setZoom, () => zoom);
+  setupMiniMap();
   drawTree();
 }
 
@@ -127,6 +141,39 @@ export async function renderFamily(view) {
 let dragMoved = false;
 function setupPan(wrap, setZoom, getZoom) {
   let start = null;
+  // 휠: 커서 위치 기준 확대·축소 (Shift+휠은 좌우 이동)
+  wrap.addEventListener('wheel', (e) => {
+    if (e.shiftKey) return;
+    e.preventDefault();
+    const r = wrap.getBoundingClientRect();
+    const f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
+    setZoom(getZoom() * f, e.clientX - r.left, e.clientY - r.top, true);
+  }, { passive: false });
+  // 두 손가락: 벌리면 확대, 오므리면 축소 (한 손가락은 기본 스크롤)
+  const touches = new Map();
+  let pinch = null;
+  wrap.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: getZoom() };
+    }
+  });
+  wrap.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      const r = wrap.getBoundingClientRect();
+      setZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, true);
+    }
+  });
+  const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  wrap.addEventListener('pointerup', lift);
+  wrap.addEventListener('pointercancel', lift);
+  wrap.addEventListener('scroll', () => updateMiniMap(false), { passive: true });
+
   wrap.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return; // 터치는 브라우저 기본 스크롤
     start = { x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop, id: e.pointerId };
@@ -170,12 +217,60 @@ function setupPan(wrap, setZoom, getZoom) {
   });
 }
 
+// ---------------- 미니맵 ----------------
+const MM_W = 168, MM_MAXH = 120;
+let mmScale = 1;
+function updateMiniMap(rebuild) {
+  const w = $('#treeWrap'), mm = $('#miniMap');
+  if (!w || !mm || !w.isConnected) return;
+  const sw = w.scrollWidth, sh = w.scrollHeight;
+  const fits = sw <= w.clientWidth + 4 && sh <= w.clientHeight + 4;
+  mm.hidden = fits; // 한 화면에 다 들어오면 숨김
+  if (fits) return;
+  mmScale = Math.min(MM_W / sw, MM_MAXH / sh);
+  const W = Math.round(sw * mmScale), H = Math.round(sh * mmScale);
+  if (rebuild) {
+    const svg = $('#miniSvg');
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const wr = w.getBoundingClientRect();
+    svg.innerHTML = [...w.querySelectorAll('.person')].map((b) => {
+      const r = b.getBoundingClientRect();
+      const x = (r.left - wr.left + w.scrollLeft) * mmScale, y = (r.top - wr.top + w.scrollTop) * mmScale;
+      const cls = b.classList.contains('me') ? 'me' : b.classList.contains('hit') ? 'hit' : '';
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, r.width * mmScale).toFixed(1)}" height="${Math.max(2, r.height * mmScale).toFixed(1)}" rx="1" class="${cls}"/>`;
+    }).join('');
+    mm.style.width = W + 'px'; mm.style.height = H + 'px';
+  }
+  const v = $('#miniView');
+  v.style.left = w.scrollLeft * mmScale + 'px';
+  v.style.top = w.scrollTop * mmScale + 'px';
+  v.style.width = Math.min(W, w.clientWidth * mmScale) + 'px';
+  v.style.height = Math.min(H, w.clientHeight * mmScale) + 'px';
+}
+function setupMiniMap() {
+  const mm = $('#miniMap');
+  const jump = (e) => {
+    const w = $('#treeWrap'), r = mm.getBoundingClientRect();
+    w.scrollLeft = (e.clientX - r.left) / mmScale - w.clientWidth / 2;
+    w.scrollTop = (e.clientY - r.top) / mmScale - w.clientHeight / 2;
+  };
+  let down = false;
+  mm.addEventListener('pointerdown', (e) => { down = true; mm.setPointerCapture(e.pointerId); jump(e); });
+  mm.addEventListener('pointermove', (e) => { if (down) jump(e); });
+  mm.addEventListener('pointerup', () => (down = false));
+  mm.addEventListener('pointercancel', () => (down = false));
+  addEventListener('resize', () => updateMiniMap(true));
+}
+
 // 이용 안내 팝업 (도움말 '가계도 이용 안내'와 같은 내용)
 export const TREE_GUIDE_HTML = `
   <h3>PC에서</h3>
   <ul class="dots">
-    <li><strong>끌어서 이동</strong>: 가계도 빈 곳을 마우스로 누른 채 끌면 움직여요. 스크롤바나 휠도 쓸 수 있어요.</li>
-    <li><strong>확대·축소</strong>: 위의 − / % / + 버튼을 눌러요. %를 누르면 원래 크기로 돌아가요.</li>
+    <li><strong>끌어서 이동</strong>: 가계도 빈 곳을 마우스로 누른 채 끌면 움직여요.</li>
+    <li><strong>휠로 확대·축소</strong>: 마우스 휠을 굴리면 커서가 있는 곳을 기준으로 커지고 작아져요. <kbd>Shift</kbd>+휠은 좌우 이동이에요.</li>
+    <li><strong>미니맵</strong>: 오른쪽 아래 작은 지도에서 지금 보는 범위가 분홍 네모로 보여요. 누르거나 끌면 그 위치로 가요.</li>
+    <li><strong>버튼</strong>: 위의 − / % / + 로도 확대·축소해요. %를 누르면 원래 크기로 돌아가요.</li>
     <li><strong>인물 보기</strong>: 카드를 클릭하면 상세 정보가 열려요.</li>
     <li><strong>이름 찾기</strong>: 이름 검색칸에 입력하면 그 사람 카드로 이동해요.</li>
   </ul>
@@ -195,7 +290,8 @@ export const TREE_GUIDE_HTML = `
   <h3>휴대폰에서</h3>
   <ul class="dots">
     <li><strong>이동</strong>: 가계도 안을 손가락으로 밀면 위아래·좌우로 움직여요.</li>
-    <li><strong>한눈에 보기</strong>: − 버튼으로 줄이면 전체 모양을 보기 좋아요.</li>
+    <li><strong>확대·축소</strong>: 두 손가락으로 벌리거나 오므려요. − / + 버튼도 돼요.</li>
+    <li><strong>미니맵</strong>: 오른쪽 아래 작은 지도를 누르면 그 위치로 바로 가요.</li>
     <li><strong>호칭표 보기</strong>: 위의 <strong>호칭표</strong>를 누르면 목록으로 보여서 작은 화면에서 찾기 편해요.</li>
     <li><strong>인물 보기</strong>: 카드를 누르면 상세가 열리고, 사진은 옆으로 밀어서 넘겨 봐요.</li>
   </ul>`;
@@ -241,7 +337,7 @@ function drawTree() {
   const refId = computeKin();
   $('#refSelect').innerHTML = refOptions(refId);
   const list = mode === 'list';
-  $('#treeWrap').hidden = list;
+  $('#treeStage').hidden = list;
   $('#kinList').hidden = !list;
   $$('.zoom button, #searchInput').forEach((b) => (b.disabled = list));
   if (list) return drawKinList(refId);
@@ -256,6 +352,7 @@ function drawTree() {
   $('#treeMeta').textContent = `구성원 ${state.persons.length}명 (생존 ${alive}명) · ` +
     (ref ? `${ref.name} 기준 호칭으로 보고 있어요.` : '호칭 기준을 고르면 이름 위에 호칭이 나와요.');
   applySearch();
+  requestAnimationFrame(() => updateMiniMap(true));
 }
 
 // ---------------- 호칭표 ----------------
@@ -302,6 +399,7 @@ function applySearch() {
     if (hit && !first) first = b;
   });
   first?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  updateMiniMap(true);
 }
 
 // ---------------- 상세 ----------------

@@ -628,3 +628,14 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 .keys th, .keys td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .keys th { white-space: nowrap; font-weight: 500; }
 kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px solid var(--line-strong, #ccc); border-bottom-width: 2px; border-radius: 6px; background: #fff; font: 500 .82rem/1.4 inherit; text-align: center; }
+
+/* 가계도 무대 + 미니맵 */
+.tree-stage { position: relative; }
+.tree-wrap { touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.minimap { position: absolute; right: 12px; bottom: 12px; z-index: 2; box-sizing: content-box; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.92); box-shadow: 0 2px 10px rgba(0,0,0,.12); cursor: pointer; touch-action: none; }
+.minimap svg { display: block; }
+.minimap rect { fill: #c9c4d3; }
+.minimap rect.me { fill: var(--primary); }
+.minimap rect.hit { fill: #f59e0b; }
+.mm-view { position: absolute; margin: 6px; border: 2px solid var(--primary); border-radius: 3px; background: rgba(222,38,130,.08); pointer-events: none; box-sizing: border-box; }
+@media (max-width: 520px) { .minimap { right: 8px; bottom: 8px; padding: 4px; } .mm-view { margin: 4px; } }
