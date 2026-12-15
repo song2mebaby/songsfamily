@@ -73,8 +73,11 @@ export async function renderFamily(view) {
         <button type="button" class="btn" id="zoomIn" aria-label="확대">+</button>
       </div>
     </div>
-    <p class="meta" id="treeMeta"></p>
-    <div class="tree-wrap" id="treeWrap"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
+    <div class="meta-row">
+      <button type="button" class="btn sm" id="btnTreeGuide" aria-haspopup="dialog">이용 안내</button>
+      <p class="meta" id="treeMeta"></p>
+    </div>
+    <div class="tree-wrap" id="treeWrap" tabindex="0" aria-label="가계도 영역. 방향키로 이동, 더하기·빼기로 확대·축소"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
     <div id="kinList" hidden></div>`;
 
   $('#refSelect').onchange = (e) => { setRef(e.target.value || null); drawTree(); };
@@ -111,10 +114,95 @@ export async function renderFamily(view) {
   $('#zoomOut').onclick = () => setZoom(zoom - 0.1);
   $('#zoomReset').onclick = () => setZoom(1);
   $('#tree').onclick = (e) => {
+    if (dragMoved) { dragMoved = false; return; } // 끌어서 이동한 뒤의 클릭은 무시
     const b = e.target.closest('.person');
     if (b) openDetail(b.dataset.id);
   };
+  $('#btnTreeGuide').onclick = openTreeGuide;
+  setupPan($('#treeWrap'), setZoom, () => zoom);
   drawTree();
+}
+
+// ---------------- 끌어서 이동 · 키보드 ----------------
+let dragMoved = false;
+function setupPan(wrap, setZoom, getZoom) {
+  let start = null;
+  wrap.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return; // 터치는 브라우저 기본 스크롤
+    start = { x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop, id: e.pointerId };
+    dragMoved = false;
+  });
+  wrap.addEventListener('pointermove', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!dragMoved && Math.hypot(dx, dy) < 5) return;
+    if (!dragMoved) { dragMoved = true; wrap.setPointerCapture(e.pointerId); wrap.classList.add('dragging'); }
+    wrap.scrollLeft = start.l - dx;
+    wrap.scrollTop = start.t - dy;
+  });
+  const end = () => { if (start) { start = null; wrap.classList.remove('dragging'); setTimeout(() => (dragMoved = false), 0); } };
+  wrap.addEventListener('pointerup', end);
+  wrap.addEventListener('pointercancel', end);
+
+  wrap.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = e.shiftKey ? 320 : 80;
+    const go = (x, y) => { e.preventDefault(); wrap.scrollBy({ left: x, top: y, behavior: 'smooth' }); };
+    switch (e.key) {
+      case 'ArrowLeft': return go(-step, 0);
+      case 'ArrowRight': return go(step, 0);
+      case 'ArrowUp': return go(0, -step);
+      case 'ArrowDown': return go(0, step);
+      case '+': case '=': e.preventDefault(); return setZoom(getZoom() + 0.1);
+      case '-': case '_': e.preventDefault(); return setZoom(getZoom() - 0.1);
+      case '0': e.preventDefault(); return setZoom(1);
+      case 'Home': {
+        e.preventDefault();
+        return wrap.scrollTo({ top: 0, left: (wrap.scrollWidth - wrap.clientWidth) / 2, behavior: 'smooth' });
+      }
+      case 'n': case 'N': case 'ㅜ': {
+        const me = state.profile?.person_id && wrap.querySelector(`.person[data-id="${state.profile.person_id}"]`);
+        if (me) { e.preventDefault(); me.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); me.focus({ preventScroll: true }); }
+        return;
+      }
+      case '/': e.preventDefault(); return $('#searchInput')?.focus();
+    }
+  });
+}
+
+// 이용 안내 팝업 (도움말 '가계도 이용 안내'와 같은 내용)
+export const TREE_GUIDE_HTML = `
+  <h3>PC에서</h3>
+  <ul class="dots">
+    <li><strong>끌어서 이동</strong>: 가계도 빈 곳을 마우스로 누른 채 끌면 움직여요. 스크롤바나 휠도 쓸 수 있어요.</li>
+    <li><strong>확대·축소</strong>: 위의 − / % / + 버튼을 눌러요. %를 누르면 원래 크기로 돌아가요.</li>
+    <li><strong>인물 보기</strong>: 카드를 클릭하면 상세 정보가 열려요.</li>
+    <li><strong>이름 찾기</strong>: 이름 검색칸에 입력하면 그 사람 카드로 이동해요.</li>
+  </ul>
+  <h3>PC 키보드</h3>
+  <p class="muted small">가계도 영역을 한 번 클릭하거나 Tab으로 들어간 뒤 써요.</p>
+  <table class="keys">
+    <tbody>
+      <tr><th scope="row"><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></th><td>이동 (<kbd>Shift</kbd>와 함께 누르면 크게 이동)</td></tr>
+      <tr><th scope="row"><kbd>+</kbd> / <kbd>−</kbd></th><td>확대 / 축소</td></tr>
+      <tr><th scope="row"><kbd>0</kbd></th><td>원래 크기 (100%)</td></tr>
+      <tr><th scope="row"><kbd>Home</kbd></th><td>맨 위 어른 쪽으로</td></tr>
+      <tr><th scope="row"><kbd>N</kbd></th><td>내 카드로</td></tr>
+      <tr><th scope="row"><kbd>/</kbd></th><td>이름 검색칸으로</td></tr>
+      <tr><th scope="row"><kbd>Tab</kbd> · <kbd>Enter</kbd></th><td>카드 하나씩 옮겨 다니기 · 상세 열기</td></tr>
+    </tbody>
+  </table>
+  <h3>휴대폰에서</h3>
+  <ul class="dots">
+    <li><strong>이동</strong>: 가계도 안을 손가락으로 밀면 위아래·좌우로 움직여요.</li>
+    <li><strong>한눈에 보기</strong>: − 버튼으로 줄이면 전체 모양을 보기 좋아요.</li>
+    <li><strong>호칭표 보기</strong>: 위의 <strong>호칭표</strong>를 누르면 목록으로 보여서 작은 화면에서 찾기 편해요.</li>
+    <li><strong>인물 보기</strong>: 카드를 누르면 상세가 열리고, 사진은 옆으로 밀어서 넘겨 봐요.</li>
+  </ul>`;
+function openTreeGuide() {
+  const body = openModal(`<h2>가계도 이용 안내</h2>${TREE_GUIDE_HTML}
+    <div class="actions"><a class="btn ghost" href="help.html#tree-guide">도움말에서 보기</a><button type="button" class="btn primary" data-x>닫기</button></div>`);
+  body.querySelector('[data-x]').onclick = closeModal;
 }
 
 function personBtn(p) {

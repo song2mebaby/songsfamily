@@ -616,3 +616,15 @@ dialog.lightbox::backdrop { background: rgba(0,0,0,.6); }
 @media (max-width: 400px) {
   .top .band { display: none; } /* 밴드는 대시보드·푸터에도 있음 */
 }
+
+/* 가계도: 이용 안내 줄, 끌어서 이동 */
+.meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.meta-row .meta { margin: 0; }
+.tree-wrap { cursor: grab; }
+.tree-wrap.dragging { cursor: grabbing; user-select: none; }
+.tree-wrap.dragging .person { pointer-events: none; }
+.tree-wrap:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.keys { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 6px 0 4px; }
+.keys th, .keys td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.keys th { white-space: nowrap; font-weight: 500; }
+kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px solid var(--line-strong, #ccc); border-bottom-width: 2px; border-radius: 6px; background: #fff; font: 500 .82rem/1.4 inherit; text-align: center; }
