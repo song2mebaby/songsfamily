@@ -645,3 +645,6 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px sol
 .temp-pw { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; padding: 12px 14px; border-radius: 10px; background: #fff6fb; border: 1px solid #f3b6d4; }
 .temp-pw code { font-size: 1.25rem; font-weight: 700; letter-spacing: .04em; color: #141414; }
 .ok-text { color: #1f7a3a; }
+.join-reason { margin: 4px 0 0; font-size: .82rem; line-height: 1.45; max-width: 260px; white-space: pre-line; color: #333; }
+.reason-count { text-align: right; margin: -6px 0 8px; }
+.reason-count.bad { color: var(--danger); }

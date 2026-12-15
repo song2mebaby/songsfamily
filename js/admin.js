@@ -61,7 +61,8 @@ async function members(body) {
       <tbody>${data.map((u) => {
         const self = u.id === uid();
         return `<tr data-uid="${esc(u.id)}">
-          <td>${esc(u.display_name || '—')}<br><small class="muted">가입 ${esc(fmtDateTime(u.created_at))}</small></td>
+          <td>${esc(u.display_name || '—')}<br><small class="muted">가입 ${esc(fmtDateTime(u.created_at))}</small>
+            ${u.join_reason ? `<p class="join-reason"><span class="sr-only">가입 신청 사유: </span>${esc(u.join_reason)}</p>` : '<p class="join-reason muted">사유 없음</p>'}</td>
           <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${esc(u.email || '—')}</span></td>
           <td class="st-${esc(u.status)}">${ST[u.status]}</td>
           <td><label class="sr-only" for="r-${esc(u.id)}">권한</label>
@@ -73,7 +74,8 @@ async function members(body) {
           <td class="nowrap">
             ${u.status !== 'approved' ? `<button type="button" class="btn sm primary" data-st="approved">승인</button>` : ''}
             ${u.status !== 'rejected' && !self ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}
-            ${u.provider !== 'kakao' && u.email ? `<button type="button" class="btn sm" data-temp-pw>임시 비밀번호</button>` : ''}</td>
+            ${u.provider !== 'kakao' && u.email ? `<button type="button" class="btn sm" data-temp-pw>임시 비밀번호</button>` : ''}
+            ${!self ? `<button type="button" class="btn sm danger ghost" data-withdraw>탈퇴 처리</button>` : ''}</td>
         </tr>`;
       }).join('')}</tbody></table></div>`;
 
@@ -163,7 +165,21 @@ async function members(body) {
     };
   };
 
+  // 탈퇴 처리: 로그인 계정과 가입 정보를 즉시 삭제 (가계도 인물 정보는 남음)
+  const withdraw = async (u) => {
+    const ok = await confirmBox(`${u.display_name || u.email} 님을 탈퇴 처리할까요?\n\n로그인 계정과 가입 정보가 바로 삭제되고 되돌릴 수 없어요.\n가계도의 인물 정보와 쓴 글은 남아요.\n다시 이용하려면 새로 가입 신청해야 해요.`);
+    if (!ok) return;
+    const { data: r, error: err } = await sb.functions.invoke('delete-user', { body: { user_id: u.id } });
+    const fail = err ? (await err.context?.json?.().catch(() => null))?.error || err.message : r?.error;
+    if (fail) return toast('탈퇴 처리하지 못했어요. ' + fail, true);
+    toast(`${u.display_name || u.email} 님을 탈퇴 처리했어요`);
+    document.dispatchEvent(new Event('pending-changed'));
+    members(body);
+  };
+
   body.onclick = async (e) => {
+    const wd = e.target.closest('[data-withdraw]');
+    if (wd) return withdraw(data.find((x) => x.id === wd.closest('tr').dataset.uid));
     const tp = e.target.closest('[data-temp-pw]');
     if (tp) return tempPw(data.find((x) => x.id === tp.closest('tr').dataset.uid));
     const pk = e.target.closest('[data-pick-person]');

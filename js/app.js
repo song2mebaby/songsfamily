@@ -49,13 +49,26 @@ function init() {
     const { error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
     if (error) setMsg(/Invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요.' : /confirm/i.test(error.message) ? '메일 인증을 먼저 완료해 주세요.' : error.message);
   };
+  // 가입 신청 사유: 한글·영문·숫자·띄어쓰기만, 200자까지
+  const REASON_OK = /^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9\s]*$/;
+  const reasonCheck = (v) => !v.trim() ? '가입 신청 사유를 적어 주세요.'
+    : v.length > 200 ? '가입 신청 사유는 200자까지 적을 수 있어요.'
+    : !REASON_OK.test(v) ? '가입 신청 사유에는 한글·영문·숫자만 쓸 수 있어요. 특수문자와 한자는 빼 주세요.' : '';
+  $('#signupReason').oninput = (e) => {
+    const v = e.target.value;
+    $('#reasonCount').textContent = `${v.length} / 200${REASON_OK.test(v) ? '' : ' · 특수문자·한자는 쓸 수 없어요'}`;
+    $('#reasonCount').classList.toggle('bad', !REASON_OK.test(v));
+  };
   $('#formSignup').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
+    const reason = String(f.get('reason') || '').trim();
+    const bad = reasonCheck(reason);
+    if (bad) { setMsg(bad); return $('#signupReason').focus(); }
     setMsg('가입 신청 중…', true);
     const { data, error } = await sb.auth.signUp({
       email: f.get('email'), password: f.get('password'),
-      options: { data: { display_name: f.get('name') }, emailRedirectTo: redirectTo },
+      options: { data: { display_name: f.get('name'), join_reason: reason }, emailRedirectTo: redirectTo },
     });
     if (error) return setMsg(error.message);
     if (!data.session) setMsg('확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.', true);
@@ -126,6 +139,18 @@ async function boot() {
       : profile?.status === 'rejected'
         ? '가입이 승인되지 않았어요. 관리자에게 문의해 주세요.'
         : '관리자가 가입을 승인하면 들어올 수 있어요.';
+    // 사유가 없으면(카카오 가입 등) 여기서 적게 함
+    const rf = $('#formReason');
+    rf.hidden = !profile || profile.status === 'rejected' || !!profile.join_reason;
+    rf.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const v = rf.reason.value.trim();
+      const bad = reasonCheck(v);
+      if (bad) { $('#reasonMsg').textContent = bad; return rf.reason.focus(); }
+      const { error: er } = await sb.rpc('set_join_reason', { p_reason: v });
+      $('#reasonMsg').textContent = er ? '저장하지 못했어요. ' + er.message : '저장했어요. 관리자가 확인 후 승인해요.';
+      if (!er) rf.hidden = true;
+    };
     return;
   }
 

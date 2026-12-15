@@ -123,8 +123,9 @@ Supabase는 카카오에 이메일(`account_email`)을 항상 함께 요청해�
 | `migrations/013_person_photos.sql` | 구성원 추가 사진 (최대 4장, 대표 포함 5장) |
 | `migrations/014_leaders.sql` | 반장 (부모 아래 형제 대표 1명, 마지막 지정자 우선) |
 | `migrations/015_storage_usage.sql` | 관리 → 백업의 사진 저장소 사용량 |
+| `migrations/016_withdraw_and_reason.sql` | 가입 신청 사유(200자, 한글·영문·숫자), 탈퇴 시 글·인물 기록 유지 |
 
-모든 마이그레이션 파일은 여러 번 실행해도 안전해요. **운영 DB에는 001~015 모두 적용 완료 (2026-12-15).**
+모든 마이그레이션 파일은 여러 번 실행해도 안전해요. **운영 DB에는 001~016 모두 적용 완료 (2026-12-15).**
 
 ---
 
@@ -177,8 +178,10 @@ js/
   admin.js          관리 (가입자, 임시 권한, 로그, 짧은 링크, 백업)
 supabase/
   schema.sql        전체 스키마 (새로 설치용)
-  migrations/       기존 DB 변경용 (001~015)
+  migrations/       기존 DB 변경용 (001~016)
   functions/buly/   buly.kr 짧은 링크 Edge Function
+  functions/temp-password/  관리자 임시 비밀번호 발급
+  functions/delete-user/    관리자 탈퇴 처리(계정 즉시 삭제)
 docs/
   POLICY.md         운영 정책서
   TODO.md           나중에 할 일
