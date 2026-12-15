@@ -447,7 +447,6 @@ export function openDetail(id) {
       <p class="muted">${esc(k.desc)}</p>
     </div>` : ''}
     <dl class="kv">
-      ${row('항렬', hangHtml(p))}
       ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time)].filter(Boolean).join(' ')), 'birth')}
       ${row('결혼', esc([p.marriage_year ? `${p.marriage_year}년` : '', mdText(p.marriage_md, false), s && p.marriage_year ? `(배우자 ${s.name})` : ''].filter(Boolean).join(' ')), 'marriage')}
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
