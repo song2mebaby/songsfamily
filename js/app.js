@@ -131,6 +131,10 @@ async function boot() {
 
   $('#navAdmin').hidden = !isAdmin();
   show('view');
+  // 관리자가 발급한 임시 비밀번호로 로그인한 경우: 새 비밀번호를 정해야 계속 쓸 수 있음
+  if (state.session.user.user_metadata?.must_change_pw) {
+    setTimeout(() => openNewPassword({ forced: true }), 300);
+  }
   try {
     await Promise.all([loadPersons(), loadMembers()]);
   } catch (e) {

@@ -44,7 +44,15 @@ export function openModal(html, { wide = false } = {}) {
   if (first) { first.tabIndex = -1; first.focus(); }
   return $('#modalBody');
 }
-export const closeModal = () => $('#modal').close();
+// 꼭 끝내야 하는 창(임시 비밀번호 변경 등)은 잠가서 닫히지 않게
+let modalLock = false;
+export function setModalLock(v) {
+  modalLock = v;
+  const c = $('#modalClose'); if (c) c.hidden = v;
+  const dlg = $('#modal');
+  if (dlg && !dlg._lockBound) { dlg.addEventListener('cancel', (e) => { if (modalLock) e.preventDefault(); }); dlg._lockBound = true; }
+}
+export const closeModal = (force) => { if (modalLock && force !== true) return; $('#modal').close(); };
 
 /** 사진 크게 보기 (상세 창 위에 겹쳐서 열림) */
 export function openLightbox(src, caption = '') {

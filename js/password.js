@@ -1,5 +1,5 @@
 // 비밀번호 찾기(재설정 메일) · 새 비밀번호 설정
-import { sb, $, esc, toast, openModal, closeModal } from './core.js';
+import { sb, $, esc, toast, openModal, closeModal, setModalLock } from './core.js';
 
 const authErr = (m = '') =>
   /rate limit|too many|seconds/i.test(m) ? '메일을 너무 자주 요청했어요. 잠시 뒤(1분~1시간) 다시 해 주세요.'
@@ -42,27 +42,30 @@ export function openForgot(email = '') {
 }
 
 /** 새 비밀번호 설정 (재설정 링크로 들어왔을 때, 또는 내 정보에서 변경) */
-export function openNewPassword({ recovery = false } = {}) {
+export function openNewPassword({ recovery = false, forced = false } = {}) {
   const body = openModal(`
     <form id="npForm" novalidate>
-      <h2>${recovery ? '새 비밀번호 정하기' : '비밀번호 변경'}</h2>
-      ${recovery ? '<p>재설정 링크로 들어왔어요. 앞으로 쓸 비밀번호를 정해 주세요.</p>' : ''}
+      <h2>${recovery || forced ? '새 비밀번호 정하기' : '비밀번호 변경'}</h2>
+      ${forced ? '<p><strong>임시 비밀번호로 로그인했어요.</strong> 계속 쓰려면 앞으로 쓸 새 비밀번호를 정해 주세요.</p>'
+        : recovery ? '<p>재설정 링크로 들어왔어요. 앞으로 쓸 비밀번호를 정해 주세요.</p>' : ''}
       <label>새 비밀번호 (6자 이상) <input type="password" name="pw" minlength="6" autocomplete="new-password" required></label>
       <label>새 비밀번호 확인 <input type="password" name="pw2" minlength="6" autocomplete="new-password" required></label>
       <p class="msg" id="npMsg" role="alert"></p>
-      <div class="actions">${recovery ? '' : '<button type="button" class="btn ghost" data-x>취소</button>'}<button type="submit" class="btn primary">저장</button></div>
+      <div class="actions">${recovery || forced ? '' : '<button type="button" class="btn ghost" data-x>취소</button>'}<button type="submit" class="btn primary">저장</button></div>
     </form>`);
   body.querySelector('[data-x]')?.addEventListener('click', closeModal);
+  if (forced) setModalLock(true);
   body.querySelector('#npForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target, msg = $('#npMsg'), btn = f.querySelector('[type=submit]');
     if (f.pw.value.length < 6) { msg.textContent = '비밀번호는 6자 이상이어야 해요.'; return f.pw.focus(); }
     if (f.pw.value !== f.pw2.value) { msg.textContent = '두 비밀번호가 달라요. 다시 확인해 주세요.'; return f.pw2.focus(); }
     btn.disabled = true; msg.textContent = '';
-    const { error } = await sb.auth.updateUser({ password: f.pw.value });
+    const { error } = await sb.auth.updateUser({ password: f.pw.value, data: { must_change_pw: false } });
     btn.disabled = false;
     if (error) { msg.textContent = '저장하지 못했어요. ' + authErr(error.message); return; }
     localStorage.removeItem('pwResetAt');
+    setModalLock(false);
     closeModal();
     toast('비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰세요.');
   };

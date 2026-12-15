@@ -57,12 +57,12 @@ async function members(body) {
   body.innerHTML = `
     <div class="table-wrap"><table>
       <caption class="sr-only">가입자 목록</caption>
-      <thead><tr><th scope="col">이름</th><th scope="col">로그인</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">임시 편집 권한 <span class="muted small">(형제·하위 자손)</span></th><th scope="col">처리</th></tr></thead>
+      <thead><tr><th scope="col">이름</th><th scope="col">가입자 ID</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">임시 편집 권한 <span class="muted small">(형제·하위 자손)</span></th><th scope="col">처리</th></tr></thead>
       <tbody>${data.map((u) => {
         const self = u.id === uid();
         return `<tr data-uid="${esc(u.id)}">
-          <td>${esc(u.display_name || '—')}<br><small class="muted">${esc(u.email || '')} · ${esc(fmtDateTime(u.created_at))}</small></td>
-          <td>${u.provider === 'kakao' ? '카카오' : '이메일'}</td>
+          <td>${esc(u.display_name || '—')}<br><small class="muted">가입 ${esc(fmtDateTime(u.created_at))}</small></td>
+          <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${esc(u.email || '—')}</span></td>
           <td class="st-${esc(u.status)}">${ST[u.status]}</td>
           <td><label class="sr-only" for="r-${esc(u.id)}">권한</label>
             <select id="r-${esc(u.id)}" data-f="role" ${self ? 'disabled' : ''}>
@@ -72,7 +72,8 @@ async function members(body) {
           <td class="grant-cell">${grantCell(u)}</td>
           <td class="nowrap">
             ${u.status !== 'approved' ? `<button type="button" class="btn sm primary" data-st="approved">승인</button>` : ''}
-            ${u.status !== 'rejected' && !self ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}</td>
+            ${u.status !== 'rejected' && !self ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}
+            ${u.provider !== 'kakao' && u.email ? `<button type="button" class="btn sm" data-temp-pw>임시 비밀번호</button>` : ''}</td>
         </tr>`;
       }).join('')}</tbody></table></div>`;
 
@@ -117,7 +118,54 @@ async function members(body) {
     };
   };
 
+  // 임시 비밀번호 발급: 화면에 보여주고 복사 가능, 원하면 재설정 안내 메일도
+  const tempPw = (u) => {
+    const m = openModal(`
+      <h2>임시 비밀번호 발급</h2>
+      <p><strong>${esc(u.display_name || '')}</strong> · ${esc(u.email)}</p>
+      <ul class="dots small">
+        <li>지금 쓰는 비밀번호는 바로 못 쓰게 되고, 임시 비밀번호로 바뀌어요.</li>
+        <li>임시 비밀번호로 로그인하면 <strong>새 비밀번호를 정하는 창</strong>이 바로 떠요.</li>
+      </ul>
+      <label class="check"><input type="checkbox" id="tpMail" checked> 가입 이메일로 비밀번호 재설정 안내 메일도 보내기</label>
+      <p class="muted small">메일이 안 갈 수도 있으니, 발급된 임시 비밀번호를 복사해서 카톡·문자로 직접 전해 주세요.</p>
+      <p class="msg" id="tpMsg" role="alert"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-x>취소</button><button type="button" class="btn primary" id="tpGo">발급하기</button></div>`);
+    m.querySelector('[data-x]').onclick = closeModal;
+    m.querySelector('#tpGo').onclick = async (ev) => {
+      ev.target.disabled = true;
+      m.querySelector('#tpMsg').textContent = '발급하는 중…';
+      const { data: r, error: err } = await sb.functions.invoke('temp-password', {
+        body: { user_id: u.id, send_email: m.querySelector('#tpMail').checked, redirect_to: location.origin + location.pathname },
+      });
+      const fail = err ? (await err.context?.json?.().catch(() => null))?.error || err.message : r?.error;
+      if (fail || !r?.temp_password) { ev.target.disabled = false; m.querySelector('#tpMsg').textContent = '발급하지 못했어요. ' + (fail || ''); return; }
+      const site = location.origin + location.pathname;
+      const text = `[송가네 가계도] ${u.display_name || ''}님 임시 비밀번호: ${r.temp_password}\n${site} 에서 이메일(${u.email})과 임시 비밀번호로 로그인한 뒤 새 비밀번호를 정해 주세요.`;
+      const mailLine = !m.querySelector('#tpMail').checked ? ''
+        : r.mail?.sent ? '<p class="ok-text">재설정 안내 메일을 보냈어요. (스팸함도 확인하라고 알려 주세요)</p>'
+        : `<p class="msg">메일은 보내지 못했어요${r.mail?.error ? ` (${esc(r.mail.error)})` : ''}. 아래 내용을 복사해서 직접 전해 주세요.</p>`;
+      openModal(`
+        <h2>임시 비밀번호를 발급했어요</h2>
+        <p>${esc(u.display_name || '')} · ${esc(u.email)}</p>
+        <div class="temp-pw"><code id="tpVal">${esc(r.temp_password)}</code>
+          <button type="button" class="btn sm primary" data-copy="pw">비밀번호 복사</button></div>
+        ${mailLine}
+        <label>전달할 안내 문구 <textarea id="tpText" rows="4" readonly>${esc(text)}</textarea></label>
+        <div class="actions"><button type="button" class="btn" data-copy="text">안내 문구 복사</button><button type="button" class="btn primary" data-x>닫기</button></div>`);
+      const box = $('#modalBody');
+      box.querySelector('[data-x]').onclick = closeModal;
+      box.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => {
+        const v = b.dataset.copy === 'pw' ? r.temp_password : box.querySelector('#tpText').value;
+        try { await navigator.clipboard.writeText(v); toast('복사했어요'); }
+        catch { box.querySelector('#tpText').select(); toast('복사가 안 되면 문구를 길게 눌러 복사해 주세요', true); }
+      }));
+    };
+  };
+
   body.onclick = async (e) => {
+    const tp = e.target.closest('[data-temp-pw]');
+    if (tp) return tempPw(data.find((x) => x.id === tp.closest('tr').dataset.uid));
     const pk = e.target.closest('[data-pick-person]');
     if (pk) return pickPerson(data.find((x) => x.id === pk.closest('tr').dataset.uid));
     const b = e.target.closest('[data-st]');
