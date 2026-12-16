@@ -260,6 +260,8 @@ export function kinTerm(graph, prev, refId, targetId) {
         : /조카$/.test(base) && sp === 'w' ? base + '며느리'
         : /조카딸$/.test(base) && sp === 'h' ? base.replace(/딸$/, '사위')
         : /조카$/.test(base) && sp === 'h' ? base + '사위'
+        : /(손자|손녀|손주)$/.test(base) && sp === 'w' ? base.replace(/(손자|손녀|손주)$/, '손주며느리')
+        : /(손자|손녀|손주)$/.test(base) && sp === 'h' ? base.replace(/(손자|손녀|손주)$/, '손주사위')
         : `${base}의 ${sp === 'h' ? '남편' : sp === 'w' ? '아내' : '배우자'}`;
       r = { term: t, call: ruleCall(t) || t };
     }
