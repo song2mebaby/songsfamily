@@ -1,4 +1,4 @@
-# 송가네 가계도
+# 송가네 열둘모임
 
 가족만 로그인해서 함께 보고 관리하는 가계도 사이트예요.
 
@@ -83,7 +83,7 @@
 ### 3-3. 카카오 로그인 (선택)
 Supabase는 카카오에 이메일(`account_email`)을 항상 함께 요청해요. 이메일 동의 항목이 없으면 **KOE205** 오류가 나므로 비즈 앱 전환이 먼저 필요해요.
 
-1. https://developers.kakao.com → 앱 만들기 (송가네 가계도)
+1. https://developers.kakao.com → 앱 만들기 (송가네 열둘모임)
 2. **앱 설정 → 비즈니스**: 개인 개발자 비즈 앱 전환 (본인인증, 사업자등록 불필요)
 3. **플랫폼 → Web**: `https://song2mebaby.github.io`
 4. **카카오 로그인**: 활성화 ON, Redirect URI `https://pccvqqzphbucddxxxcbx.supabase.co/auth/v1/callback`

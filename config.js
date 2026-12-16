@@ -3,4 +3,4 @@
 export const SUPABASE_URL = 'https://pccvqqzphbucddxxxcbx.supabase.co';
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjY3ZxcXpwaGJ1Y2RkeHh4Y2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTcyNDMsImV4cCI6MjExMjc3MzI0M30.uIkiMOc0nJefew2aL_xrFyJYUJX_o18zrisYJsrOvxw';
 
-export const SITE_TITLE = '송가네 가계도';
+export const SITE_TITLE = '송가네 열둘모임';
