@@ -144,6 +144,26 @@ function lookup(key, egoG) {
   return Array.isArray(v) ? { term: v[0], call: v[1] } : { term: v, call: v };
 }
 
+/** 규칙으로 만든 호칭(사촌 형, 5촌 아저씨, 육촌 동생 …)을 실제로 부를 때 하는 말 */
+function ruleCall(t) {
+  if (!t) return '';
+  if (/(형수)$/.test(t)) return '형수님 / 아주머님';
+  if (/ 매형$/.test(t)) return '매형';
+  if (/ 형부$/.test(t)) return '형부';
+  if (/ 올케$/.test(t)) return '언니 / 새언니';
+  if (/(형|오빠|누나|언니)$/.test(t)) { const w = t.match(/(형|오빠|누나|언니)$/)[1]; return w === '형' ? '형 / 형님' : w; }
+  if (/동생$/.test(t)) return '이름';
+  if (/아저씨$/.test(t)) return '아저씨';
+  if (/아주머니$/.test(t)) return '아주머니';
+  if (/어른$/.test(t)) return '아저씨 / 아주머니';
+  if (/며느리$/.test(t)) return '아가 / ○○ 씨';
+  if (/사위$/.test(t)) return '○ 서방';
+  if (/(조카|조카딸|손자|손녀|손주|아들|딸|자녀|후손)$/.test(t)) return '이름';
+  if (/할아버지$/.test(t)) return '할아버지';
+  if (/할머니$/.test(t)) return '할머니';
+  return '';
+}
+
 /** 혈족 경로 모양: 위로 up, 형제 sib(0/1), 아래로 down */
 function bloodShape(toks) {
   let i = 0, up = 0, sib = 0, down = 0;
@@ -225,7 +245,7 @@ export function kinTerm(graph, prev, refId, targetId) {
   let r = lookup(key, egoG);
   if (!r) {
     const b = bloodTerm(toks, ego, tgt);
-    if (b) r = { term: b, call: b };
+    if (b) r = { term: b, call: ruleCall(b) || b };
   }
   if (!r && SPOUSE.has(toks[toks.length - 1]) && toks.length > 1) {
     // 혈족의 배우자: 사촌형의 아내 → '사촌 형수' 등
@@ -239,7 +259,7 @@ export function kinTerm(graph, prev, refId, targetId) {
         : /조카$/.test(base) && sp === 'w' ? base + '며느리'
         : /조카딸$/.test(base) && sp === 'h' ? base.replace(/딸$/, '사위')
         : `${base}의 ${sp === 'h' ? '남편' : sp === 'w' ? '아내' : '배우자'}`;
-      r = { term: t, call: t };
+      r = { term: t, call: ruleCall(t) || t };
     }
   }
   if (!r && SPOUSE.has(toks[0]) && toks.length > 1) {
@@ -253,7 +273,18 @@ export function kinTerm(graph, prev, refId, targetId) {
       const elder = sh && sh.up > sh.down;
       const pre = egoG === 'F' ? '시' : egoG === 'M' ? '처' : '';
       const t = elder && pre ? pre + sub.term.replace(/^\d+촌 /, '') : `${tokWord(toks[0])}의 ${sub.term}`;
-      r = { term: t, call: t };
+      // 배우자 쪽 윗어른은 배우자가 부르는 말에 '-님' (시당숙 → 아저씨 → 아저씨, 시큰할아버지 → 할아버님)
+      const honor = (w) => w.replace(/할아버지$/, '할아버님').replace(/할머니$/, '할머님')
+        .replace(/(?<!할)아버지$/, '아버님').replace(/어머니$/, '어머님');
+      let c = elder ? honor((sub.call || sub.term).split(' / ')[0]) : '';
+      // 배우자의 같은 항렬(사촌·육촌 형제): 배우자 형제에게 쓰는 말을 따름
+      if (!elder && sh && sh.up === sh.down) {
+        const tg = tgt?.gender, older = /(형|오빠|누나|언니)$/.test(sub.term), younger = /동생$/.test(sub.term);
+        if (egoG === 'F') c = older ? (tg === 'F' ? '형님' : '아주버님') : younger ? (tg === 'F' ? '아가씨 / ○○ 씨' : '도련님 / ○○ 씨') : '';
+        if (egoG === 'M') c = older ? (tg === 'F' ? '처형' : '형님 / 처남') : younger ? (tg === 'F' ? '처제' : '처남 / 이름') : '';
+      }
+      if (!c && !elder) c = sub.call || '';
+      r = { term: t, call: c || t };
     }
   }
   if (!r) r = { term: desc, call: '' };
