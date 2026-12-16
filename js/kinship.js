@@ -151,7 +151,7 @@ function ruleCall(t) {
   if (/ 매형$/.test(t)) return '매형';
   if (/ 형부$/.test(t)) return '형부';
   if (/ 올케$/.test(t)) return '언니 / 새언니';
-  if (/(형|오빠|누나|언니)$/.test(t)) { const w = t.match(/(형|오빠|누나|언니)$/)[1]; return w === '형' ? '형 / 형님' : w; }
+  if (/(형|오빠|누나|언니)$/.test(t)) { const w = t.match(/(형|오빠|누나|언니)$/)[1]; return w === '형' ? '형 / 형님' : w === '누나' ? '누나 / 누님' : w; }
   if (/동생$/.test(t)) return '이름';
   if (/아저씨$/.test(t)) return '아저씨';
   if (/아주머니$/.test(t)) return '아주머니';
