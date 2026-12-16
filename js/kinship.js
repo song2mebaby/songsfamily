@@ -156,8 +156,8 @@ function ruleCall(t) {
   if (/아저씨$/.test(t)) return '아저씨';
   if (/아주머니$/.test(t)) return '아주머니';
   if (/어른$/.test(t)) return '아저씨 / 아주머니';
-  if (/며느리$/.test(t)) return '아가 / ○○ 씨';
-  if (/사위$/.test(t)) return '○ 서방';
+  if (/며느리$/.test(t)) return '이름 / 새아가';
+  if (/사위$/.test(t)) return '이름 / ○ 서방';
   if (/(조카|조카딸|손자|손녀|손주|아들|딸|자녀|후손)$/.test(t)) return '이름';
   if (/할아버지$/.test(t)) return '할아버지';
   if (/할머니$/.test(t)) return '할머니';
