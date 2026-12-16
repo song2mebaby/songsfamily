@@ -2,7 +2,9 @@
 
 const yearOf = (y) => y || 9999;
 
+// 형제 순서: 둘 다 '출생 순서'(첫째·둘째…)가 있으면 그것으로, 없으면 생일순
 export function sortPersons(a, b) {
+  if (a.sort_order > 0 && b.sort_order > 0 && a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
   return (
     yearOf(a.birth_year) - yearOf(b.birth_year) ||
     String(a.birth_md || '99-99').localeCompare(String(b.birth_md || '99-99')) ||

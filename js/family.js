@@ -9,6 +9,7 @@ import { kinTable } from './kinship.js';
 import { mountGallery, loadExtraPhotos, EXTRA_MAX } from './gallery.js';
 
 let zoom = 1;
+const BIRTH_ORDER = ['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째','여덟째','아홉째','열째','열한째','열두째'];
 let mode = 'tree';      // tree | list
 let kin = new Map();    // personId → 호칭
 
@@ -462,7 +463,7 @@ export function openDetail(id) {
       <p class="muted">${esc(k.desc)}</p>
     </div>` : ''}
     <dl class="kv">
-      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time)].filter(Boolean).join(' ')), 'birth')}
+      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time), p.sort_order > 0 ? `· ${BIRTH_ORDER[p.sort_order - 1] || p.sort_order + '째'}` : ''].filter(Boolean).join(' ')), 'birth')}
       ${row('결혼', esc([p.marriage_year ? `${p.marriage_year}년` : '', mdText(p.marriage_md, false), s && p.marriage_year ? `(배우자 ${s.name})` : ''].filter(Boolean).join(' ')), 'marriage')}
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
       ${p.is_deceased ? row('별세 장소', esc(p.death_place), 'death') : ''}
@@ -596,7 +597,7 @@ const FIELD_LABEL = {
   marriage_year: '결혼연도', marriage_md: '결혼기념일',
   father_name: '아버지(직접 입력)', mother_name: '어머니(직접 입력)',
   father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
-  phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '순서',
+  phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '출생 순서',
 };
 export const fieldLabel = (k) => FIELD_LABEL[k] || k;
 
@@ -828,6 +829,12 @@ export function openEdit(p, preset = {}, opts = {}) {
         </div>
         <label class="time-lbl">생시 (태어난 시각, 선택) <input type="time" name="birth_time" value="${esc(v.birth_time)}">
           <span class="muted small">쌍둥이처럼 같은 날 태어난 형제의 위아래를 정할 때 써요.</span></label>
+        <label class="time-lbl">출생 순서 (형제 중 몇째, 선택)
+          <select name="sort_order">
+            <option value="0">선택 안 함 (생일순)</option>
+            ${BIRTH_ORDER.map((t, i) => `<option value="${i + 1}" ${Number(v.sort_order) === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
+          <span class="muted small">형제가 모두 출생 순서를 넣으면 그 순서로, 아니면 생일순으로 놓여요. 호칭(형·동생)에도 쓰여요.</span></label>
         <label class="check"><input type="checkbox" name="is_deceased" ${v.is_deceased ? 'checked' : ''}> 작고하셨어요</label>
         <div class="death" ${v.is_deceased ? '' : 'hidden'}>
           <div class="date-row">
@@ -1042,6 +1049,7 @@ async function savePerson(form, p, opts = {}) {
     birth_md,
     birth_lunar: form.birth_lunar.checked,
     birth_time: birth_md && form.birth_time.value ? form.birth_time.value.slice(0, 5) : null,
+    sort_order: Number(form.sort_order?.value) || 0,
     is_deceased: deceased,
     death_year: deceased ? num('death_year') : null,
     death_md,

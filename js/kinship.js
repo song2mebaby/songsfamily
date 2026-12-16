@@ -77,6 +77,8 @@ function rawPath(prev, refId, targetId) {
 
 /** -1: a가 손위, 1: a가 손아래, 0: 알 수 없음 */
 function compareAge(a, b) {
+  // 둘 다 출생 순서(첫째·둘째…)가 있으면 그것이 먼저
+  if (a?.sort_order > 0 && b?.sort_order > 0 && a.sort_order !== b.sort_order) return a.sort_order < b.sort_order ? -1 : 1;
   if (!a?.birth_year || !b?.birth_year) return 0;
   if (a.birth_year !== b.birth_year) return a.birth_year < b.birth_year ? -1 : 1;
   if (a.birth_md && b.birth_md && a.birth_lunar === b.birth_lunar && a.birth_md !== b.birth_md) return a.birth_md < b.birth_md ? -1 : 1;
