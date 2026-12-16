@@ -256,6 +256,8 @@ export function kinTerm(graph, prev, refId, targetId) {
       const t = /(형|오빠)$/.test(base) && sp === 'w' ? base.replace(/(형|오빠)$/, (m) => (m === '형' ? ' 형수' : ' 올케'))
         : /(누나|언니)$/.test(base) && sp === 'h' ? base.replace(/(누나|언니)$/, (m) => (m === '누나' ? ' 매형' : ' 형부'))
         : /아저씨$/.test(base) && sp === 'w' ? base.replace(/아저씨$/, '아주머니')
+        : /^\d+촌 .*할아버지$/.test(base) && sp === 'w' ? base.replace(/^(\d+촌) .*할아버지$/, '$1 할머니')
+        : /할아버지$/.test(base) && sp === 'w' ? base.replace(/할아버지$/, '할머니')
         : /조카$/.test(base) && sp === 'w' ? base + '며느리'
         : /조카딸$/.test(base) && sp === 'h' ? base.replace(/딸$/, '사위')
         : `${base}의 ${sp === 'h' ? '남편' : sp === 'w' ? '아내' : '배우자'}`;
