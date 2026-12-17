@@ -396,7 +396,7 @@ function drawKinList(refId) {
       <thead><tr><th scope="col">이름</th><th scope="col">호칭 (가리킬 때)</th><th scope="col">부를 때</th><th scope="col">촌수</th><th scope="col">구분</th><th scope="col">관계</th></tr></thead>
       <tbody>${rows.map(({ p, k }) => `<tr${k?.side === 'self' ? ' class="ref-row"' : ''}>
         <th scope="row"><button type="button" class="linkish" data-pid="${esc(p.id)}">${esc(p.name)}</button>${p.name_hanja ? ` <span class="muted" lang="zh">${esc(p.name_hanja)}</span>` : ''}</th>
-        <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong></td>
+        <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong>${k?.alt ? `<br><small class="muted">${esc(k.alt)}</small>` : ''}</td>
         <td>${esc(k?.call || k?.term || '')}</td>
         <td class="nowrap">${k ? (k.side === 'self' ? '—' : k.chon != null ? `${k.chon}촌` : '인척') : '—'}</td>
         <td class="nowrap">${esc(k && k.side !== 'self' ? k.side : '')}</td>
@@ -460,6 +460,7 @@ export function openDetail(id) {
       <p class="kin-main"><span class="muted">${esc(ref.name)} 기준</span> <strong>${esc(k.term)}</strong>
         <span class="muted">${k.chon != null ? `${k.chon}촌` : '인척'}</span></p>
       <p>부를 때: ${esc(k.call || k.term)}</p>
+      ${k.alt ? `<p class="muted small">다른 이름: ${esc(k.alt)}</p>` : ''}
       <p class="muted">${esc(k.desc)}</p>
     </div>` : ''}
     <dl class="kv">

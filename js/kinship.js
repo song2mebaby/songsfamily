@@ -1,5 +1,5 @@
 // 기준 인물 → 대상 인물 한국식 호칭 계산 (순수 함수)
-import { KIN_TERMS } from './kinship-data.js';
+import { KIN_TERMS, KIN_ALT } from './kinship-data.js';
 
 const PARENT = new Set(['f', 'm']);
 const CHILD = new Set(['s', 'd', 'c']);
@@ -135,6 +135,20 @@ function tokWord(tok, fromP, toP) {
   return { f: '아버지', m: '어머니', h: '남편', w: '아내', sp: '배우자', s: '아들', d: '딸', c: '자녀' }[tok];
 }
 const gw = (p, male, female, neutral) => (p?.gender === 'M' ? male : p?.gender === 'F' ? female : neutral);
+
+/** 다른 이름(한자 명칭): 나이 표시를 빼고, s/d 그대로 → 자녀를 c 로 묶어 차례로 찾음 */
+function altName(toks, egoG) {
+  const noAge = toks.map((t) => t.replace(/^[ey]([BZ])$/, '$1'));
+  const asC = noAge.map((t) => (t === 's' || t === 'd' ? 'c' : t));
+  // 마지막 자녀만 s/d 로 두고 나머지 c
+  const lastSD = asC.map((t, i) => (i === asC.length - 1 ? noAge[i] : t));
+  // 중간 자녀는 s/d 그대로, 마지막만 c
+  for (const k of [toks.join('.'), noAge.join('.'), lastSD.join('.'), asC.join('.')]) {
+    const v = KIN_ALT[`${egoG}|${k}`] ?? KIN_ALT[k];
+    if (v) return v;
+  }
+  return '';
+}
 
 function lookup(key, egoG) {
   const tryKey = (k) => KIN_TERMS[`${egoG}|${k}`] ?? KIN_TERMS[k];
@@ -292,7 +306,9 @@ export function kinTerm(graph, prev, refId, targetId) {
     }
   }
   if (!r) r = { term: desc, call: '' };
-  return { term: r.term, call: r.call === r.term ? '' : r.call, chon, desc, side };
+  let alt = altName(toks, egoG);
+  if (alt && alt.replace(/\s*\(.*\)$/, '') === r.term) alt = ''; // 지칭과 같으면 생략
+  return { term: r.term, call: r.call === r.term ? '' : r.call, alt, chon, desc, side };
 }
 
 /** 기준 인물 기준 전체 호칭 표 */
