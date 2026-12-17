@@ -657,3 +657,9 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px sol
 .minimap.folded .mm-body { display: none; }
 .minimap.folded .mm-fold { position: static; width: 28px; height: 28px; border: 0; box-shadow: none; }
 .minimap.folded .mm-fold::before { content: "⌖"; font-size: 16px; line-height: 28px; color: var(--primary); }
+
+/* 한자식 호칭 */
+.panel.origin h4 { margin: 18px 0 6px; font-size: 1rem; }
+label.inline { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; white-space: nowrap; }
+label.inline select { min-width: 0; flex: 1; }
+label.inline select { max-width: 100%; }

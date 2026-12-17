@@ -14,14 +14,14 @@ let mode = 'tree';      // tree | list
 let kin = new Map();    // personId → 호칭
 
 // ---------------- 호칭 기준 인물 ----------------
-function getRef() {
+export function getRef() {
   let r = null;
   try { r = localStorage.getItem('kinRef'); } catch { /* 저장소 사용 불가 */ }
   if (r && state.byId.has(r)) return r;
   const me = state.profile?.person_id;
   return me && state.byId.has(me) ? me : null;
 }
-function setRef(id) {
+export function setRef(id) {
   try { id ? localStorage.setItem('kinRef', id) : localStorage.removeItem('kinRef'); } catch { /* 무시 */ }
 }
 export function computeKin() {
@@ -31,7 +31,7 @@ export function computeKin() {
 }
 export const kinOf = (id) => kin.get(id);
 
-function refOptions(refId) {
+export function refOptions(refId) {
   const me = state.byId.get(state.profile?.person_id);
   const opt = (p, label) => `<option value="${esc(p.id)}" ${p.id === refId ? 'selected' : ''}>${esc(label ? `${label} · ${p.name}` : p.name)}${p.birth_year ? ` (${p.birth_year})` : ''}</option>`;
   let html = refId ? '' : '<option value="">— 기준 인물을 고르세요 —</option>';
@@ -396,7 +396,7 @@ function drawKinList(refId) {
       <thead><tr><th scope="col">이름</th><th scope="col">호칭 (가리킬 때)</th><th scope="col">부를 때</th><th scope="col">촌수</th><th scope="col">구분</th><th scope="col">관계</th></tr></thead>
       <tbody>${rows.map(({ p, k }) => `<tr${k?.side === 'self' ? ' class="ref-row"' : ''}>
         <th scope="row"><button type="button" class="linkish" data-pid="${esc(p.id)}">${esc(p.name)}</button>${p.name_hanja ? ` <span class="muted" lang="zh">${esc(p.name_hanja)}</span>` : ''}</th>
-        <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong>${k?.alt ? `<br><small class="muted">${esc(k.alt)}</small>` : ''}</td>
+        <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong></td>
         <td>${esc(k?.call || k?.term || '')}</td>
         <td class="nowrap">${k ? (k.side === 'self' ? '—' : k.chon != null ? `${k.chon}촌` : '인척') : '—'}</td>
         <td class="nowrap">${esc(k && k.side !== 'self' ? k.side : '')}</td>
@@ -460,7 +460,7 @@ export function openDetail(id) {
       <p class="kin-main"><span class="muted">${esc(ref.name)} 기준</span> <strong>${esc(k.term)}</strong>
         <span class="muted">${k.chon != null ? `${k.chon}촌` : '인척'}</span></p>
       <p>부를 때: ${esc(k.call || k.term)}</p>
-      ${k.alt ? `<p class="muted small">다른 이름: ${esc(k.alt)}</p>` : ''}
+      ${k.alt ? `<p class="muted small">한자 명칭: ${esc(k.alt)} <a href="#/hanja">한자식 호칭 보기</a></p>` : ''}
       <p class="muted">${esc(k.desc)}</p>
     </div>` : ''}
     <dl class="kv">

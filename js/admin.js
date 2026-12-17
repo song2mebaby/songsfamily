@@ -353,6 +353,7 @@ async function shortLinks(body) {
         <button type="button" class="btn sm" data-q="${SITE}help.html" data-t="도움말">도움말</button>
         <button type="button" class="btn sm" data-q="${SITE}help.html#start" data-t="가입 방법">가입 방법</button>
         <button type="button" class="btn sm" data-q="${SITE}#/origin" data-t="지신공파 유래">지신공파 유래</button>
+        <button type="button" class="btn sm" data-q="${SITE}#/hanja" data-t="한자식 호칭">한자식 호칭</button>
       </div>
       <form id="slForm" class="sl-form">
         <label>원래 주소 <input type="url" name="org_url" required placeholder="https://"></label>
