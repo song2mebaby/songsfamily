@@ -137,7 +137,7 @@ function tokWord(tok, fromP, toP) {
 const gw = (p, male, female, neutral) => (p?.gender === 'M' ? male : p?.gender === 'F' ? female : neutral);
 
 /** 다른 이름(한자 명칭): 나이 표시를 빼고, s/d 그대로 → 자녀를 c 로 묶어 차례로 찾음 */
-function altName(toks, egoG) {
+export function altName(toks, egoG) {
   const noAge = toks.map((t) => t.replace(/^[ey]([BZ])$/, '$1'));
   const asC = noAge.map((t) => (t === 's' || t === 'd' ? 'c' : t));
   // 마지막 자녀만 s/d 로 두고 나머지 c
@@ -146,6 +146,12 @@ function altName(toks, egoG) {
   for (const k of [toks.join('.'), noAge.join('.'), lastSD.join('.'), asC.join('.')]) {
     const v = KIN_ALT[`${egoG}|${k}`] ?? KIN_ALT[k];
     if (v) return v;
+  }
+  // 배우자 쪽: 배우자 기준 명칭 앞에 시(媤)·처(妻)
+  if ((toks[0] === 'h' || toks[0] === 'w') && toks.length > 1 && !(toks.length === 3 && /^[hw]$/.test(toks[2]))) {
+    const base = altName(toks.slice(1), toks[0] === 'h' ? 'M' : 'F');
+    const [k, h] = toks[0] === 'h' ? ['시', '媤'] : ['처', '妻'];
+    if (base) return base.split(' · ').map((x) => x.replace(/^(.+)\((.+)\)$/, `${k}$1(${h}$2)`)).join(' · ');
   }
   return '';
 }
@@ -307,7 +313,6 @@ export function kinTerm(graph, prev, refId, targetId) {
   }
   if (!r) r = { term: desc, call: '' };
   let alt = altName(toks, egoG);
-  if (alt && alt.replace(/\s*\(.*\)$/, '') === r.term) alt = ''; // 지칭과 같으면 생략
   return { term: r.term, call: r.call === r.term ? '' : r.call, alt, chon, desc, side };
 }
 

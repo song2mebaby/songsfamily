@@ -663,3 +663,9 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px sol
 label.inline { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; white-space: nowrap; }
 label.inline select { min-width: 0; flex: 1; }
 label.inline select { max-width: 100%; }
+
+/* 상세 호칭 묶음 */
+.kin-box .kin-ref { margin: 0 0 6px; }
+.kin-kv { display: grid; grid-template-columns: 5.5em 1fr; gap: 4px 10px; margin: 0; }
+.kin-kv dt { color: var(--sub); }
+.kin-kv dd { margin: 0; word-break: keep-all; }

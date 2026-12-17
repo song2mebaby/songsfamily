@@ -41,12 +41,12 @@ export async function renderHanja(view) {
       <label class="inline">기준 인물 <select id="hjRef">${refOptions(refId)}</select></label>
       ${!ref ? '<p class="empty">기준 인물을 골라 주세요.</p>' : !mine.length ? '<p class="empty">한자 명칭이 있는 가족이 아직 없어요.</p>' : `
       <div class="table-wrap"><table class="kin-table">
-        <caption class="sr-only">${esc(ref.name)} 기준 가족의 한자 명칭: 이름, 호칭, 한자 명칭, 촌수</caption>
-        <thead><tr><th scope="col">이름</th><th scope="col">호칭</th><th scope="col">한자 명칭</th><th scope="col">촌수</th></tr></thead>
+        <caption class="sr-only">${esc(ref.name)} 기준 가족의 호칭: 이름, 호칭, 촌수, 부를 때, 한자 명칭, 관계</caption>
+        <thead><tr><th scope="col">이름</th><th scope="col">호칭</th><th scope="col">촌수</th><th scope="col">부를 때</th><th scope="col">한자 명칭</th><th scope="col">관계</th></tr></thead>
         <tbody>${mine.map(({ p, k }) => `<tr>
           <th scope="row">${esc(p.name)}</th>
-          <td>${esc(k.term)}</td><td><strong>${esc(k.alt)}</strong></td>
-          <td class="nowrap">${k.chon != null ? `${k.chon}촌` : '인척'}</td></tr>`).join('')}</tbody>
+          <td>${esc(k.term)}</td><td class="nowrap">${k.chon != null ? `${k.chon}촌` : '인척'}</td>
+          <td>${esc(k.call || k.term)}</td><td><strong>${esc(k.alt)}</strong></td><td class="muted">${esc(k.desc)}</td></tr>`).join('')}</tbody>
       </table></div>`}
     </section>
 

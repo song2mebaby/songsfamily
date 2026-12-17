@@ -392,15 +392,16 @@ function drawKinList(refId) {
   $('#treeMeta').textContent = `${ref.name} 기준 · 이름을 누르면 상세 정보를 볼 수 있어요.`;
   box.innerHTML = `
     <div class="table-wrap"><table class="kin-table">
-      <caption class="sr-only">${esc(ref.name)} 기준 가족 호칭표: 이름, 호칭, 부를 때, 촌수, 구분, 관계</caption>
-      <thead><tr><th scope="col">이름</th><th scope="col">호칭 (가리킬 때)</th><th scope="col">부를 때</th><th scope="col">촌수</th><th scope="col">구분</th><th scope="col">관계</th></tr></thead>
+      <caption class="sr-only">${esc(ref.name)} 기준 가족 호칭표: 이름, 호칭, 촌수, 부를 때, 한자 명칭, 관계, 구분</caption>
+      <thead><tr><th scope="col">이름</th><th scope="col">호칭</th><th scope="col">촌수</th><th scope="col">부를 때</th><th scope="col">한자 명칭</th><th scope="col">관계</th><th scope="col">구분</th></tr></thead>
       <tbody>${rows.map(({ p, k }) => `<tr${k?.side === 'self' ? ' class="ref-row"' : ''}>
         <th scope="row"><button type="button" class="linkish" data-pid="${esc(p.id)}">${esc(p.name)}</button>${p.name_hanja ? ` <span class="muted" lang="zh">${esc(p.name_hanja)}</span>` : ''}</th>
         <td><strong>${esc(k ? (k.side === 'self' ? '기준' : k.term) : '—')}</strong></td>
-        <td>${esc(k?.call || k?.term || '')}</td>
         <td class="nowrap">${k ? (k.side === 'self' ? '—' : k.chon != null ? `${k.chon}촌` : '인척') : '—'}</td>
-        <td class="nowrap">${esc(k && k.side !== 'self' ? k.side : '')}</td>
+        <td>${esc(k && k.side !== 'self' ? (k.call || k.term) : '')}</td>
+        <td>${esc(k && k.side !== 'self' ? (k.alt || '—') : '')}</td>
         <td class="muted">${esc(k ? (k.side === 'self' ? '' : k.desc) : '연결된 관계 없음')}</td>
+        <td class="nowrap">${esc(k && k.side !== 'self' ? k.side : '')}</td>
       </tr>`).join('')}</tbody>
     </table></div>
     <p class="meta">호칭은 표준 언어 예절을 따르되 집안·지역마다 다를 수 있어요. 형제 간 손위·손아래는 출생연도로 판단해요.</p>`;
@@ -457,11 +458,14 @@ export function openDetail(id) {
     </div>
     <div class="gallery" id="pGallery" hidden></div>
     ${ref && k && k.side !== 'self' ? `<div class="kin-box">
-      <p class="kin-main"><span class="muted">${esc(ref.name)} 기준</span> <strong>${esc(k.term)}</strong>
-        <span class="muted">${k.chon != null ? `${k.chon}촌` : '인척'}</span></p>
-      <p>부를 때: ${esc(k.call || k.term)}</p>
-      ${k.alt ? `<p class="muted small">한자 명칭: ${esc(k.alt)} <a href="#/hanja">한자식 호칭 보기</a></p>` : ''}
-      <p class="muted">${esc(k.desc)}</p>
+      <p class="kin-ref muted small">${esc(ref.name)} 기준</p>
+      <dl class="kin-kv">
+        <dt>호칭</dt><dd><strong>${esc(k.term)}</strong></dd>
+        <dt>촌수</dt><dd>${k.chon != null ? `${k.chon}촌` : '인척'}</dd>
+        <dt>부를 때</dt><dd>${esc(k.call || k.term)}</dd>
+        <dt>한자 명칭</dt><dd>${k.alt ? `${esc(k.alt)} <a class="small" href="#/hanja">한자식 호칭</a>` : '—'}</dd>
+        <dt>관계</dt><dd>${esc(k.desc)}</dd>
+      </dl>
     </div>` : ''}
     <dl class="kv">
       ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time), p.sort_order > 0 ? `· ${BIRTH_ORDER[p.sort_order - 1] || p.sort_order + '째'}` : ''].filter(Boolean).join(' ')), 'birth')}
