@@ -1038,3 +1038,4 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 .rec-photos { display: grid; gap: var(--ds-x3); }
 .rec-photo { display: block; padding: 0; border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r3); background: none; overflow: hidden; cursor: zoom-in; }
 .rec-photo img { display: block; width: 100%; height: auto; }
+.help-back { margin: var(--ds-x8, 32px) 0 0; text-align: center; }
