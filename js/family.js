@@ -472,7 +472,7 @@ export function openDetail(id) {
         <dt>호칭</dt><dd><strong>${esc(k.term)}</strong></dd>
         <dt>촌수</dt><dd>${k.chon != null ? `${k.chon}촌` : '인척'}</dd>
         <dt>부를 때</dt><dd>${esc(k.call || k.term)}</dd>
-        <dt>한자 명칭</dt><dd>${k.alt ? `${esc(k.alt)} <a class="small" href="#/hanja">한자식 호칭</a>` : '—'}</dd>
+        <dt>한자 명칭</dt><dd>${esc(k.alt || '—')}</dd>
         <dt>관계</dt><dd>${esc(k.desc)}</dd>
       </dl>
     </div>` : ''}
