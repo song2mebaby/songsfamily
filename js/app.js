@@ -1,5 +1,5 @@
 import { SITE_TITLE } from '../config.js';
-import { sb, configured, state, $, $$, esc, toast, loadPersons, loadMembers, isAdmin, closeModal } from './core.js';
+import { sb, configured, state, $, $$, esc, toast, loadPersons, loadMembers, isAdmin, closeModal, logView } from './core.js';
 import { renderDashboard } from './dashboard.js';
 import { renderFamily } from './family.js';
 import { renderNotices, renderIssues } from './board.js';
@@ -212,6 +212,7 @@ async function route() {
   });
   const view = $('#view');
   view.innerHTML = '<p class="muted">불러오는 중…</p>';
+  logView(ROUTES[name] ? name || 'dashboard' : 'dashboard');
   try {
     await fn(view, sub);
   } catch (e) {

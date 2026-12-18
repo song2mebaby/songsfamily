@@ -2,7 +2,7 @@ import {
   sb, state, $, $$, esc, nl2br, isAdmin, toast, isLeader, parentKey, LEADER_ICON, openModal, closeModal, confirmBox, openLightbox,
   loadPersons, photoUrl, resizeImage, ageText, yearsText, fmtDateTime,
   solarDate, dayCount, nextMilestone, fmtMD, today, nextOccurrence,
-  AGE_MILESTONES, WEDDING_MILESTONES, weddingMilestone, nextBigDay, birthTimeText, genBadge,
+  AGE_MILESTONES, WEDDING_MILESTONES, weddingMilestone, nextBigDay, birthTimeText, genBadge, logView,
 } from './core.js';
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
@@ -438,6 +438,7 @@ const mdText = (md, lunar) => (md ? `${Number(md.slice(0, 2))}월 ${Number(md.sl
 export function openDetail(id) {
   const p = state.byId.get(id);
   if (!p) return;
+  logView('person', id);
   const refId = computeKin();
   const k = kin.get(id);
   const ref = state.byId.get(refId);

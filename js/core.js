@@ -27,6 +27,17 @@ export const uid = () => state.session?.user?.id;
 export * from './dates.js';
 
 // ---------- 공통 UI ----------
+// 방문 통계: 메뉴 이동·구성원 상세 열람 1건 기록 (같은 화면을 60초 안에 다시 열면 1번만)
+let lastView = { key: '', t: 0 };
+export function logView(page, target = null) {
+  if (!state.profile || state.profile.status !== 'approved') return;
+  const key = `${page}:${target || ''}`;
+  const now = Date.now();
+  if (key === lastView.key && now - lastView.t < 60000) return;
+  lastView = { key, t: now };
+  sb.rpc('log_view', { p_page: page, p_target: target }).then(() => {}, () => {});
+}
+
 export function toast(msg, isErr = false) {
   const t = $('#toast');
   t.textContent = msg;

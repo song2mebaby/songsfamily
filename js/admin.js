@@ -4,6 +4,7 @@ import { sortPersons } from './tree.js';
 
 const TABS = [
   ['members', '가입자'],
+  ['stats', '통계'],
   ['access', '접속 로그'],
   ['changes', '변경 로그'],
   ['links', '짧은 링크'],
@@ -20,6 +21,7 @@ export async function renderAdmin(view, tab = 'members') {
     <div id="adminBody"><p class="muted">불러오는 중…</p></div>`;
   const body = $('#adminBody');
   if (tab === 'members') return members(body);
+  if (tab === 'stats') return stats(body);
   if (tab === 'access') return accessLogs(body);
   if (tab === 'changes') return changeLogs(body);
   if (tab === 'links') return shortLinks(body);
@@ -215,6 +217,64 @@ async function members(body) {
   };
 }
 
+// ---------- 통계 ----------
+const PAGE_LABEL = {
+  dashboard: '대시보드', me: '내 정보', family: '가계도', person: '구성원 상세', origin: '지신공파 유래', hanja: '한자식 호칭',
+  notices: '공지·경조사', issues: '논의', polls: '설문', admin: '관리',
+};
+const PERIODS = [['7', '최근 7일'], ['30', '최근 30일'], ['90', '최근 90일'], ['all', '전체']];
+
+async function stats(body, period = sessionStorage.getItem('statsPeriod') || '30') {
+  const from = period === 'all' ? '2000-01-01T00:00:00Z'
+    : new Date(Date.now() - (Number(period) - 1) * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) + 'T00:00:00+09:00';
+  body.innerHTML = '<p class="muted">불러오는 중…</p>';
+  const q = (fn) => sb.rpc(fn, { p_from: from });
+  const [s, d, pg, pp] = await Promise.all([q('view_stats_summary'), q('view_stats_daily'), q('view_stats_pages'), q('view_stats_persons')]);
+  const err = [s, d, pg, pp].find((r) => r.error);
+  if (err) return (body.innerHTML = `<p class="msg">통계를 불러오지 못했어요: ${esc(err.error.message)}</p>`);
+  const sum = s.data[0] || { visits: 0, uv: 0, pv: 0 };
+  const n = (v) => Number(v || 0).toLocaleString('ko-KR');
+  const maxPv = Math.max(1, ...d.data.map((r) => Number(r.pv)));
+  const bar = (v, max) => `<span class="stat-bar" style="width:${Math.round((Number(v) / max) * 100)}%"></span>`;
+  const maxPage = Math.max(1, ...pg.data.map((r) => Number(r.pv)));
+  body.innerHTML = `
+    <div class="stat-head">
+      <label>기간 <select id="statPeriod">${PERIODS.map(([v, l]) => `<option value="${v}" ${v === period ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <p class="meta">PV = 본 횟수, UV = 본 사람 수 · 한국 시간 기준</p>
+    </div>
+    <div class="stat-cards">
+      <div class="stat-card"><span>사이트 접속</span><strong>${n(sum.visits)}</strong><small>로그인·방문 세션</small></div>
+      <div class="stat-card"><span>UV</span><strong>${n(sum.uv)}</strong><small>들어온 사람</small></div>
+      <div class="stat-card"><span>PV</span><strong>${n(sum.pv)}</strong><small>화면 본 횟수</small></div>
+    </div>
+
+    <h3>메뉴별</h3>
+    <div class="table-wrap"><table class="stat-table">
+      <caption class="sr-only">메뉴별 PV·UV</caption>
+      <thead><tr><th scope="col">메뉴</th><th scope="col">UV</th><th scope="col">PV</th><th scope="col"><span class="sr-only">비율</span></th></tr></thead>
+      <tbody>${pg.data.map((r) => `<tr><th scope="row">${esc(PAGE_LABEL[r.page] || r.page)}</th>
+        <td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="bar-cell">${bar(r.pv, maxPage)}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
+
+    <h3>많이 본 구성원 상세</h3>
+    <div class="table-wrap"><table class="stat-table">
+      <caption class="sr-only">구성원 상세 열람 순위</caption>
+      <thead><tr><th scope="col">순위</th><th scope="col">구성원</th><th scope="col">UV</th><th scope="col">PV</th></tr></thead>
+      <tbody>${pp.data.map((r, i) => `<tr><td class="num">${i + 1}</td>
+        <th scope="row">${esc(state.byId.get(r.person_id)?.name || '(삭제된 구성원)')}</th>
+        <td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
+
+    <h3>날짜별</h3>
+    <div class="table-wrap"><table class="stat-table">
+      <caption class="sr-only">날짜별 접속·UV·PV</caption>
+      <thead><tr><th scope="col">날짜</th><th scope="col">접속</th><th scope="col">UV</th><th scope="col">PV</th><th scope="col"><span class="sr-only">PV 막대</span></th></tr></thead>
+      <tbody>${d.data.map((r) => `<tr><th scope="row" class="nowrap">${esc(fmtDate(r.day))}</th>
+        <td class="num">${n(r.visits)}</td><td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="bar-cell">${bar(r.pv, maxPv)}</td></tr>`).join('')
+        || '<tr><td colspan="5" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>`;
+  body.querySelector('#statPeriod').onchange = (e) => { sessionStorage.setItem('statsPeriod', e.target.value); stats(body, e.target.value); };
+}
+
 // ---------- 접속 로그 ----------
 function device(ua = '') {
   const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : '기타';
@@ -256,7 +316,7 @@ async function changeLogs(body) {
 }
 
 // ---------- 백업 ----------
-const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'leaders', 'person_photos', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs'];
+const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'leaders', 'person_photos', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs', 'page_views'];
 
 async function fetchAll(table) {
   if (table === 'persons') { // 연락처 열은 직접 조회 불가 → 관리자 전용 함수 사용
