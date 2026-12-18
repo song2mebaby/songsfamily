@@ -79,14 +79,19 @@ export async function renderFamily(view) {
     </div>
     <div class="tree-stage" id="treeStage">
       <div class="tree-wrap" id="treeWrap" tabindex="0" aria-label="가계도 영역. 끌어서 이동, 휠로 확대·축소, 방향키로 이동"><div class="tree" id="tree" style="--zoom:${zoom}"></div></div>
-      <div class="minimap${localStorage.getItem('miniFold') === '1' ? ' folded' : ''}" id="miniMap" title="미니맵: 누르거나 끌면 그 위치로 이동">
-        <button type="button" class="mm-fold" id="miniFold" aria-label="미니맵 접기/펴기" aria-expanded="${localStorage.getItem('miniFold') === '1' ? 'false' : 'true'}"></button>
-        <div class="mm-body" aria-hidden="true"><svg id="miniSvg"></svg><span class="mm-view" id="miniView"></span></div>
+      <div class="tree-corner">
+        <button type="button" class="tree-top" id="treeTop" aria-label="맨 위로">TOP</button>
+        <div class="minimap${localStorage.getItem('miniFold') === '1' ? ' folded' : ''}" id="miniMap" title="미니맵: 누르거나 끌면 그 위치로 이동">
+          <button type="button" class="mm-fold" id="miniFold" aria-label="미니맵 접기/펴기" aria-expanded="${localStorage.getItem('miniFold') === '1' ? 'false' : 'true'}"></button>
+          <div class="mm-body" aria-hidden="true"><svg id="miniSvg"></svg><span class="mm-view" id="miniView"></span></div>
+        </div>
       </div>
     </div>
     <div id="kinList" hidden></div>`;
 
   $('#refSelect').onchange = (e) => { setRef(e.target.value || null); drawTree(); };
+  // 휴대폰: 가계도를 보다가 페이지 맨 위로 (가계도 안에서는 손가락이 가계도를 움직이므로)
+  $('#treeTop').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   view.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => {
     mode = b.dataset.mode;
     view.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -310,6 +315,7 @@ export const TREE_GUIDE_HTML = `
     <li><strong>이동</strong>: 가계도 안을 손가락으로 밀면 위아래·좌우로 움직여요.</li>
     <li><strong>확대·축소</strong>: 두 손가락으로 벌리거나 오므려요. − / + 버튼도 돼요.</li>
     <li><strong>미니맵</strong>: 오른쪽 아래 작은 지도를 누르면 그 위치로 바로 가요. 가려서 답답하면 지도 모서리의 접기 버튼으로 작게 접어 둘 수 있어요.</li>
+    <li><strong>TOP 버튼</strong>: 미니맵 위의 TOP을 누르면 페이지 맨 위로 올라가요. 가계도 안에서는 손가락이 가계도를 움직여서 페이지가 잘 안 올라갈 때 써요.</li>
     <li><strong>호칭표 보기</strong>: 위의 <strong>호칭표</strong>를 누르면 목록으로 보여서 작은 화면에서 찾기 편해요.</li>
     <li><strong>인물 보기</strong>: 카드를 누르면 상세가 열리고, 사진은 옆으로 밀어서 넘겨 봐요.</li>
   </ul>`;

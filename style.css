@@ -691,3 +691,14 @@ label.inline select { max-width: 100%; }
 .stat-guide dt { font-weight: 700; }
 .stat-guide dd { margin: 0; color: var(--sub); word-break: keep-all; }
 @media (max-width: 420px) { .stat-guide dl { grid-template-columns: 1fr; gap: 2px; } .stat-guide dd { margin-bottom: 8px; } }
+
+/* 가계도 오른쪽 아래: TOP 버튼(휴대폰만) + 미니맵 */
+.tree-corner { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.tree-corner > * { pointer-events: auto; }
+.tree-corner .minimap { position: relative; right: auto; bottom: auto; }
+.tree-top { display: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.95); box-shadow: 0 2px 10px rgba(0,0,0,.15); color: var(--primary); font-size: .72rem; font-weight: 800; letter-spacing: .02em; cursor: pointer; }
+.tree-top::before { content: "▲"; display: block; font-size: .6rem; line-height: 1; margin-bottom: 1px; }
+@media (max-width: 768px) {
+  .tree-corner { right: 6px; bottom: 6px; }
+  .tree-top { display: block; }
+}
