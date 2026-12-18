@@ -54,8 +54,20 @@ function init() {
     e.preventDefault();
     const f = new FormData(e.target);
     setMsg('로그인 중…', true);
-    const { error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
-    if (error) setMsg(/Invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요.' : /confirm/i.test(error.message) ? '메일 인증을 먼저 완료해 주세요.' : error.message);
+    // 로그인은 login 함수를 거침: 5번 틀리면 60분 동안 그 계정과 IP 로그인 차단
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const { data: r, error: err } = await sb.functions.invoke('login', { body: { email: f.get('email'), password: f.get('password') } });
+      const body = err ? await err.context?.json?.().catch(() => null) : r;
+      if (!body?.access_token) {
+        setMsg(body?.error || '로그인하지 못했어요. 잠시 뒤 다시 해 주세요.');
+        e.target.password.value = '';
+        return;
+      }
+      const { error } = await sb.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+      if (error) setMsg('로그인하지 못했어요. ' + error.message);
+    } finally { btn.disabled = false; }
   };
   // 가입 신청 사유: 한글·영문·숫자·띄어쓰기만, 200자까지
   const REASON_OK = /^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9\s]*$/;

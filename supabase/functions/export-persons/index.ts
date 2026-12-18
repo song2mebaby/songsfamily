@@ -45,10 +45,19 @@ Deno.serve(async (req) => {
   const what = kind === 'backup_json' ? '전체 백업(JSON)' : '구성원 명단 엑셀';
   const password = String(body.password || '');
   if (!password) return json({ error: '비밀번호를 입력해 주세요' }, 400);
+  // 로그인과 같은 잠금 규칙: 최근 60분 5번 틀리면 막음 (login_attempts 공용)
+  const emailLc = user.email.toLowerCase();
+  const since = new Date(Date.now() - 60 * 60e3).toISOString();
+  const { count: failCnt } = await admin.from('login_attempts').select('id', { count: 'exact', head: true })
+    .eq('email', emailLc).eq('ok', false).gte('at', since);
+  if ((failCnt ?? 0) >= 5) return json({ error: '비밀번호를 5번 틀려서 60분 동안 막혔어요. 잠시 뒤 다시 해 주세요.' }, 429);
+  await admin.from('login_tickets').upsert({ user_id: user.id, expires_at: new Date(Date.now() + 30e3).toISOString() });
   const checker = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: signed, error: pwErr } = await checker.auth.signInWithPassword({ email: user.email, password });
+  await admin.from('login_tickets').delete().eq('user_id', user.id);
   if (pwErr || signed?.user?.id !== user.id) {
     await log({ row_count: 0, mail_ok: false, note: '비밀번호 불일치' });
+    await admin.from('login_attempts').insert({ email: emailLc, ok: false });
     const kakaoOnly = prof?.provider === 'kakao';
     return json({ error: kakaoOnly
       ? '카카오로 가입한 계정은 비밀번호가 없어요. 내 정보에서 비밀번호를 먼저 정해 주세요.'
