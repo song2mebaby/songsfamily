@@ -12,7 +12,7 @@ import { maskPhone, maskEmail, maskText, secretVal, secretInput } from './secret
 
 let zoom = 1;
 const BIRTH_ORDER = ['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째','여덟째','아홉째','열째','열한째','열두째'];
-let mode = 'tree';      // tree(전체보기) | map(확장형) | twelve(축약형) | list(호칭표)
+let mode = 'twelve';    // 기본은 축약형 | tree(전체보기) | map(확장형) | twelve(축약형) | list(호칭표)
 let zoomTo = null;      // 확대 비율을 바꾸는 함수 (renderFamily 안에서 정함)
 const LOD = (z) => (z < 0.6 ? 'far' : z < 1.1 ? 'mid' : 'near');
 let kin = new Map();    // personId → 호칭
@@ -64,9 +64,9 @@ export async function renderFamily(view) {
       <label class="refsel">호칭 기준
         <select id="refSelect"></select></label>
       <div class="seg seg-views" role="group" aria-label="보기 방식">
+        <button type="button" data-mode="twelve" aria-pressed="${mode === 'twelve'}">축약형</button>
         <button type="button" data-mode="tree" aria-pressed="${mode === 'tree'}">전체보기</button>
         <button type="button" data-mode="map" aria-pressed="${mode === 'map'}">확장형</button>
-        <button type="button" data-mode="twelve" aria-pressed="${mode === 'twelve'}">축약형</button>
         <button type="button" data-mode="list" aria-pressed="${mode === 'list'}">호칭표</button>
       </div>
     </div>
@@ -307,9 +307,9 @@ function setupMiniMap() {
 export const TREE_GUIDE_HTML = `
   <h3>보기 방식</h3>
   <ul class="dots">
-    <li><strong>전체보기</strong>: 지금까지 쓰던 가계도예요. 윗대부터 아래로 모두 펼쳐 보여요.</li>
+    <li><strong>축약형</strong>: 25세 집마다 자녀(아들·딸)를 번호 매겨 보여요. 번호는 '출생 순서'(첫째·둘째…)를 먼저 따르고, 출생 순서가 없는 자녀는 남은 번호를 생일순으로 받아요.</li>
+    <li><strong>전체보기</strong>: 윗대부터 아래로 모두 펼쳐 보여요.</li>
     <li><strong>확장형</strong>: 지도처럼 봐요. 멀리서는 세대 색 점, 보통 크기에서는 이름, 가까이 확대하면 사진·호칭·촌수·다가오는 생일까지 보여요.</li>
-    <li><strong>축약형</strong>: 25세 집마다 자녀(아들·딸)를 출생 순서대로 번호 매겨 보여요. 번호는 집마다 1부터 시작해요.</li>
     <li><strong>호칭표</strong>: 기준 인물에서 본 호칭·촌수·한자 명칭을 표로 봐요.</li>
   </ul>
   <h3>PC에서</h3>

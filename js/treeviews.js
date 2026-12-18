@@ -9,9 +9,22 @@ const avatar = (p, cls = '') => {
 };
 
 // ---------------- 축약형 ----------------
-// 25세 집마다 자녀(아들·딸 함께)를 출생 순서대로 번호 매겨 펼침. 번호는 집마다 1부터.
+// 25세 집마다 자녀(아들·딸 함께)를 번호 매겨 펼침. 번호는 집마다 1부터, 출생 순서(첫째·둘째…) 우선.
 export function drawTwelve(box) {
   const kids = (p) => state.persons.filter((c) => c.father_id === p.id || c.mother_id === p.id).sort(sortPersons);
+  // 번호: '출생 순서'(첫째=1, 둘째=2…)가 있으면 그 번호를 먼저 쓰고,
+  // 없는 자녀는 비어 있는 번호를 생일순으로 채움. 목록도 번호순.
+  const numbered = (list) => {
+    const used = new Set(list.filter((c) => c.sort_order > 0).map((c) => c.sort_order));
+    let next = 1;
+    const out = list.map((c) => {
+      if (c.sort_order > 0) return { c, no: c.sort_order };
+      while (used.has(next)) next += 1;
+      used.add(next);
+      return { c, no: next };
+    });
+    return out.sort((a, b) => a.no - b.no || sortPersons(a.c, b.c));
+  };
   const houses = state.persons.filter((p) => p.generation === 25 && p.gender !== 'F').sort(sortPersons);
   if (!houses.length) { box.innerHTML = '<p class="empty">25세 구성원이 아직 없어요.</p>'; return ''; }
   const root = state.byId.get(houses[0].father_id);
@@ -25,8 +38,7 @@ export function drawTwelve(box) {
     const sp = state.byId.get(h.spouse_id);
     return `<section class="tw-house">
       <header class="tw-house-head">${genBadge(25, 'static')}<span>${nameBtn(h)}${sp ? ` <span class="muted">· ${esc(sp.name)}</span>` : ''} 집</span><span class="muted tw-cnt">자녀 ${ch.length}</span></header>
-      <ol class="tw-sons">${ch.map((c, i) => {
-        const no = i + 1;
+      <ol class="tw-sons">${numbered(ch).map(({ c, no }) => {
         const sp2 = state.byId.get(c.spouse_id);
         const gk = kids(c);
         return `<li class="tw-son">
@@ -47,5 +59,5 @@ export function drawTwelve(box) {
       <p class="tw-title">25세 ${houses.length}형제 집 · 26세 자녀 <b>${total}명</b></p>
       <div class="tw-houses">${houseHtml}</div>
     </div>`;
-  return `25세 집마다 자녀를 출생 순서대로 번호 매겨 펼쳤어요. 이름을 누르면 상세 정보가 열려요.`;
+  return `25세 집마다 자녀를 번호 매겨 펼쳤어요. 번호는 출생 순서(첫째·둘째…)를 먼저 따라요. 이름을 누르면 상세 정보가 열려요.`;
 }
