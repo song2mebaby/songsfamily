@@ -98,6 +98,19 @@ function init() {
   $('#btnForgot').onclick = () => openForgot($('#formLogin').email.value.trim());
   // 재설정 메일 링크로 돌아온 경우 (?code=… 가 붙어 옴)
   const cameWithCode = /[?&]code=/.test(location.search);
+  // 내 정보에서 카카오 연결을 하고 돌아온 경우: 결과만 알려 줌 (재설정 창과 헷갈리지 않게)
+  const linking = sessionStorage.getItem('kakaoLinking') === '1';
+  if (linking) {
+    sessionStorage.removeItem('kakaoLinking');
+    const q = new URLSearchParams(location.search + '&' + location.hash.replace(/^#[^?]*\??/, ''));
+    const err = q.get('error_description') || q.get('error');
+    if (err) {
+      history.replaceState(null, '', location.pathname + '#/me');
+      setTimeout(() => toast(/already|exists|linked/i.test(err)
+        ? '이 카카오 계정은 이미 다른 가입 계정에 연결돼 있어요. 관리자에게 알려 주세요.'
+        : '카카오를 연결하지 못했어요. ' + err, true), 1500);
+    } else if (cameWithCode) setTimeout(() => toast('카카오 계정을 연결했어요. 다음부터 카카오로도 로그인할 수 있어요.'), 1500);
+  }
   let recoveryShown = false;
   const showRecovery = () => {
     if (recoveryShown) return;
@@ -131,7 +144,7 @@ function init() {
     if (evt === 'SIGNED_IN' && changed) { sessionStorage.setItem('justLoggedIn', '1'); touch(true); }
     // 비밀번호 재설정 링크: 이벤트로 알거나, 요청 1시간 안에 코드로 로그인된 경우
     const resetAt = Number(localStorage.getItem('pwResetAt') || 0);
-    if (evt === 'PASSWORD_RECOVERY' || (session && cameWithCode && Date.now() - resetAt < 3600e3)) showRecovery();
+    if (evt === 'PASSWORD_RECOVERY' || (!linking && session && cameWithCode && Date.now() - resetAt < 3600e3)) showRecovery();
     if (evt === 'INITIAL_SESSION' || changed) setTimeout(boot, 0);
   });
 

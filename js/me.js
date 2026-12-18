@@ -82,6 +82,10 @@ export async function renderMe(view) {
       <p class="small muted">다른 사람의 휴대폰이나 공용 컴퓨터에서 로그인한 적이 있다면 아래 버튼으로 모든 기기에서 한 번에 로그아웃할 수 있어요.</p>
       <button type="button" class="btn danger" id="logoutAll">모든 기기에서 로그아웃</button>
     </section>
+    <section class="panel" id="kakaoLink">
+      <h3>카카오 로그인 연결</h3>
+      <p class="muted small">불러오는 중…</p>
+    </section>
     <section class="panel">
       <h3>도움이 필요하면</h3>
       <ul class="dots">
@@ -96,6 +100,7 @@ export async function renderMe(view) {
     const { error } = await sb.auth.signOut({ scope: 'global' });
     if (error) toast('로그아웃하지 못했어요. ' + error.message, true);
   };
+  renderKakaoLink(view.querySelector('#kakaoLink'));
   view.querySelector('#changePw')?.addEventListener('click', () => import('./password.js').then((m) => m.openNewPassword()));
   view.querySelector('#editMe').onclick = () => openEdit(p, {}, { afterSave: () => renderMe(view) });
   view.querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => openDetail(b.dataset.pid)));
@@ -191,4 +196,43 @@ function renderClaim(view) {
       renderMe(view);
     },
   });
+}
+
+// 이메일로 가입한 계정에 카카오 로그인을 붙이거나 떼기 (Supabase 수동 계정 연결)
+async function renderKakaoLink(box) {
+  if (!box) return;
+  const { data, error } = await sb.auth.getUserIdentities();
+  if (error) { box.innerHTML = `<h3>카카오 로그인 연결</h3><p class="msg">연결 상태를 불러오지 못했어요. ${esc(error.message)}</p>`; return; }
+  const ids = data?.identities || [];
+  const kakao = ids.find((i) => i.provider === 'kakao');
+  const email = ids.find((i) => i.provider === 'email');
+  if (kakao) {
+    box.innerHTML = `<h3>카카오 로그인 연결</h3>
+      <p class="small"><span class="ds-badge ds-badge--positive">연결됨</span> 카카오로도 이 계정에 로그인할 수 있어요.</p>
+      ${email ? `<p class="muted small">이메일·비밀번호 로그인도 그대로 쓸 수 있어요.</p>
+      <button type="button" class="btn" id="kakaoUnlink">카카오 연결 해제</button>`
+      : '<p class="muted small">카카오로 가입한 계정이라 연결을 해제할 수 없어요. 위에서 비밀번호를 정하면 이메일로도 로그인할 수 있어요.</p>'}`;
+    box.querySelector('#kakaoUnlink')?.addEventListener('click', async () => {
+      if (!(await confirmBox('카카오 연결을 해제할까요?\n해제하면 이메일과 비밀번호로만 로그인할 수 있어요.'))) return;
+      const { error: er } = await sb.auth.unlinkIdentity(kakao);
+      if (er) return toast('해제하지 못했어요. ' + er.message, true);
+      toast('카카오 연결을 해제했어요.');
+      renderKakaoLink(box);
+    });
+    return;
+  }
+  box.innerHTML = `<h3>카카오 로그인 연결</h3>
+    <p class="small">카카오를 연결하면 다음부터 <b>카카오로 시작하기</b>만 눌러도 이 계정으로 들어와요. 이메일·비밀번호 로그인도 그대로 쓸 수 있어요.</p>
+    <p class="muted small">연결하지 않고 로그인 화면에서 카카오를 누르면 계정이 하나 더 생길 수 있어요. 꼭 여기서 먼저 연결해 주세요.</p>
+    <button type="button" class="btn kakao" id="kakaoLinkBtn">카카오 계정 연결하기</button>`;
+  box.querySelector('#kakaoLinkBtn').onclick = async () => {
+    sessionStorage.setItem('kakaoLinking', '1');
+    const { error: er } = await sb.auth.linkIdentity({ provider: 'kakao', options: { redirectTo: location.origin + location.pathname + '#/me' } });
+    if (er) {
+      sessionStorage.removeItem('kakaoLinking');
+      toast(/already|exists/i.test(er.message)
+        ? '이 카카오 계정은 이미 다른 가입 계정에 연결돼 있어요. 관리자에게 알려 주세요.'
+        : '연결하지 못했어요. ' + er.message, true);
+    }
+  };
 }
