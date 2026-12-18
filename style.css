@@ -1014,3 +1014,24 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 #viewPending .join-guide { margin: 12px 0; }
 .welcome-list { padding-left: 1.3em; margin: 12px 0 0; }
 .welcome-list li { margin: 0 0 12px; line-height: 1.5; }
+
+/* 열둘모임 기록 */
+.rec-list { list-style: none; padding: 0; margin: 0; }
+.rec-item { padding: var(--ds-x4) 0; border-top: 1px solid var(--ds-stroke-weak); }
+.rec-item:first-child { border-top: 0; padding-top: 0; }
+.rec-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-x2) var(--ds-x3); }
+.rec-head time { color: var(--ds-fg-neutral-muted); font-size: var(--ds-t3); }
+.rec-head h4 { margin: 0; flex: 1 1 auto; }
+.rec-btns { display: flex; gap: var(--ds-x1_5, 6px); }
+.rec-item p { margin: var(--ds-x2) 0 0; white-space: normal; }
+.rec-wabi blockquote { margin: 0; padding: var(--ds-x4) var(--ds-x5); border-left: 4px solid var(--primary); background: var(--primary-soft); border-radius: var(--ds-r3); }
+.rec-wabi blockquote p { margin: 0 0 var(--ds-x2); line-height: 1.7; }
+.rec-wabi footer { color: var(--ds-fg-neutral-muted); font-size: var(--ds-t3); text-align: right; }
+.rec-logo { display: flex; gap: var(--ds-x4); align-items: center; }
+.rec-logo svg { flex: none; }
+.rec-logo p { margin: 0; }
+.rec-table { width: 100%; border-collapse: collapse; margin-bottom: var(--ds-x4); }
+.rec-table th, .rec-table td { text-align: left; vertical-align: top; padding: var(--ds-x2) var(--ds-x3); border-bottom: 1px solid var(--ds-stroke-weak); word-break: keep-all; }
+.rec-table thead th { background: var(--ds-bg-layer-fill, #f6f3f5); font-size: var(--ds-t3); }
+.rec-table tbody th { width: 6.5em; font-weight: 700; }
+.rec-table td:last-child { white-space: nowrap; }

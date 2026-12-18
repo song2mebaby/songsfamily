@@ -107,7 +107,7 @@ const LOGO = {
 };
 const FLAMES = ['M7.7 3 L8.58 13 L8 14.4 H2.7 Z', 'M9.9 7 L14.3 14.4 H10.4 L9.75 13 Z', 'M22.7 3 L23.58 13 L23 14.4 H17.7 Z', 'M24.9 7 L29.3 14.4 H25.4 L24.75 13 Z'];
 let logoSeq = 0;
-function logoSvg({ variant = 'light', size = 64, label = '' } = {}) {
+export function logoSvg({ variant = 'light', size = 64, label = '' } = {}) {
   const c = LOGO[variant];
   const id = `sgL${++logoSeq}`;
   const lg = (i, [a, b], x2, y2, y1 = 1) => `<linearGradient id="${id}-${i}" x1="0" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;

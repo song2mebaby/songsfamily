@@ -6,6 +6,7 @@ import { renderNotices, renderIssues } from './board.js';
 import { renderPolls } from './polls.js';
 import { renderAdmin } from './admin.js';
 import { renderOrigin } from './origin.js';
+import { renderRecords } from './records.js';
 import { renderHanja } from './hanja.js';
 import { renderMe } from './me.js';
 import { openForgot, openNewPassword } from './password.js';
@@ -265,6 +266,7 @@ const ROUTES = {
   '': renderDashboard,
   me: renderMe,
   family: renderFamily,
+  records: renderRecords,
   origin: renderOrigin,
   hanja: renderHanja,
   notices: renderNotices,
