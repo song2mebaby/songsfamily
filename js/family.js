@@ -102,9 +102,11 @@ export async function renderFamily(view) {
     const w = $('#treeWrap');
     if (!w || !w.isConnected) return removeEventListener('resize', fitTree);
     const top = w.getBoundingClientRect().top + window.scrollY;
-    // 휴대폰: 화면 위쪽 메뉴가 많아 남는 높이가 작으므로, 화면 높이의 88%로 넉넉하게 (페이지를 조금 내려서 봄)
+    // 휴대폰: 페이지를 내려 가계도를 보되, 위 메뉴줄(고정)과 아래 120px은 비워 둠.
+    // 가계도 안에서는 손가락이 가계도를 움직이므로, 아래 빈 곳을 끌어 페이지를 다시 올릴 수 있게.
     const mobile = window.innerWidth <= 768;
-    w.style.height = (mobile ? Math.max(420, Math.round(window.innerHeight * 0.88))
+    const navH = document.querySelector('.navbar')?.offsetHeight || 0;
+    w.style.height = (mobile ? Math.max(360, window.innerHeight - navH - 120)
       : Math.max(320, window.innerHeight - top - 16)) + 'px';
   };
   removeEventListener('resize', window.__fitTree || (() => {}));
