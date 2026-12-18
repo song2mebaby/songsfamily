@@ -1357,3 +1357,8 @@ do $$ declare f text; begin
     execute format('grant execute on function public.%I(timestamptz) to authenticated', f);
   end loop;
 end $$;
+
+-- 019: 자동 백업용 service_role 읽기 권한
+grant usage on schema public to service_role;
+grant select on all tables in schema public to service_role;
+alter default privileges in schema public grant select on tables to service_role;
