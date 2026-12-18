@@ -994,3 +994,23 @@ th, td { word-break: keep-all; }
 .tw-daughters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: var(--ds-x2) 0 0; padding-top: var(--ds-x3); border-top: 1px dashed var(--ds-stroke-weak); }
 .tw-dl { font-size: var(--ds-t3); font-weight: 700; color: var(--ds-fg-muted); margin-right: 4px; }
 .tw-empty { padding: var(--ds-x3) 0; }
+
+/* 관리 › 구성원 명단 · 엑셀 내려받기 */
+.roster-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-x3); flex-wrap: wrap; margin-bottom: var(--ds-x3); }
+.roster-head .meta { margin: 0; }
+.roster-search { display: block; max-width: 320px; margin: 0 0 var(--ds-x3); }
+.roster-search input { margin: 0; }
+.roster-table th[scope=row] { font-weight: 700; background: none; color: var(--ds-fg-neutral); white-space: nowrap; }
+.export-warn, .export-mail { margin: 0 0 var(--ds-x3); align-items: flex-start; }
+.export-warn ul { margin: 4px 0 0; padding-left: 1.1em; }
+.export-warn li { margin: 2px 0; }
+.export-mail strong, .export-warn strong { display: block; }
+.tag.role-super { border-color: var(--ds-gold-300); background: var(--ds-bg-accent-weak); color: var(--ds-fg-accent); font-weight: 700; }
+
+/* 구성원 상세: 연락처 가리기 */
+.secret { display: inline-flex; align-items: center; gap: var(--ds-x1); flex-wrap: wrap; }
+.sv-mask { font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--ds-fg-muted); }
+.eye-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: -6px 0; padding: 0; border: 0; border-radius: var(--ds-r-full); background: transparent; color: var(--ds-fg-subtle); cursor: pointer; }
+.eye-btn:hover { background: var(--ds-bg-neutral-weak); color: var(--ds-fg-neutral); }
+.eye-btn[aria-pressed="true"] { color: var(--ds-fg-brand); }
+.eye-btn:focus-visible { outline: 2px solid var(--ds-stroke-focus); outline-offset: 1px; }

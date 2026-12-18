@@ -62,7 +62,7 @@
 | 구분 | 사용 |
 |---|---|
 | 호스팅 | GitHub Pages (`main` 브랜치 루트) |
-| 로그인·DB·사진 | Supabase (Auth, PostgreSQL + RLS, Storage 비공개 버킷 `photos`(구성원)·`board`(공지), Edge Function `buly`) |
+| 로그인·DB·사진 | Supabase (Auth, PostgreSQL + RLS, Storage 비공개 버킷 `photos`(구성원)·`board`(공지), Edge Function `buly`·`delete-user`·`temp-password`·`export-persons`) |
 | 화면 | HTML·CSS·JavaScript 모듈, 빌드 없음 |
 | 라이브러리 | `@supabase/supabase-js@2` (jsDelivr CDN), Noto Sans KR (Google Fonts) |
 | 백업 | GitHub Actions (비공개 저장소에서 매일 실행) |
@@ -210,3 +210,14 @@ docs/
 
 가족회장 송주현 · 개인정보보호책임자 송승현 (song2mebaby@gmail.com)
 Copyright © SongsFamily All rights reserved.
+
+
+## 슈퍼관리자 · 구성원 명단 엑셀 (2026-12-18)
+- 권한: 구성원 < 관리자 < **슈퍼관리자**(song2mebaby@gmail.com). 슈퍼관리자는 관리자 권한을 모두 가져요.
+- **탈퇴 처리**는 슈퍼관리자만 (`delete-user` 함수가 `is_superadmin()` 확인). 슈퍼관리자 지정·해제, 슈퍼관리자 계정 변경도 슈퍼관리자만 (DB 트리거 `guard_superadmin`).
+- **관리 › 구성원 명단**: 구성원 표(연락처 없음) + **엑셀로 내려받기**
+  1. 주의 문구·알림 메일 안내 확인, 비밀번호 다시 입력, 동의 체크
+  2. `export-persons` 함수가 비밀번호 확인 → 다른 관리자·슈퍼관리자에게 알림 메일 → `export_logs` 기록 → 명단 반환
+  3. 알림 메일을 못 보내면 내려받기를 막아요 (기록은 남음)
+- **필요한 설정**: Supabase **Edge Functions → Secrets**에 `SMTP_USER`(보내는 Gmail 주소), `SMTP_PASS`(Gmail 앱 비밀번호 16자리). 선택: `SMTP_HOST`(기본 smtp.gmail.com), `SMTP_PORT`(기본 465), `SMTP_FROM`(보내는 이름)
+- 구성원 상세의 휴대전화·이메일·카카오톡은 일부를 *로 가리고, 오른쪽 눈 아이콘을 누르면 전체가 보여요.

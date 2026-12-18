@@ -129,7 +129,7 @@ async function boot() {
 
   const { data: profile, error } = await sb.from('profiles').select('*').eq('id', state.session.user.id).maybeSingle();
   state.profile = profile;
-  $('#whoami').textContent = profile ? `${profile.display_name}${profile.role === 'admin' ? ' · 관리자' : ''}` : '';
+  $('#whoami').textContent = profile ? `${profile.display_name}${profile.role === 'superadmin' ? ' · 슈퍼관리자' : profile.role === 'admin' ? ' · 관리자' : ''}` : '';
 
   logAccess();
 

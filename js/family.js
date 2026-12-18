@@ -493,6 +493,42 @@ const lock = (p, key) => {
   }
   return p.vis[key] === false ? ' <span class="tag">비공개</span>' : '';
 };
+// 연락처 가리기: 일부를 *로 가리고, 오른쪽 눈 아이콘을 누르면 전체를 보여 줌
+const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const stars = (n) => '*'.repeat(Math.max(1, n));
+function maskPhone(v) {
+  const d = String(v);
+  const m = d.match(/^(\D*\d{2,3})(\D*)(\d{3,4})(\D*)(\d{4})(.*)$/);
+  if (m) return `${m[1]}${m[2]}${stars(m[3].length)}${m[4]}${m[5]}${m[6]}`;
+  return d.length > 4 ? stars(d.length - 4) + d.slice(-4) : stars(d.length);
+}
+function maskEmail(v) {
+  const [id, dom] = String(v).split('@');
+  if (!dom) return maskText(v);
+  const keep = id.length <= 2 ? 1 : 2;
+  return `${id.slice(0, keep)}${stars(id.length - keep)}@${dom}`;
+}
+function maskText(v) {
+  const t = String(v);
+  const keep = t.length <= 2 ? 1 : t.length <= 5 ? 2 : 3;
+  return t.slice(0, keep) + stars(t.length - keep);
+}
+const secretVal = (label, masked, real) => `<span class="secret">
+    <span class="sv-mask">${esc(masked)}</span><span class="sv-real" hidden>${real}</span>
+    <button type="button" class="eye-btn" aria-pressed="false" aria-label="${label} 전체 보기" title="${label} 보기">${EYE}</button>
+  </span>`;
+function toggleSecret(btn) {
+  const box = btn.closest('.secret');
+  const show = btn.getAttribute('aria-pressed') !== 'true';
+  box.querySelector('.sv-mask').hidden = show;
+  box.querySelector('.sv-real').hidden = !show;
+  btn.setAttribute('aria-pressed', String(show));
+  btn.innerHTML = show ? EYE_OFF : EYE;
+  const label = btn.getAttribute('aria-label').replace(/ (전체 보기|가리기)$/, '');
+  btn.setAttribute('aria-label', `${label} ${show ? '가리기' : '전체 보기'}`);
+  btn.title = `${label} ${show ? '가리기' : '보기'}`;
+}
 const mdText = (md, lunar) => (md ? `${Number(md.slice(0, 2))}월 ${Number(md.slice(3))}일${lunar ? ' (음력)' : ''}` : '');
 
 export function openDetail(id) {
@@ -534,9 +570,9 @@ export function openDetail(id) {
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
       ${p.is_deceased ? row('별세 장소', esc(p.death_place), 'death') : ''}
       ${row('거주지', esc(p.region), 'region')}
-      ${row('휴대전화', p.phone ? `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : '', 'phone')}
-      ${row('이메일', p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '', 'email')}
-      ${row('카카오톡', esc(p.kakao_id), 'kakao')}
+      ${row('휴대전화', p.phone ? secretVal('휴대전화', maskPhone(p.phone), `<a href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>`) : '', 'phone')}
+      ${row('이메일', p.email ? secretVal('이메일', maskEmail(p.email), `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`) : '', 'email')}
+      ${row('카카오톡', p.kakao_id ? secretVal('카카오톡 ID', maskText(p.kakao_id), esc(p.kakao_id)) : '', 'kakao')}
       <dt>아버지</dt><dd>${f ? relBtn(f) : p.father_name ? `${esc(p.father_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
       <dt>어머니</dt><dd>${m ? relBtn(m) : p.mother_name ? `${esc(p.mother_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
       ${s ? `<dt>배우자</dt><dd>${relBtn(s)}</dd>` : ''}
@@ -556,6 +592,8 @@ export function openDetail(id) {
 
   mountGallery(body.querySelector('#pGallery'), p);
   body.onclick = async (e) => {
+    const eye = e.target.closest('.eye-btn');
+    if (eye) return toggleSecret(eye);
     const zb = e.target.closest('[data-zoom]');
     if (zb) return openLightbox(zb.dataset.zoom, p.name);
     const go = e.target.closest('[data-goto]');

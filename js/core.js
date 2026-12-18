@@ -21,7 +21,9 @@ export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const nl2br = (t) => esc(t).replace(/\n/g, '<br>');
 
-export const isAdmin = () => state.profile?.role === 'admin';
+export const isAdmin = () => ['admin', 'superadmin'].includes(state.profile?.role);
+export const isSuper = () => state.profile?.role === 'superadmin';
+export const ROLE_LABEL = { superadmin: '슈퍼관리자', admin: '관리자', member: '구성원' };
 export const uid = () => state.session?.user?.id;
 
 export * from './dates.js';

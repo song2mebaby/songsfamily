@@ -1,10 +1,12 @@
-import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox, openModal, closeModal } from './core.js';
+import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox, openModal, closeModal, isSuper } from './core.js';
+import { renderRoster } from './roster.js';
 import { fieldLabel } from './family.js';
 import { sortPersons } from './tree.js';
 import { renderStyleguide } from './styleguide.js';
 
 const TABS = [
   ['members', '가입자'],
+  ['roster', '구성원 명단'],
   ['stats', '통계'],
   ['access', '접속 로그'],
   ['changes', '변경 로그'],
@@ -23,6 +25,7 @@ export async function renderAdmin(view, tab = 'members') {
     <div id="adminBody"><p class="muted">불러오는 중…</p></div>`;
   const body = $('#adminBody');
   if (tab === 'members') return members(body);
+  if (tab === 'roster') return renderRoster(body);
   if (tab === 'stats') return stats(body);
   if (tab === 'access') return accessLogs(body);
   if (tab === 'changes') return changeLogs(body);
@@ -40,7 +43,7 @@ async function members(body) {
   if (error) return (body.innerHTML = `<p class="msg">${esc(error.message)}</p>`);
   const activeGrant = (u) => (grants || []).filter((g) => g.user_id === u.id).sort((a, b) => b.expires_at.localeCompare(a.expires_at))[0];
   const grantCell = (u) => {
-    if (u.role === 'admin') return '<span class="muted small">전체 권한</span>';
+    if (u.role === 'admin' || u.role === 'superadmin') return '<span class="muted small">전체 권한</span>';
     if (u.status !== 'approved') return '<span class="muted small">승인 후 가능</span>';
     if (!u.person_id) return '<span class="muted small">가계도 연결 후 가능</span>';
     const g = activeGrant(u);
@@ -60,6 +63,7 @@ async function members(body) {
       <button type="button" class="btn sm" data-pick-person aria-label="${esc(u.display_name || '가입자')}의 가계도 속 본인 ${p ? '변경' : '찾기'}">${p ? '변경' : '찾기'}</button>`;
   };
   body.innerHTML = `
+    <p class="meta">${isSuper() ? '슈퍼관리자로 보고 있어요. 탈퇴 처리와 슈퍼관리자 지정은 슈퍼관리자만 할 수 있어요.' : '탈퇴 처리는 슈퍼관리자만 할 수 있어요.'}</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">가입자 목록</caption>
       <thead><tr><th scope="col">이름</th><th scope="col">가입자 ID</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">임시 편집 권한 <span class="muted small">(형제·하위 자손)</span></th><th scope="col">처리</th></tr></thead>
@@ -70,17 +74,18 @@ async function members(body) {
             ${u.join_reason ? `<p class="join-reason"><span class="sr-only">가입 신청 사유: </span>${esc(u.join_reason)}</p>` : '<p class="join-reason muted">사유 없음</p>'}</td>
           <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${esc(u.email || '—')}</span></td>
           <td class="st-${esc(u.status)}">${ST[u.status]}</td>
-          <td><label class="sr-only" for="r-${esc(u.id)}">권한</label>
+          <td>${u.role === 'superadmin' && !isSuper() ? '<span class="tag role-super">슈퍼관리자</span>' : `<label class="sr-only" for="r-${esc(u.id)}">권한</label>
             <select id="r-${esc(u.id)}" data-f="role" ${self ? 'disabled' : ''}>
               <option value="member" ${u.role === 'member' ? 'selected' : ''}>구성원</option>
-              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>관리자</option></select></td>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>관리자</option>
+              ${isSuper() ? `<option value="superadmin" ${u.role === 'superadmin' ? 'selected' : ''}>슈퍼관리자</option>` : ''}</select>`}</td>
           <td class="link-cell">${linkCell(u)}</td>
           <td class="grant-cell">${grantCell(u)}</td>
           <td class="nowrap">
             ${u.status !== 'approved' ? `<button type="button" class="btn sm primary" data-st="approved">승인</button>` : ''}
-            ${u.status !== 'rejected' && !self ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}
+            ${u.status !== 'rejected' && !self && u.role !== 'superadmin' ? `<button type="button" class="btn sm danger" data-st="rejected">거절</button>` : ''}
             ${u.provider !== 'kakao' && u.email ? `<button type="button" class="btn sm" data-temp-pw>임시 비밀번호</button>` : ''}
-            ${!self ? `<button type="button" class="btn sm danger ghost" data-withdraw>탈퇴 처리</button>` : ''}</td>
+            ${!self && isSuper() && u.role !== 'superadmin' ? `<button type="button" class="btn sm danger ghost" data-withdraw>탈퇴 처리</button>` : ''}</td>
         </tr>`;
       }).join('')}</tbody></table></div>`;
 
