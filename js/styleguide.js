@@ -1,7 +1,7 @@
 // 관리 > 디자인 시스템 — 열둘 DS 기준 문서 (ds.css 값을 화면에서 읽어 보여 줌)
 import { esc } from './core.js';
 
-const VERSION = 'v0.3 · 2026-12-18 · 전체 화면 적용';
+const VERSION = 'v0.4 · 2026-12-18 · 로고 BB1';
 
 const PALETTES = [
   ['rose', '로즈 (키 컬러)', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]],
@@ -95,27 +95,27 @@ function lum(h) {
 function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 
 
-// ---------- 로고 (1안 · 로즈 미들톤, 2026-12-18 확정) ----------
-// 위: 불꽃 세모 둘(火火, 榮) + 밑변에 붙은 작은 세모(심지), 아래: 十(+) · 二(=) — 열두 아버지
+// ---------- 로고 (BB1 · 큰 세모 + 작은 세모 불꽃, 2026-12-18 확정) ----------
+// 위: 불꽃 둘(火火, 榮) — 키 큰 세모와 작은 세모가 얇은 틈과 밑 작은 홈으로 나뉨, 아래: 十(+) · 二(=) — 열두 아버지
+// 색: [큰 세모 왼쪽, 작은 세모 왼쪽, 큰 세모 오른쪽, 작은 세모 오른쪽, 十] 각각 [아래색, 위색] 그라데이션
 const LOGO = {
-  dark:  { t1: 'grad', k1: '#ffdfed', t2: '#ffc0da', k2: '#de2682', p: '#ff93bf', e: '#ffffff' },
-  light: { t1: 'grad', k1: '#ffdfed', t2: '#ffc0da', k2: '#de2682', p: '#f265a4', e: '#2f292e' },
-  white: { t1: '#ffffff', k1: 'var(--ds-bg-brand-solid)', t2: '#ffffff', k2: 'var(--ds-bg-brand-solid)', p: '#ffffff', e: '#ffffff' },
-  ink:   { t1: '#2f292e', k1: '#ffffff', t2: '#2f292e', k2: '#ffffff', p: '#2f292e', e: '#2f292e' },
-  wrong: { t1: '#2459c4', k1: '#e8f0fd', t2: '#a6c4f5', k2: '#2459c4', p: '#a6c4f5', e: '#2f292e' },
+  dark:  { f: [['#9a185d', '#f265a4'], ['#f265a4', '#ffc0da'], ['#be2774', '#ff93bf'], ['#ff93bf', '#ffdfed']], p: ['#f265a4', '#ffc0da'], e: '#ffffff' },
+  light: { f: [['#9a185d', '#f265a4'], ['#f265a4', '#ffc0da'], ['#be2774', '#ff93bf'], ['#ff93bf', '#ffdfed']], p: ['#f265a4', '#de2682'], e: '#2f292e' },
+  white: { f: [['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff']], p: ['#ffffff', '#ffffff'], e: '#ffffff' },
+  ink:   { f: [['#2f292e', '#2f292e'], ['#2f292e', '#2f292e'], ['#2f292e', '#2f292e'], ['#2f292e', '#2f292e']], p: ['#2f292e', '#2f292e'], e: '#2f292e' },
+  wrong: { f: [['#12306e', '#2459c4'], ['#2459c4', '#a6c4f5'], ['#12306e', '#2459c4'], ['#2459c4', '#a6c4f5']], p: ['#2459c4', '#a6c4f5'], e: '#2f292e' },
 };
+const FLAMES = ['M7.7 3 L8.58 13 L8 14.4 H2.7 Z', 'M9.9 7 L14.3 14.4 H10.4 L9.75 13 Z', 'M22.7 3 L23.58 13 L23 14.4 H17.7 Z', 'M24.9 7 L29.3 14.4 H25.4 L24.75 13 Z'];
 let logoSeq = 0;
 function logoSvg({ variant = 'light', size = 64, label = '' } = {}) {
   const c = LOGO[variant];
-  const gid = `sgLogo${++logoSeq}`;
-  const t1 = c.t1 === 'grad' ? `url(#${gid})` : c.t1;
+  const id = `sgL${++logoSeq}`;
+  const lg = (i, [a, b], x2, y2, y1 = 1) => `<linearGradient id="${id}-${i}" x1="0" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const defs = c.f.map((g, i) => lg(i, g, i % 2 ? 0 : 1, 0)).join('') + lg('p', c.p, 1, 1, 0);
   return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
-    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#de2682"/><stop offset="1" stop-color="#f265a4"/></linearGradient></defs>
-    <path d="M8.5 3 14.6 14H2.4Z" fill="${t1}" stroke="${t1}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M8.5 9.1 11.4 14.5H5.6Z" fill="${c.k1}" stroke="${c.k1}" stroke-width="1" stroke-linejoin="round"/>
-    <path d="M23.5 3 29.6 14H17.4Z" fill="${c.t2}" stroke="${c.t2}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M23.5 9.1 26.4 14.5H20.6Z" fill="${c.k2}" stroke="${c.k2}" stroke-width="1" stroke-linejoin="round"/>
-    <path d="M8.5 18.2V29.2M3 23.7H14" stroke="${c.p}" stroke-width="4" stroke-linecap="round"/>
+    <defs>${defs}</defs>
+    ${FLAMES.map((d, i) => `<path d="${d}" fill="url(#${id}-${i})" stroke="url(#${id}-${i})" stroke-width="0.7" stroke-linejoin="round"/>`).join('')}
+    <path d="M8.5 18.2V29.2M3 23.7H14" stroke="url(#${id}-p)" stroke-width="4" stroke-linecap="round"/>
     <path d="M18.5 19.4H28.5M18.5 28H28.5" stroke="${c.e}" stroke-width="4" stroke-linecap="round"/>
   </svg>`;
 }
@@ -173,13 +173,13 @@ export function renderStyleguide(body) {
 
     <section id="sg-logo" class="sg-sec">
       <h4>2. 로고</h4>
-      <p class="ds-help">위의 세모 둘은 불꽃 둘(火火)로 榮(영) 자를, 아래 十(+) · 二(=)는 26세 영(榮)자 돌림 열두 아버지를 뜻해요. 세모 밑변에 붙은 작은 세모는 불꽃 속 심지예요.</p>
+      <p class="ds-help">위의 불꽃 둘(火火)은 榮(영) 자를, 아래 十(+) · 二(=)는 26세 영(榮)자 돌림 열두 아버지를 뜻해요. 불꽃마다 키 큰 세모와 작은 세모가 얇은 틈으로 나뉘고, 밑에는 작은 삼각형 홈이 있어요.</p>
       <div class="table-wrap"><table class="sg-table">
         <thead><tr><th scope="col">부분</th><th scope="col">어두운 바탕</th><th scope="col">밝은 바탕</th></tr></thead>
         <tbody>
-          <tr><td>왼쪽 불꽃 / 심지</td><td colspan="2">rose-500 → rose-400 그러데이션 / rose-100</td></tr>
-          <tr><td>오른쪽 불꽃 / 심지</td><td colspan="2">rose-200 / rose-500</td></tr>
-          <tr><td>十 (+)</td><td>rose-300 #ff93bf</td><td>rose-400 #f265a4</td></tr>
+          <tr><td>왼쪽 불꽃 큰 세모 / 작은 세모</td><td colspan="2">rose-700 → rose-400 / rose-400 → rose-200 (아래에서 위로 밝아짐)</td></tr>
+          <tr><td>오른쪽 불꽃 큰 세모 / 작은 세모</td><td colspan="2">rose-600 → rose-300 / rose-300 → rose-100</td></tr>
+          <tr><td>十 (+)</td><td>rose-400 → rose-200</td><td>rose-400 → rose-500</td></tr>
           <tr><td>二 (=)</td><td>흰색</td><td>plum-900 #2f292e</td></tr>
         </tbody></table></div>
 
@@ -203,7 +203,7 @@ export function renderStyleguide(body) {
         <div class="sg-clear">${logoSvg({ variant: 'light', size: 80 })}</div>
         <ul class="sg-check">
           <li>여백: 로고 높이의 1/4 이상을 사방으로 비워요. (32px 로고면 8px)</li>
-          <li>가장 작게: 로고만 16px(파비콘), 로고 + 이름은 로고 24px. 16px에서는 심지가 작게 보여도 괜찮아요.</li>
+          <li>가장 작게: 로고만 16px(파비콘), 로고 + 이름은 로고 24px. 16px에서는 세모 사이 틈이 거의 안 보여도 괜찮아요.</li>
           <li>사이트 헤더: 로고 30px, 이름 t7(20px)</li>
           <li>공유 이미지(og.png): 1200×630, 가운데 정렬</li>
         </ul>
