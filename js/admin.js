@@ -1,6 +1,7 @@
 import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox, openModal, closeModal } from './core.js';
 import { fieldLabel } from './family.js';
 import { sortPersons } from './tree.js';
+import { renderStyleguide } from './styleguide.js';
 
 const TABS = [
   ['members', '가입자'],
@@ -9,6 +10,7 @@ const TABS = [
   ['changes', '변경 로그'],
   ['links', '짧은 링크'],
   ['backup', '백업'],
+  ['design', '디자인 시스템'],
 ];
 const TABLE_LABEL = { persons: '구성원', profiles: '계정', notices: '공지', issues: '논의', polls: '설문', edit_grants: '임시 권한' };
 
@@ -26,6 +28,7 @@ export async function renderAdmin(view, tab = 'members') {
   if (tab === 'changes') return changeLogs(body);
   if (tab === 'links') return shortLinks(body);
   if (tab === 'backup') return backup(body);
+  if (tab === 'design') return renderStyleguide(body);
 }
 
 // ---------- 가입자 ----------

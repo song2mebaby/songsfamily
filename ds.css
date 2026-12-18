@@ -1,0 +1,195 @@
+/* =========================================================
+   송가네 열둘모임 디자인 시스템 (열둘 DS) v0.1
+   - 구조: 당근 SEED Design 기초 체계를 참고 (Apache-2.0, NOTICE 참고)
+   - 색: 열둘모임 A안 (로즈 · 금빛 · 자두빛 회색)
+   - 접두어 --ds- : 기존 style.css 변수와 겹치지 않게 분리
+   - 3계층: 팔레트(값) → 역할(의미) → 부품(.ds-*)
+   ========================================================= */
+:root {
+  /* ---------- 1. 팔레트 ---------- */
+  --ds-rose-50:#fff1f7; --ds-rose-100:#ffdfed; --ds-rose-200:#ffc0da; --ds-rose-300:#ff93bf; --ds-rose-400:#f265a4;
+  --ds-rose-500:#de2682; --ds-rose-600:#be2774; --ds-rose-700:#9a185d; --ds-rose-800:#751446; --ds-rose-900:#4f0b2e;
+
+  --ds-gold-50:#fcf6ed; --ds-gold-100:#f6e9d5; --ds-gold-200:#ebd4ae; --ds-gold-300:#d9b577; --ds-gold-400:#c5953b;
+  --ds-gold-500:#b07b00; --ds-gold-600:#956400; --ds-gold-700:#784f00; --ds-gold-800:#5b3b00; --ds-gold-900:#3d2600;
+
+  --ds-plum-00:#ffffff;
+  --ds-plum-50:#f8f6f7; --ds-plum-100:#edeaed; --ds-plum-200:#dbd5da; --ds-plum-300:#c0b7bf; --ds-plum-400:#a69aa4;
+  --ds-plum-500:#8e828c; --ds-plum-600:#766b74; --ds-plum-700:#5e555d; --ds-plum-800:#474046; --ds-plum-900:#2f292e;
+
+  --ds-green-100:#e7f5ec; --ds-green-300:#9fd6b3; --ds-green-700:#1f7a45; --ds-green-900:#0f4527;
+  --ds-red-100:#fdecec;   --ds-red-300:#f5a3a3;   --ds-red-700:#c4261d;   --ds-red-900:#7a1510;
+  --ds-blue-100:#e8f0fd;  --ds-blue-300:#a6c4f5;  --ds-blue-700:#2459c4;  --ds-blue-900:#12306e;
+  --ds-yellow-100:#fdf5dc; --ds-yellow-300:#f5d26b; --ds-yellow-700:#8a6200; --ds-yellow-900:#4d3600;
+
+  /* ---------- 2. 역할 색 ---------- */
+  /* 글자·아이콘 (fg) */
+  --ds-fg-neutral: var(--ds-plum-900);
+  --ds-fg-muted: var(--ds-plum-700);
+  --ds-fg-subtle: var(--ds-plum-600);
+  --ds-fg-placeholder: var(--ds-plum-600);
+  --ds-fg-disabled: var(--ds-plum-400);
+  --ds-fg-inverted: var(--ds-plum-00);
+  --ds-fg-brand: var(--ds-rose-600);
+  --ds-fg-brand-contrast: var(--ds-rose-700);
+  --ds-fg-accent: var(--ds-gold-700);
+  --ds-fg-positive: var(--ds-green-700);
+  --ds-fg-warning: var(--ds-yellow-700);
+  --ds-fg-critical: var(--ds-red-700);
+  --ds-fg-informative: var(--ds-blue-700);
+
+  /* 바탕 (bg) */
+  --ds-bg-layer-basement: var(--ds-plum-50);
+  --ds-bg-layer-default: var(--ds-plum-00);
+  --ds-bg-layer-floating: var(--ds-plum-00);
+  --ds-bg-neutral-weak: var(--ds-plum-100);
+  --ds-bg-neutral-weak-pressed: var(--ds-plum-200);
+  --ds-bg-neutral-solid: var(--ds-plum-900);
+  --ds-bg-disabled: var(--ds-plum-100);
+  --ds-bg-brand-key: var(--ds-rose-500);         /* 키 컬러: 로고·강조 장식 전용, 글자 바탕 금지 */
+  --ds-bg-brand-solid: var(--ds-rose-600);
+  --ds-bg-brand-solid-pressed: var(--ds-rose-700);
+  --ds-bg-brand-weak: var(--ds-rose-50);
+  --ds-bg-brand-weak-pressed: var(--ds-rose-100);
+  --ds-bg-accent-weak: var(--ds-gold-50);
+  --ds-bg-positive-weak: var(--ds-green-100);
+  --ds-bg-warning-weak: var(--ds-yellow-100);
+  --ds-bg-critical-solid: var(--ds-red-700);
+  --ds-bg-critical-weak: var(--ds-red-100);
+  --ds-bg-informative-weak: var(--ds-blue-100);
+  --ds-bg-overlay: rgba(47, 41, 46, .56);
+
+  /* 선 (stroke) */
+  --ds-stroke-subtle: var(--ds-plum-100);        /* 구분선 */
+  --ds-stroke-weak: var(--ds-plum-200);          /* 카드 테두리 */
+  --ds-stroke-field: var(--ds-plum-500);         /* 입력칸 테두리 (3:1 이상) */
+  --ds-stroke-strong: var(--ds-plum-800);
+  --ds-stroke-brand: var(--ds-rose-600);
+  --ds-stroke-brand-weak: var(--ds-rose-300);
+  --ds-stroke-critical: var(--ds-red-700);
+  --ds-stroke-focus: var(--ds-rose-700);
+
+  /* ---------- 3. 글자 (SEED t-스케일, rem) ---------- */
+  --ds-font: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --ds-t2: .75rem;    --ds-t2-lh: 1rem;        /* 12 — 사진 캡션 등 최소 */
+  --ds-t3: .8125rem;  --ds-t3-lh: 1.125rem;    /* 13 — 보조 정보 */
+  --ds-t4: .875rem;   --ds-t4-lh: 1.25rem;     /* 14 — 표, 작은 버튼 */
+  --ds-t5: 1rem;      --ds-t5-lh: 1.5rem;      /* 16 — 본문 기본 */
+  --ds-t6: 1.125rem;  --ds-t6-lh: 1.625rem;    /* 18 — 카드 제목 */
+  --ds-t7: 1.25rem;   --ds-t7-lh: 1.75rem;     /* 20 — 섹션 제목 */
+  --ds-t9: 1.5rem;    --ds-t9-lh: 2rem;        /* 24 — 화면 제목 */
+  --ds-t12: 2rem;     --ds-t12-lh: 2.625rem;   /* 32 — 큰 숫자, 첫 화면 */
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-bold: 700;
+
+  /* ---------- 4. 간격 (4px 단위, SEED x-스케일) ---------- */
+  --ds-x0_5:2px; --ds-x1:4px; --ds-x1_5:6px; --ds-x2:8px; --ds-x3:12px; --ds-x4:16px;
+  --ds-x5:20px; --ds-x6:24px; --ds-x8:32px; --ds-x10:40px; --ds-x12:48px; --ds-x14:56px;
+  --ds-gutter: var(--ds-x4);                     /* 화면 좌우 여백 (PC는 x6) */
+  --ds-gap-component: var(--ds-x3);              /* 부품 안·부품 사이 */
+  --ds-gap-text: var(--ds-x1_5);                 /* 글줄 사이 */
+  --ds-gap-chip: var(--ds-x2);
+  --ds-gap-section: var(--ds-x8);
+  --ds-screen-bottom: var(--ds-x14);
+
+  /* ---------- 5. 모서리 ---------- */
+  --ds-r1: 4px;      /* 작은 표시 */
+  --ds-r2: 8px;      /* 입력칸, 작은 버튼 */
+  --ds-r3: 12px;     /* 버튼, 카드 */
+  --ds-r4: 16px;     /* 패널, 모달 */
+  --ds-r-full: 9999px; /* 칩, 배지, 사진 */
+
+  /* ---------- 6. 그림자 (SEED s1~s3) ---------- */
+  --ds-s1: 0 1px 4px rgba(0,0,0,.08);   /* 카드 들뜸 */
+  --ds-s2: 0 2px 10px rgba(0,0,0,.10);  /* 떠 있는 메뉴, 미니맵 */
+  --ds-s3: 0 4px 16px rgba(0,0,0,.12);  /* 모달, 토스트 */
+
+  /* ---------- 7. 크기·움직임 ---------- */
+  --ds-touch: 44px;          /* 누르는 곳 최소 크기 */
+  --ds-control-sm: 36px; --ds-control-md: 44px; --ds-control-lg: 52px;
+  --ds-dur-fast: 120ms; --ds-dur-base: 200ms; --ds-dur-slow: 320ms;
+  --ds-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+/* =========================================================
+   부품 (.ds-*) — 새 화면부터 사용, 기존 화면은 차례로 옮김
+   ========================================================= */
+.ds { font-family: var(--ds-font); color: var(--ds-fg-neutral); font-size: var(--ds-t5); line-height: var(--ds-t5-lh); }
+
+/* 버튼 */
+.ds-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-x1_5);
+  min-height: var(--ds-control-md); padding: 0 var(--ds-x5); border-radius: var(--ds-r3);
+  border: 1px solid transparent; font: inherit; font-size: var(--ds-t5); font-weight: var(--ds-weight-bold);
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background var(--ds-dur-fast) var(--ds-ease), border-color var(--ds-dur-fast) var(--ds-ease);
+}
+.ds-btn:focus-visible { outline: 2px solid var(--ds-stroke-focus); outline-offset: 2px; }
+.ds-btn--brand { background: var(--ds-bg-brand-solid); color: var(--ds-fg-inverted); }
+.ds-btn--brand:hover, .ds-btn--brand:active { background: var(--ds-bg-brand-solid-pressed); }
+.ds-btn--brand-weak { background: var(--ds-bg-brand-weak); color: var(--ds-fg-brand-contrast); }
+.ds-btn--brand-weak:hover { background: var(--ds-bg-brand-weak-pressed); }
+.ds-btn--neutral { background: var(--ds-bg-neutral-weak); color: var(--ds-fg-neutral); }
+.ds-btn--neutral:hover { background: var(--ds-bg-neutral-weak-pressed); }
+.ds-btn--outline { background: var(--ds-bg-layer-default); color: var(--ds-fg-neutral); border-color: var(--ds-stroke-weak); }
+.ds-btn--outline:hover { background: var(--ds-plum-50); }
+.ds-btn--ghost { background: transparent; color: var(--ds-fg-muted); }
+.ds-btn--ghost:hover { background: var(--ds-bg-neutral-weak); }
+.ds-btn--critical { background: var(--ds-bg-critical-solid); color: var(--ds-fg-inverted); }
+.ds-btn--sm { min-height: var(--ds-control-sm); padding: 0 var(--ds-x3); font-size: var(--ds-t4); border-radius: var(--ds-r2); }
+.ds-btn--lg { min-height: var(--ds-control-lg); padding: 0 var(--ds-x6); font-size: var(--ds-t6); }
+.ds-btn--block { display: flex; width: 100%; }
+.ds-btn:disabled, .ds-btn[aria-disabled="true"] { background: var(--ds-bg-disabled); color: var(--ds-fg-disabled); border-color: transparent; cursor: not-allowed; }
+
+/* 배지 · 칩 */
+.ds-badge { display: inline-flex; align-items: center; gap: var(--ds-x1); padding: 2px var(--ds-x2); border-radius: var(--ds-r-full); font-size: var(--ds-t3); line-height: var(--ds-t3-lh); font-weight: var(--ds-weight-medium); background: var(--ds-bg-neutral-weak); color: var(--ds-fg-muted); }
+.ds-badge--brand { background: var(--ds-bg-brand-weak); color: var(--ds-fg-brand-contrast); }
+.ds-badge--accent { background: var(--ds-bg-accent-weak); color: var(--ds-fg-accent); box-shadow: inset 0 0 0 1px var(--ds-gold-200); }
+.ds-badge--positive { background: var(--ds-bg-positive-weak); color: var(--ds-fg-positive); }
+.ds-badge--critical { background: var(--ds-bg-critical-weak); color: var(--ds-fg-critical); }
+.ds-chip { display: inline-flex; align-items: center; min-height: var(--ds-control-sm); padding: 0 var(--ds-x3); border-radius: var(--ds-r-full); border: 1px solid var(--ds-stroke-weak); background: var(--ds-bg-layer-default); color: var(--ds-fg-neutral); font: inherit; font-size: var(--ds-t4); cursor: pointer; }
+.ds-chip[aria-pressed="true"] { background: var(--ds-bg-neutral-solid); border-color: var(--ds-bg-neutral-solid); color: var(--ds-fg-inverted); }
+.ds-chip:focus-visible { outline: 2px solid var(--ds-stroke-focus); outline-offset: 2px; }
+
+/* 입력칸 */
+.ds-field { display: grid; gap: var(--ds-x1_5); }
+.ds-field label { font-size: var(--ds-t4); font-weight: var(--ds-weight-bold); color: var(--ds-fg-neutral); }
+.ds-field .ds-req { color: var(--ds-fg-critical); margin-left: 2px; }
+.ds-input { min-height: var(--ds-control-md); padding: 0 var(--ds-x3); border: 1px solid var(--ds-stroke-field); border-radius: var(--ds-r2); background: var(--ds-bg-layer-default); color: var(--ds-fg-neutral); font: inherit; font-size: var(--ds-t5); width: 100%; }
+.ds-input::placeholder { color: var(--ds-fg-placeholder); }
+.ds-input:focus { outline: none; border-color: var(--ds-stroke-focus); box-shadow: 0 0 0 1px var(--ds-stroke-focus); }
+.ds-input[aria-invalid="true"] { border-color: var(--ds-stroke-critical); }
+.ds-help { font-size: var(--ds-t3); line-height: var(--ds-t3-lh); color: var(--ds-fg-subtle); margin: 0; }
+.ds-help--error { color: var(--ds-fg-critical); }
+
+/* 카드 · 패널 */
+.ds-card { background: var(--ds-bg-layer-default); border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r3); padding: var(--ds-x4); }
+.ds-card--raised { border-color: transparent; box-shadow: var(--ds-s1); }
+.ds-panel { background: var(--ds-bg-layer-default); border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r4); padding: var(--ds-x5) var(--ds-x6); }
+
+/* 인물 카드 (열둘모임 전용) */
+.ds-person { display: flex; align-items: center; gap: var(--ds-x3); }
+.ds-avatar { width: 48px; height: 48px; border-radius: var(--ds-r-full); background: var(--ds-bg-brand-weak); color: var(--ds-fg-brand-contrast); display: grid; place-items: center; font-weight: var(--ds-weight-bold); flex: none; }
+.ds-avatar--accent { background: var(--ds-bg-accent-weak); color: var(--ds-fg-accent); }
+.ds-person-name { font-size: var(--ds-t6); line-height: var(--ds-t6-lh); font-weight: var(--ds-weight-bold); margin: 0; }
+.ds-person-meta { font-size: var(--ds-t3); line-height: var(--ds-t3-lh); color: var(--ds-fg-subtle); margin: 0; }
+
+/* 목록 */
+.ds-list { list-style: none; margin: 0; padding: 0; }
+.ds-list > li { display: flex; align-items: center; gap: var(--ds-x3); min-height: 56px; padding: var(--ds-x2) 0; border-bottom: 1px solid var(--ds-stroke-subtle); }
+.ds-list > li:last-child { border-bottom: 0; }
+
+/* 탭 */
+.ds-tabs { display: flex; gap: var(--ds-x1); border-bottom: 1px solid var(--ds-stroke-weak); }
+.ds-tabs a, .ds-tabs button { min-height: var(--ds-touch); padding: 0 var(--ds-x3); display: inline-flex; align-items: center; border: 0; background: none; font: inherit; font-size: var(--ds-t5); color: var(--ds-fg-subtle); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.ds-tabs [aria-current="page"], .ds-tabs [aria-selected="true"] { color: var(--ds-fg-neutral); font-weight: var(--ds-weight-bold); border-bottom-color: var(--ds-fg-neutral); }
+
+/* 알림 상자 */
+.ds-callout { display: flex; gap: var(--ds-x2); padding: var(--ds-x3) var(--ds-x4); border-radius: var(--ds-r3); font-size: var(--ds-t4); line-height: var(--ds-t4-lh); }
+.ds-callout strong { font-weight: var(--ds-weight-bold); }
+.ds-callout--info { background: var(--ds-bg-informative-weak); color: var(--ds-blue-900); }
+.ds-callout--positive { background: var(--ds-bg-positive-weak); color: var(--ds-green-900); }
+.ds-callout--warning { background: var(--ds-bg-warning-weak); color: var(--ds-yellow-900); }
+.ds-callout--critical { background: var(--ds-bg-critical-weak); color: var(--ds-red-900); }
+.ds-callout--brand { background: var(--ds-bg-brand-weak); color: var(--ds-rose-800); }
