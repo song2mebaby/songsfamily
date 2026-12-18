@@ -1430,3 +1430,6 @@ update public.profiles set role = 'superadmin'
  where lower(email) = 'song2mebaby@gmail.com' and status = 'approved';
 
 -- 확인용
+
+-- 021: 연락처 포함 전체 조회 함수는 Edge Function 으로만
+revoke execute on function public.admin_export_persons() from public, anon, authenticated;

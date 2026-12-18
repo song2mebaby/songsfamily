@@ -9,6 +9,8 @@ import { renderOrigin } from './origin.js';
 import { renderHanja } from './hanja.js';
 import { renderMe } from './me.js';
 import { openForgot, openNewPassword } from './password.js';
+import { touch, idleExpired, idleLogout, startIdleWatch } from './idle.js';
+import { bindSecrets } from './secret.js';
 
 document.title = SITE_TITLE;
 $('#siteTitle').textContent = SITE_TITLE;
@@ -29,6 +31,8 @@ if (!configured) {
 }
 
 function init() {
+  startIdleWatch();
+  bindSecrets();
   const redirectTo = location.origin + location.pathname;
   const setMsg = (t, ok = false) => { const m = $('#authMsg'); m.textContent = t; m.classList.toggle('ok', ok); };
 
@@ -95,7 +99,7 @@ function init() {
     const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo } });
     if (error) setMsg(error.message);
   };
-  $('#btnLogout').onclick = () => sb.auth.signOut();
+  $('#btnLogout').onclick = () => sb.auth.signOut({ scope: 'local' }); // 이 기기만 (모든 기기는 내 정보에서)
   $('#btnRecheck').onclick = () => boot();
 
   // ---------- 모달 공통 ----------
@@ -107,7 +111,7 @@ function init() {
   sb.auth.onAuthStateChange((evt, session) => {
     const changed = (session?.user?.id || null) !== (state.session?.user?.id || null);
     state.session = session;
-    if (evt === 'SIGNED_IN' && changed) sessionStorage.setItem('justLoggedIn', '1');
+    if (evt === 'SIGNED_IN' && changed) { sessionStorage.setItem('justLoggedIn', '1'); touch(true); }
     // 비밀번호 재설정 링크: 이벤트로 알거나, 요청 1시간 안에 코드로 로그인된 경우
     const resetAt = Number(localStorage.getItem('pwResetAt') || 0);
     if (evt === 'PASSWORD_RECOVERY' || (session && cameWithCode && Date.now() - resetAt < 3600e3)) showRecovery();
@@ -122,6 +126,13 @@ function init() {
 async function boot() {
   if (!state.session) {
     state.profile = null;
+    const idleH = sessionStorage.getItem('idleLogout');
+    if (idleH) {
+      sessionStorage.removeItem('idleLogout');
+      const m = $('#authMsg');
+      m.textContent = `${idleH}시간 동안 사용하지 않아 개인정보 보호를 위해 자동으로 로그아웃했어요. 다시 로그인해 주세요.`;
+      m.classList.add('ok');
+    }
     return show('viewAuth');
   }
   // PKCE 로그인 후 주소창의 ?code= 정리
@@ -155,6 +166,9 @@ async function boot() {
     return;
   }
 
+  // 오래 쓰지 않은 기기면 화면을 보여 주기 전에 로그아웃 (관리자 1시간, 구성원 6시간)
+  if (idleExpired()) return idleLogout();
+  touch(true);
   $('#navAdmin').hidden = !isAdmin();
   show('view');
   // 관리자가 발급한 임시 비밀번호로 로그인한 경우: 새 비밀번호를 정해야 계속 쓸 수 있음

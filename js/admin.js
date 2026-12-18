@@ -1,5 +1,6 @@
 import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox, openModal, closeModal, isSuper } from './core.js';
-import { renderRoster } from './roster.js';
+import { renderRoster, confirmSensitive } from './roster.js';
+import { maskEmail, secretVal } from './secret.js';
 import { fieldLabel } from './family.js';
 import { sortPersons } from './tree.js';
 import { renderStyleguide } from './styleguide.js';
@@ -72,7 +73,7 @@ async function members(body) {
         return `<tr data-uid="${esc(u.id)}">
           <td>${esc(u.display_name || '—')}<br><small class="muted">가입 ${esc(fmtDateTime(u.created_at))}</small>
             ${u.join_reason ? `<p class="join-reason"><span class="sr-only">가입 신청 사유: </span>${esc(u.join_reason)}</p>` : '<p class="join-reason muted">사유 없음</p>'}</td>
-          <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${esc(u.email || '—')}</span></td>
+          <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${u.email ? secretVal('로그인 이메일', maskEmail(u.email), esc(u.email)) : '—'}</span></td>
           <td class="st-${esc(u.status)}">${ST[u.status]}</td>
           <td>${u.role === 'superadmin' && !isSuper() ? '<span class="tag role-super">슈퍼관리자</span>' : `<label class="sr-only" for="r-${esc(u.id)}">권한</label>
             <select id="r-${esc(u.id)}" data-f="role" ${self ? 'disabled' : ''}>
@@ -160,15 +161,15 @@ async function members(body) {
       openModal(`
         <h2>임시 비밀번호를 발급했어요</h2>
         <p>${esc(u.display_name || '')} · ${esc(u.email)}</p>
-        <div class="temp-pw"><code id="tpVal">${esc(r.temp_password)}</code>
+        <div class="temp-pw"><code id="tpVal">${secretVal('임시 비밀번호', '•'.repeat(r.temp_password.length), esc(r.temp_password))}</code>
           <button type="button" class="btn sm primary" data-copy="pw">비밀번호 복사</button></div>
         ${mailLine}
-        <label>전달할 안내 문구 <textarea id="tpText" rows="4" readonly>${esc(text)}</textarea></label>
+        <label>전달할 안내 문구 <span class="muted small">(화면에는 비밀번호를 가려서 보여요. 복사하면 그대로 들어가요)</span><textarea id="tpText" rows="4" readonly>${esc(text.replace(r.temp_password, '•'.repeat(r.temp_password.length)))}</textarea></label>
         <div class="actions"><button type="button" class="btn" data-copy="text">안내 문구 복사</button><button type="button" class="btn primary" data-x>닫기</button></div>`);
       const box = $('#modalBody');
       box.querySelector('[data-x]').onclick = closeModal;
       box.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => {
-        const v = b.dataset.copy === 'pw' ? r.temp_password : box.querySelector('#tpText').value;
+        const v = b.dataset.copy === 'pw' ? r.temp_password : text;
         try { await navigator.clipboard.writeText(v); toast('복사했어요'); }
         catch { box.querySelector('#tpText').select(); toast('복사가 안 되면 문구를 길게 눌러 복사해 주세요', true); }
       }));
@@ -361,11 +362,6 @@ async function changeLogs(body) {
 const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'leaders', 'person_photos', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs', 'page_views'];
 
 async function fetchAll(table) {
-  if (table === 'persons') { // 연락처 열은 직접 조회 불가 → 관리자 전용 함수 사용
-    const { data, error } = await sb.rpc('admin_export_persons');
-    if (error) throw new Error(`persons: ${error.message}`);
-    return data;
-  }
   const out = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from(table).select('*').range(from, from + 999);
@@ -397,6 +393,7 @@ function backup(body) {
     <section class="panel">
       <h3>지금 백업 내려받기</h3>
       <p>모든 데이터(구성원, 계정, 공지, 논의, 설문, 댓글, 로그)를 JSON 파일 하나로 저장해요. 사진은 파일 경로만 들어가고, 누가 어디에 투표했는지는 익명 보호를 위해 빠져요.</p>
+      <p class="muted small">연락처가 들어 있어서 비밀번호를 다시 확인하고, 내려받으면 다른 관리자와 슈퍼관리자에게 알림 메일이 가요.</p>
       <button type="button" class="btn primary" id="btnBackup">백업 파일 받기</button>
       <p class="msg" role="status" id="bkMsg"></p>
     </section>
@@ -410,26 +407,28 @@ function backup(body) {
       <p>GitHub 비공개 저장소에서 매일 자동으로 백업해요. 데이터와 사진 파일이 모두 포함돼요. 설정 방법은 README의 ‘자동 백업’을 참고하세요.</p>
     </section>`;
   showUsage();
-  $('#btnBackup').onclick = async () => {
-    const msg = $('#bkMsg');
-    msg.textContent = '백업 중…';
-    try {
-      const dump = { version: 2, created_at: new Date().toISOString(), created_by: state.profile.display_name, tables: {} };
-      for (const t of BACKUP_TABLES) {
-        msg.textContent = `백업 중… (${t})`;
+  // 연락처가 들어 있으므로 엑셀 명단과 같은 절차: 비밀번호 확인 + 관리자 알림 메일 + 기록
+  $('#btnBackup').onclick = () => confirmSensitive({
+    kind: 'backup_json',
+    title: '전체 백업 내려받기',
+    what: '구성원 전체 정보(<b>휴대전화·이메일·카카오톡 ID·거주지</b> 포함)와 가입자 계정·이메일, 글, 접속·변경 기록이 모두 들어 있어요.',
+    onData: async (fetchData, progress) => {
+      const msg = $('#bkMsg');
+      const r = await fetchData();
+      const dump = { version: 2, created_at: new Date().toISOString(), created_by: state.profile.display_name, tables: { persons: r.persons || [] } };
+      for (const t of BACKUP_TABLES.filter((x) => x !== 'persons')) {
+        progress(`백업 중… (${t})`);
         dump.tables[t] = await fetchAll(t);
       }
       const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `song-family-backup-${ymd(new Date())}.json`;
+      a.download = `[개인정보] 송가네 전체 백업 ${ymd(new Date())} - 사용 후 삭제.json`;
       a.click();
       URL.revokeObjectURL(a.href);
-      msg.textContent = '백업 파일을 내려받았어요. 개인정보가 들어 있으니 안전한 곳에 보관하세요.';
-    } catch (e) {
-      msg.textContent = '백업 실패: ' + e.message;
-    }
-  };
+      msg.textContent = `백업 파일을 내려받았어요. 관리자 ${r.mailed}명에게 알림 메일을 보냈어요. 개인정보가 들어 있으니 다 쓰면 지워 주세요.`;
+    },
+  });
 }
 
 // ---------- 짧은 링크 (buly.kr) ----------

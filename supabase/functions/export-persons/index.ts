@@ -1,5 +1,5 @@
 // Supabase Edge Function: export-persons
-// 관리자가 구성원 명단(연락처 포함)을 엑셀로 내려받기 전에:
+// 관리자가 개인정보가 든 파일(구성원 명단 엑셀 kind=persons_xlsx / 전체 백업 JSON kind=backup_json)을 내려받기 전에:
 //  1) 관리자인지 확인  2) 본인 비밀번호를 한 번 더 확인
 //  3) 다른 관리자·슈퍼관리자에게 알림 메일 발송 (못 보내면 내려받기도 막음)
 //  4) export_logs 에 기록  5) 구성원 전체 정보를 돌려줌 (엑셀 파일은 브라우저에서 만듦)
@@ -37,10 +37,12 @@ Deno.serve(async (req) => {
   const { data: prof } = await admin.from('profiles').select('display_name, provider').eq('id', user.id).maybeSingle();
   const who = prof?.display_name || user.email;
   const log = (row: Record<string, unknown>) =>
-    admin.from('export_logs').insert({ user_id: user.id, user_name: who, user_email: user.email, ...row });
+    admin.from('export_logs').insert({ user_id: user.id, user_name: who, user_email: user.email, kind, ...row });
 
   // 2) 비밀번호 다시 확인 (별도 세션으로 확인하고 바로 정리)
   const body = await req.json().catch(() => ({}));
+  const kind = body.kind === 'backup_json' ? 'backup_json' : 'persons_xlsx';
+  const what = kind === 'backup_json' ? '전체 백업(JSON)' : '구성원 명단 엑셀';
   const password = String(body.password || '');
   if (!password) return json({ error: '비밀번호를 입력해 주세요' }, 400);
   const checker = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -83,12 +85,14 @@ Deno.serve(async (req) => {
       from: `"${Deno.env.get('SMTP_FROM') || '송가네 열둘모임'}" <${smtpUser}>`,
       to: smtpUser,
       bcc: to,
-      subject: `[송가네 열둘모임] ${who} 관리자가 구성원 명단 엑셀을 내려받았어요`,
+      subject: `[송가네 열둘모임] ${who} 관리자가 ${what}을(를) 내려받았어요`,
       text: [
-        `${who} (${user.email}) 관리자가 구성원 명단 엑셀 내려받기를 요청했어요.`,
+        `${who} (${user.email}) 관리자가 ${what} 내려받기를 요청했어요.`,
         '',
         `· 시각: ${when} (한국 시간)`,
-        `· 내용: 구성원 ${persons?.length ?? 0}명의 정보 (연락처 포함)`,
+        kind === 'backup_json'
+          ? `· 내용: 구성원 ${persons?.length ?? 0}명의 정보(연락처 포함)와 가입자 계정·글·기록 전체`
+          : `· 내용: 구성원 ${persons?.length ?? 0}명의 정보 (연락처 포함)`,
         '· 확인: 비밀번호를 다시 입력해서 본인 확인을 마쳤어요.',
         '',
         '본인이나 다른 관리자가 요청한 것이 아니라면 바로 슈퍼관리자에게 알려 주세요.',

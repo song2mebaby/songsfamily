@@ -33,7 +33,7 @@ export async function renderRoster(body) {
         <td>${p.is_deceased ? '작고' : ''}</td>
       </tr>`).join('')}</tbody>
     </table></div>
-    <h3>엑셀 내려받기 기록</h3>
+    <h3>개인정보 파일 내려받기 기록 <span class="muted small">(명단 엑셀 · 전체 백업)</span></h3>
     <div id="exportLogs"><p class="muted">불러오는 중…</p></div>`;
 
   body.querySelector('#rosterQ').oninput = (e) => {
@@ -51,25 +51,27 @@ async function loadLogs(body) {
   if (error) { box.innerHTML = `<p class="muted">기록을 불러오지 못했어요. (${esc(error.message)})</p>`; return; }
   box.innerHTML = data?.length ? `<div class="table-wrap"><table>
       <caption class="sr-only">최근 엑셀 내려받기 기록 20건</caption>
-      <thead><tr><th scope="col">시각</th><th scope="col">요청한 관리자</th><th scope="col">결과</th><th scope="col">알림 메일</th></tr></thead>
+      <thead><tr><th scope="col">시각</th><th scope="col">요청한 관리자</th><th scope="col">종류 · 결과</th><th scope="col">알림 메일</th></tr></thead>
       <tbody>${data.map((l) => `<tr>
         <td class="nowrap">${esc(fmtDateTime(l.at))}</td>
         <td>${esc(l.user_name || '')}<br><small class="muted">${esc(l.user_email || '')}</small></td>
-        <td>${l.mail_ok ? `내려받음 · ${l.row_count}명` : `<span class="st-rejected">멈춤</span> <small class="muted">${esc(l.note || '')}</small>`}</td>
+        <td>${l.kind === 'backup_json' ? '전체 백업' : '명단 엑셀'} · ${l.mail_ok ? `내려받음 · ${l.row_count}명` : `<span class="st-rejected">멈춤</span> <small class="muted">${esc(l.note || '')}</small>`}</td>
         <td>${l.mailed_to?.length ? `${l.mailed_to.length}명에게 ${l.mail_ok ? '보냄' : '보내지 못함'}` : '—'}</td>
       </tr>`).join('')}</tbody></table></div>`
     : '<p class="muted">아직 내려받은 기록이 없어요.</p>';
 }
 
-function openExport(body) {
+// 개인정보가 든 파일 내려받기 전 확인 창 (엑셀 명단·전체 백업 공용)
+// 비밀번호 확인 → 다른 관리자·슈퍼관리자 알림 메일 → 기록 → 서버가 구성원 전체 정보를 돌려줌
+export function confirmSensitive({ kind, title, what, onData }) {
   const m = openModal(`
-    <h2>구성원 명단 엑셀 내려받기</h2>
+    <h2>${esc(title)}</h2>
     <div class="ds-callout ds-callout--warning export-warn" role="note">
       <span aria-hidden="true">!</span>
       <div>
         <strong>개인정보가 들어 있는 파일이에요.</strong>
         <ul>
-          <li>이름, 생년월일, 가족 관계와 <b>휴대전화·이메일·카카오톡 ID·거주지</b>까지 모두 들어 있어요.</li>
+          <li>${what}</li>
           <li>가족 일 외에는 쓰지 말고, 단톡방·메일·클라우드에 올리거나 다른 사람에게 보내지 마세요.</li>
           <li>다 쓴 파일은 컴퓨터와 휴대폰에서 바로 지워 주세요.</li>
         </ul>
@@ -78,7 +80,7 @@ function openExport(body) {
     <div class="ds-callout ds-callout--info export-mail" role="note">
       <span aria-hidden="true">✉</span>
       <div><strong>내려받으면 다른 관리자와 슈퍼관리자 모두에게 알림 메일이 가요.</strong>
-        메일에는 요청한 사람(${esc(state.profile?.display_name || '')}), 시각, 명단 인원이 적혀요. 내려받은 기록은 이 화면에도 남아요.</div>
+        메일에는 요청한 사람(${esc(state.profile?.display_name || '')}), 시각, 인원이 적혀요. 내려받은 기록은 관리 › 구성원 명단에도 남아요.</div>
     </div>
     <form id="exportForm" novalidate>
       <label>본인 확인을 위해 비밀번호를 다시 입력해 주세요
@@ -102,22 +104,36 @@ function openExport(body) {
     const go = m.querySelector('#exportGo');
     go.disabled = true; go.textContent = '확인하는 중…';
     try {
-      // 엑셀 도구를 먼저 불러옴 (못 불러오면 메일도 보내지 않음)
-      const XLSX = await import(XLSX_URL).catch(() => { throw new Error('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'); });
-      const { data: r, error: err } = await sb.functions.invoke('export-persons', { body: { password: form.password.value, site: location.origin + location.pathname } });
-      const fail = err ? (await err.context?.json?.().catch(() => null))?.error || err.message : r?.error;
-      if (fail) throw new Error(fail);
-      saveXlsx(XLSX, r.persons || [], r.at);
+      await onData(async () => {
+        const { data: r, error: err } = await sb.functions.invoke('export-persons', { body: { kind, password: form.password.value, site: location.origin + location.pathname } });
+        const fail = err ? (await err.context?.json?.().catch(() => null))?.error || err.message : r?.error;
+        if (fail) throw new Error(fail);
+        return r;
+      }, (t) => { go.textContent = t; });
       closeModal();
-      toast(`엑셀을 내려받았어요. 관리자 ${r.mailed}명에게 알림 메일을 보냈어요`);
-      loadLogs(body);
     } catch (ex) {
       msg.textContent = String(ex.message || ex);
       form.password.value = ''; form.password.focus();
       go.disabled = false; go.textContent = '확인하고 내려받기';
-      loadLogs(body);
     }
   };
+}
+
+function openExport(body) {
+  confirmSensitive({
+    kind: 'persons_xlsx',
+    title: '구성원 명단 엑셀 내려받기',
+    what: '이름, 생년월일, 가족 관계와 <b>휴대전화·이메일·카카오톡 ID·거주지</b>까지 모두 들어 있어요.',
+    onData: async (fetchData) => {
+      // 엑셀 도구를 먼저 불러옴 (못 불러오면 메일도 보내지 않음)
+      const XLSX = await import(XLSX_URL).catch(() => { throw new Error('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'); });
+      try {
+        const r = await fetchData();
+        saveXlsx(XLSX, r.persons || [], r.at);
+        toast(`엑셀을 내려받았어요. 관리자 ${r.mailed}명에게 알림 메일을 보냈어요`);
+      } finally { loadLogs(body); }
+    },
+  });
 }
 
 function saveXlsx(XLSX, persons, at) {
@@ -161,11 +177,13 @@ function saveXlsx(XLSX, persons, at) {
     ['내려받은 시각', at || ''],
     ['인원', `${rows.length}명`],
     [],
-    ['주의', '개인정보(연락처 포함)가 들어 있어요. 가족 일 외에는 쓰지 말고, 다른 사람에게 보내지 마세요. 다 쓴 파일은 바로 지워 주세요.'],
+    ['주의', '개인정보(연락처 포함)가 들어 있어요. 가족 일 외에는 쓰지 말고, 다른 사람에게 보내지 마세요.'],
+    ['삭제', '다 쓴 파일은 컴퓨터·휴대폰·다운로드 폴더·휴지통에서 바로 지워 주세요. 메일·메신저·클라우드에 올렸다면 거기서도 지워 주세요.'],
+    ['기록', '이 파일을 내려받은 사실은 다른 관리자와 슈퍼관리자에게 메일로 알려졌고, 관리 화면에 기록돼 있어요.'],
   ]);
   info['!cols'] = [{ wch: 14 }, { wch: 80 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '구성원');
   XLSX.utils.book_append_sheet(wb, info, '안내');
-  XLSX.writeFile(wb, `송가네 구성원 명단 ${ymd(new Date())}.xlsx`);
+  XLSX.writeFile(wb, `[개인정보] 송가네 구성원 명단 ${ymd(new Date())} - 사용 후 삭제.xlsx`);
 }

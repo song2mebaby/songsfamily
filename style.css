@@ -1014,3 +1014,10 @@ th, td { word-break: keep-all; }
 .eye-btn:hover { background: var(--ds-bg-neutral-weak); color: var(--ds-fg-neutral); }
 .eye-btn[aria-pressed="true"] { color: var(--ds-fg-brand); }
 .eye-btn:focus-visible { outline: 2px solid var(--ds-stroke-focus); outline-offset: 1px; }
+/* 가린 입력칸 (정보 수정 창 연락처) */
+.field-secret { display: flex; align-items: center; gap: var(--ds-x1); margin-top: 4px; }
+.field-secret input { margin: 0; flex: 1; }
+input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: disc; }
+.field-secret .eye-btn { margin: 0; flex: none; width: 44px; height: 44px; border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r2); }
+.temp-pw .secret code, .temp-pw .secret { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.uid-cell .secret { word-break: break-all; }

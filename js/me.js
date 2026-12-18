@@ -2,6 +2,7 @@
 import { sb, state, $, esc, toast, loadPersons, loadMembers, photoUrl, ageText, yearsText, confirmBox, openLightbox } from './core.js';
 import { openEdit, openDetail } from './family.js';
 import { sortPersons } from './tree.js';
+import { IDLE_HOURS } from './idle.js';
 
 const me = () => state.byId.get(state.profile?.person_id);
 
@@ -76,6 +77,12 @@ export async function renderMe(view) {
     </section>
 
     <section class="panel">
+      <h3>로그인 보안</h3>
+      <p class="small">개인정보 보호를 위해 ${IDLE_HOURS[state.profile?.role] ?? 6}시간 동안 사용하지 않으면 이 기기에서 자동으로 로그아웃돼요. (관리자 1시간, 구성원 6시간)</p>
+      <p class="small muted">다른 사람의 휴대폰이나 공용 컴퓨터에서 로그인한 적이 있다면 아래 버튼으로 모든 기기에서 한 번에 로그아웃할 수 있어요.</p>
+      <button type="button" class="btn danger" id="logoutAll">모든 기기에서 로그아웃</button>
+    </section>
+    <section class="panel">
       <h3>도움이 필요하면</h3>
       <ul class="dots">
         <li><a href="help.html#write">정보 작성 방법 보기</a></li>
@@ -84,6 +91,11 @@ export async function renderMe(view) {
     </section>`;
 
   view.querySelector('#meZoom')?.addEventListener('click', () => openLightbox(img, p.name));
+  view.querySelector('#logoutAll').onclick = async () => {
+    if (!(await confirmBox('이 기기를 포함해 로그인된 모든 기기에서 로그아웃할까요?\n다른 기기에서도 다시 로그인해야 해요.'))) return;
+    const { error } = await sb.auth.signOut({ scope: 'global' });
+    if (error) toast('로그아웃하지 못했어요. ' + error.message, true);
+  };
   view.querySelector('#changePw')?.addEventListener('click', () => import('./password.js').then((m) => m.openNewPassword()));
   view.querySelector('#editMe').onclick = () => openEdit(p, {}, { afterSave: () => renderMe(view) });
   view.querySelectorAll('[data-pid]').forEach((b) => (b.onclick = () => openDetail(b.dataset.pid)));

@@ -8,6 +8,7 @@ import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
 import { mountGallery, loadExtraPhotos, EXTRA_MAX } from './gallery.js';
 import { drawLens, drawTwelve } from './treeviews.js';
+import { maskPhone, maskEmail, maskText, secretVal, secretInput } from './secret.js';
 
 let zoom = 1;
 const BIRTH_ORDER = ['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째','여덟째','아홉째','열째','열한째','열두째'];
@@ -493,42 +494,6 @@ const lock = (p, key) => {
   }
   return p.vis[key] === false ? ' <span class="tag">비공개</span>' : '';
 };
-// 연락처 가리기: 일부를 *로 가리고, 오른쪽 눈 아이콘을 누르면 전체를 보여 줌
-const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const stars = (n) => '*'.repeat(Math.max(1, n));
-function maskPhone(v) {
-  const d = String(v);
-  const m = d.match(/^(\D*\d{2,3})(\D*)(\d{3,4})(\D*)(\d{4})(.*)$/);
-  if (m) return `${m[1]}${m[2]}${stars(m[3].length)}${m[4]}${m[5]}${m[6]}`;
-  return d.length > 4 ? stars(d.length - 4) + d.slice(-4) : stars(d.length);
-}
-function maskEmail(v) {
-  const [id, dom] = String(v).split('@');
-  if (!dom) return maskText(v);
-  const keep = id.length <= 2 ? 1 : 2;
-  return `${id.slice(0, keep)}${stars(id.length - keep)}@${dom}`;
-}
-function maskText(v) {
-  const t = String(v);
-  const keep = t.length <= 2 ? 1 : t.length <= 5 ? 2 : 3;
-  return t.slice(0, keep) + stars(t.length - keep);
-}
-const secretVal = (label, masked, real) => `<span class="secret">
-    <span class="sv-mask">${esc(masked)}</span><span class="sv-real" hidden>${real}</span>
-    <button type="button" class="eye-btn" aria-pressed="false" aria-label="${label} 전체 보기" title="${label} 보기">${EYE}</button>
-  </span>`;
-function toggleSecret(btn) {
-  const box = btn.closest('.secret');
-  const show = btn.getAttribute('aria-pressed') !== 'true';
-  box.querySelector('.sv-mask').hidden = show;
-  box.querySelector('.sv-real').hidden = !show;
-  btn.setAttribute('aria-pressed', String(show));
-  btn.innerHTML = show ? EYE_OFF : EYE;
-  const label = btn.getAttribute('aria-label').replace(/ (전체 보기|가리기)$/, '');
-  btn.setAttribute('aria-label', `${label} ${show ? '가리기' : '전체 보기'}`);
-  btn.title = `${label} ${show ? '가리기' : '보기'}`;
-}
 const mdText = (md, lunar) => (md ? `${Number(md.slice(0, 2))}월 ${Number(md.slice(3))}일${lunar ? ' (음력)' : ''}` : '');
 
 export function openDetail(id) {
@@ -592,8 +557,6 @@ export function openDetail(id) {
 
   mountGallery(body.querySelector('#pGallery'), p);
   body.onclick = async (e) => {
-    const eye = e.target.closest('.eye-btn');
-    if (eye) return toggleSecret(eye);
     const zb = e.target.closest('[data-zoom]');
     if (zb) return openLightbox(zb.dataset.zoom, p.name);
     const go = e.target.closest('[data-goto]');
@@ -1002,7 +965,10 @@ export function openEdit(p, preset = {}, opts = {}) {
           const lv = contactLevel(vis, key);
           return `
           <div class="opt">
-            <label>${label} <input type="${type}" name="${f}" placeholder="${locked ? '관리자에게만 공개된 정보예요' : ph}" value="${locked ? '' : esc(v[f])}" ${locked ? 'disabled' : ''}></label>
+            <label>${label} ${(() => {
+              const inp = `<input type="${type}" name="${f}" placeholder="${locked ? '관리자에게만 공개된 정보예요' : ph}" value="${locked ? '' : esc(v[f])}" ${locked ? 'disabled' : ''} autocomplete="off">`;
+              return locked || !v[f] ? inp : secretInput(label, inp); // 값이 있으면 가려 두고 눈 아이콘으로 보기
+            })()}</label>
             <label class="lvl">공개 범위
               <select name="vis_${key}" aria-label="${label} 공개 범위" ${locked ? 'disabled' : ''}>${CONTACT_LEVELS.map(([val, t]) =>
                 `<option value="${val}" ${lv === val ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
