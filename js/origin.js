@@ -81,13 +81,9 @@ export function renderOrigin(view) {
     <section class="panel origin" id="o-gaseung" aria-labelledby="h-gaseung">
       <h3 id="h-gaseung">가승(家乘) 계보</h3>
       <p class="muted">시조부터 22세까지</p>
-      <div class="table-wrap"><table class="gaseung">
-        <caption class="sr-only">가승 계보: 시조부터 22세까지 세와 이름</caption>
-        <thead><tr><th scope="col">세(世)</th><th scope="col">이름</th></tr></thead>
-        <tbody>${GASEUNG.map(([se, name, note]) => `<tr${note ? ' class="mine"' : ''}>
-          <th scope="row">${se === 1 ? '시조' : `${se}세`}</th>
-          <td><strong>${name}</strong>${note ? ` <span class="tag">${note}</span>` : ''}</td></tr>`).join('')}</tbody>
-      </table></div>
+      <ol class="gaseung">${GASEUNG.map(([se, name, note]) => `<li${note ? ' class="mine"' : ''}>
+        <span class="gs-se">${se === 1 ? '시조' : `${se}세`}</span>
+        <strong class="gs-name">${name}</strong>${note ? `<span class="gs-note">${note}</span>` : ''}</li>`).join('')}</ol>
     </section>
 
     <section class="panel origin" id="o-place" aria-labelledby="h-place">

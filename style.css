@@ -703,7 +703,12 @@ label.inline select { max-width: 100%; }
   .tree-top { display: block; }
 }
 
-/* 가승 계보 */
-table.gaseung { max-width: 420px; }
-table.gaseung th[scope=row] { width: 5em; white-space: nowrap; color: var(--sub); font-weight: 600; }
-table.gaseung tr.mine td, table.gaseung tr.mine th { background: var(--accent-soft); }
+/* 가승 계보: PC 8칸씩 3줄, 태블릿 6칸, 휴대폰 4칸 */
+ol.gaseung { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+ol.gaseung li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-align: center; }
+ol.gaseung .gs-se { font-size: .75rem; color: var(--muted); }
+ol.gaseung .gs-name { font-size: 1.05rem; }
+ol.gaseung .gs-note { font-size: .68rem; line-height: 1.25; color: var(--accent); word-break: keep-all; }
+ol.gaseung li.mine { background: var(--accent-soft); border-color: #f3a6c9; }
+@media (max-width: 900px) { ol.gaseung { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 560px) { ol.gaseung { grid-template-columns: repeat(4, 1fr); } }
