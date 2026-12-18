@@ -1,5 +1,5 @@
 // 열둘모임 기록: 와비 글, 로고 의미, 2014년 시제 협의 + 관리자가 쌓는 모임 기록
-import { sb, $, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate, openLightbox } from './core.js';
+import { sb, $, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate, openLightbox, resizeImage, uid } from './core.js';
 import { logoSvg } from './styleguide.js';
 
 const ROLES = [['고문', '송영집'], ['회장', '송주현'], ['재정', '송수현'], ['총무', '송신현']];
@@ -20,7 +20,9 @@ const AGREED = [
 ];
 
 export async function renderRecords(view) {
-  const { data, error } = await sb.from('records').select('*').order('held_on', { ascending: false });
+  const { data: all, error } = await sb.from('records').select('*').order('held_on', { ascending: false });
+  const data = (all || []).filter((r) => r.title !== GRAVE_KEY);
+  const graveRow = (all || []).find((r) => r.title === GRAVE_KEY);
   const admin = isAdmin();
   const list = (data || []).map((r) => `
     <li class="rec-item">
@@ -79,11 +81,14 @@ export async function renderRecords(view) {
       </table></div>
     </section>
 
-    <section class="panel" id="graveRec" hidden>
-      <h3>가족묘지 조성 기록</h3>
+    <section class="panel" id="graveRec" ${admin ? '' : 'hidden'}>
+      <div class="sec-head"><h3>가족묘지 조성 기록</h3>${admin ? '<label class="btn sm">사진 올리기<input type="file" id="graveUp" accept="image/*" multiple hidden></label>' : ''}</div>
+      ${admin ? '<p class="muted small">사진을 한 번에 여러 장 고르면 파일명 순서대로 놓여요. 다시 올리면 기존 사진을 바꿔요.</p>' : ''}
+      <p class="msg" id="graveMsg" role="status" aria-live="polite"></p>
       <div class="rec-photos" id="graveRecPhotos"></div>
     </section>`;
-  loadGravePhotos();
+  loadGravePhotos(graveRow);
+  if (admin) $('#graveUp').onchange = (e) => uploadGrave(view, [...e.target.files], graveRow);
 
   if (!admin) return;
   $('#recAdd').onclick = () => editRecord(view);
@@ -126,14 +131,50 @@ function editRecord(view, r = null) {
   };
 }
 
-// 가족묘지 조성 기록 사진: 비공개 저장소(board/records)에서 파일명 순서대로
-const GRAVE_PHOTOS = Array.from({ length: 16 }, (_, i) => `records/record-${String(i + 1).padStart(3, '0')}.jpg`);
-async function loadGravePhotos() {
-  const { data } = await sb.storage.from('board').createSignedUrls(GRAVE_PHOTOS, 3600);
+// 가족묘지 조성 기록 사진: 비공개 저장소(board/<올린 관리자>/records)에 두고, 경로 목록은 records 표의 한 행에 보관
+const GRAVE_KEY = '__가족묘지_조성_기록_사진__';
+const pathsOf = (row) => { try { return JSON.parse(row?.body || '[]'); } catch { return []; } };
+
+async function loadGravePhotos(row) {
+  const paths = pathsOf(row);
+  if (!paths.length) return;
+  const { data } = await sb.storage.from('board').createSignedUrls(paths, 3600);
   const ok = (data || []).filter((d) => d.signedUrl);
   const box = $('#graveRecPhotos');
   if (!ok.length || !box) return;
   box.innerHTML = ok.map((d, i) => `<button type="button" class="rec-photo" data-src="${esc(d.signedUrl)}" aria-label="가족묘지 조성 기록 ${i + 1} 크게 보기"><img src="${esc(d.signedUrl)}" alt="가족묘지 조성 기록 ${i + 1}" loading="lazy"></button>`).join('');
   box.querySelectorAll('.rec-photo').forEach((b, i) => (b.onclick = () => openLightbox(b.dataset.src, `가족묘지 조성 기록 ${i + 1}`)));
   $('#graveRec').hidden = false;
+}
+
+async function uploadGrave(view, files, row) {
+  if (!files.length) return;
+  const msg = $('#graveMsg');
+  files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
+  const old = pathsOf(row);
+  if (old.length && !confirmBox(`기존 사진 ${old.length}장을 새로 고른 ${files.length}장으로 바꿀까요?`)) return;
+  const me = uid();
+  const stamp = Date.now();
+  const paths = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      msg.textContent = `올리는 중… ${i + 1} / ${files.length}`;
+      const blob = await resizeImage(files[i], 1800, 0.85, 700);
+      const path = `${me}/records/grave-${stamp}-${String(i + 1).padStart(3, '0')}.jpg`;
+      const { error } = await sb.storage.from('board').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      paths.push(path);
+    }
+    const body = JSON.stringify(paths);
+    const { error } = row
+      ? await sb.from('records').update({ body }).eq('id', row.id)
+      : await sb.from('records').insert({ held_on: '2004-11-01', title: GRAVE_KEY, body });
+    if (error) throw error;
+    if (old.length) await sb.storage.from('board').remove(old);
+    toast(`사진 ${paths.length}장을 올렸어요.`);
+    renderRecords(view);
+  } catch (err) {
+    if (paths.length) await sb.storage.from('board').remove(paths);
+    msg.textContent = '올리지 못했어요. ' + (err.message || err);
+  }
 }
