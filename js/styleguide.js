@@ -1,7 +1,7 @@
 // 관리 > 디자인 시스템 — 열둘 DS 기준 문서 (ds.css 값을 화면에서 읽어 보여 줌)
 import { esc } from './core.js';
 
-const VERSION = 'v0.1 · 2026-12-18';
+const VERSION = 'v0.2 · 2026-12-18 · 로고 1안 확정';
 
 const PALETTES = [
   ['rose', '로즈 (키 컬러)', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]],
@@ -95,17 +95,32 @@ function lum(h) {
 function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 
 
-// ---------- 로고 ----------
-// 위: 로즈 삼각형 둘, 아래: 十 과 二 (열둘)
-function logoSvg({ mark = 'var(--ds-rose-500)', stroke = '#fff', size = 64, label = '' } = {}) {
+// ---------- 로고 (1안 · 로즈 미들톤, 2026-12-18 확정) ----------
+// 위: 불꽃 세모 둘(火火, 榮) + 밑변에 붙은 작은 세모(심지), 아래: 十(+) · 二(=) — 열두 아버지
+const LOGO = {
+  dark:  { t1: 'grad', k1: '#ffdfed', t2: '#ffc0da', k2: '#de2682', p: '#ff93bf', e: '#ffffff' },
+  light: { t1: 'grad', k1: '#ffdfed', t2: '#ffc0da', k2: '#de2682', p: '#f265a4', e: '#2f292e' },
+  white: { t1: '#ffffff', k1: 'var(--ds-bg-brand-solid)', t2: '#ffffff', k2: 'var(--ds-bg-brand-solid)', p: '#ffffff', e: '#ffffff' },
+  ink:   { t1: '#2f292e', k1: '#ffffff', t2: '#2f292e', k2: '#ffffff', p: '#2f292e', e: '#2f292e' },
+  wrong: { t1: '#2459c4', k1: '#e8f0fd', t2: '#a6c4f5', k2: '#2459c4', p: '#a6c4f5', e: '#2f292e' },
+};
+let logoSeq = 0;
+function logoSvg({ variant = 'light', size = 64, label = '' } = {}) {
+  const c = LOGO[variant];
+  const gid = `sgLogo${++logoSeq}`;
+  const t1 = c.t1 === 'grad' ? `url(#${gid})` : c.t1;
   return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
-    <path d="M8.5 3 14.6 14H2.4Z" fill="${mark}" stroke="${mark}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M23.5 3 29.6 14H17.4Z" fill="${mark}" stroke="${mark}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M8.5 18.2V29.2M3 23.7H14M18.5 20.6H28.5M18.5 26.8H28.5" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#de2682"/><stop offset="1" stop-color="#f265a4"/></linearGradient></defs>
+    <path d="M8.5 3 14.6 14H2.4Z" fill="${t1}" stroke="${t1}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M8.5 9.1 11.4 14.5H5.6Z" fill="${c.k1}" stroke="${c.k1}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M23.5 3 29.6 14H17.4Z" fill="${c.t2}" stroke="${c.t2}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M23.5 9.1 26.4 14.5H20.6Z" fill="${c.k2}" stroke="${c.k2}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M8.5 18.2V29.2M3 23.7H14" stroke="${c.p}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M18.5 19.4H28.5M18.5 28H28.5" stroke="${c.e}" stroke-width="4" stroke-linecap="round"/>
   </svg>`;
 }
-function lockup(opts, textColor) {
-  return `<span class="sg-lockup" style="color:${textColor}">${logoSvg({ ...opts, size: 32 })}<b>송가네 열둘모임</b></span>`;
+function lockup(variant, textColor) {
+  return `<span class="sg-lockup" style="color:${textColor}">${logoSvg({ variant, size: 32 })}<b>송가네 열둘모임</b></span>`;
 }
 
 export function renderStyleguide(body) {
@@ -158,29 +173,37 @@ export function renderStyleguide(body) {
 
     <section id="sg-logo" class="sg-sec">
       <h4>2. 로고</h4>
-      <p class="ds-help">위의 로즈 삼각형 두 개와 아래 十 · 二 획으로 '열둘'을 나타내요. 삼각형은 키 컬러(rose-500), 획은 바탕에 따라 흰색이나 먹색을 써요.</p>
+      <p class="ds-help">위의 세모 둘은 불꽃 둘(火火)로 榮(영) 자를, 아래 十(+) · 二(=)는 26세 영(榮)자 돌림 열두 아버지를 뜻해요. 세모 밑변에 붙은 작은 세모는 불꽃 속 심지예요.</p>
+      <div class="table-wrap"><table class="sg-table">
+        <thead><tr><th scope="col">부분</th><th scope="col">어두운 바탕</th><th scope="col">밝은 바탕</th></tr></thead>
+        <tbody>
+          <tr><td>왼쪽 불꽃 / 심지</td><td colspan="2">rose-500 → rose-400 그러데이션 / rose-100</td></tr>
+          <tr><td>오른쪽 불꽃 / 심지</td><td colspan="2">rose-200 / rose-500</td></tr>
+          <tr><td>十 (+)</td><td>rose-300 #ff93bf</td><td>rose-400 #f265a4</td></tr>
+          <tr><td>二 (=)</td><td>흰색</td><td>plum-900 #2f292e</td></tr>
+        </tbody></table></div>
 
       <h5>기본형</h5>
       <ul class="sg-logos">
-        <li class="on-dark">${logoSvg({ stroke: '#ffffff', label: '송가네 열둘모임 로고, 어두운 바탕용' })}<span>어두운 바탕 · 헤더</span></li>
-        <li class="on-light">${logoSvg({ stroke: '#141414', label: '송가네 열둘모임 로고, 밝은 바탕용' })}<span>밝은 바탕 · 파비콘</span></li>
-        <li class="on-brand">${logoSvg({ mark: '#ffffff', stroke: '#ffffff', label: '송가네 열둘모임 로고, 흰색 한 색' })}<span>한 색 (흰색)</span></li>
-        <li class="on-light">${logoSvg({ mark: 'var(--ds-plum-900)', stroke: 'var(--ds-plum-900)', label: '송가네 열둘모임 로고, 먹색 한 색' })}<span>한 색 (먹색) · 인쇄</span></li>
+        <li class="on-dark">${logoSvg({ variant: 'dark', label: '송가네 열둘모임 로고, 어두운 바탕용' })}<span>어두운 바탕 · 헤더</span></li>
+        <li class="on-light">${logoSvg({ variant: 'light', label: '송가네 열둘모임 로고, 밝은 바탕용' })}<span>밝은 바탕 · 파비콘</span></li>
+        <li class="on-brand">${logoSvg({ variant: 'white', label: '송가네 열둘모임 로고, 흰색 한 색' })}<span>한 색 (흰색)</span></li>
+        <li class="on-light">${logoSvg({ variant: 'ink', label: '송가네 열둘모임 로고, 먹색 한 색' })}<span>한 색 (먹색) · 인쇄</span></li>
       </ul>
 
       <h5>로고 + 이름</h5>
       <ul class="sg-logos sg-logos--wide">
-        <li class="on-dark">${lockup({ stroke: '#ffffff' }, '#ffffff')}<span>헤더 (지금 사이트)</span></li>
-        <li class="on-light">${lockup({ stroke: '#141414' }, 'var(--ds-plum-900)')}<span>밝은 바탕</span></li>
+        <li class="on-dark">${lockup('dark', '#ffffff')}<span>헤더 (지금 사이트)</span></li>
+        <li class="on-light">${lockup('light', 'var(--ds-plum-900)')}<span>밝은 바탕</span></li>
       </ul>
       <p class="ds-help">이름은 로고 오른쪽에 두고, 로고와 이름 사이는 x2(8px)~x3(12px)을 띄워요. 글자는 Noto Sans KR 굵기 500~700이에요.</p>
 
       <h5>크기 · 여백</h5>
       <div class="sg-logo-rules">
-        <div class="sg-clear">${logoSvg({ stroke: '#141414', size: 80 })}</div>
+        <div class="sg-clear">${logoSvg({ variant: 'light', size: 80 })}</div>
         <ul class="sg-check">
           <li>여백: 로고 높이의 1/4 이상을 사방으로 비워요. (32px 로고면 8px)</li>
-          <li>가장 작게: 로고만 16px(파비콘), 로고 + 이름은 로고 24px</li>
+          <li>가장 작게: 로고만 16px(파비콘), 로고 + 이름은 로고 24px. 16px에서는 심지가 작게 보여도 괜찮아요.</li>
           <li>사이트 헤더: 로고 30px, 이름 t7(20px)</li>
           <li>공유 이미지(og.png): 1200×630, 가운데 정렬</li>
         </ul>
@@ -188,10 +211,10 @@ export function renderStyleguide(body) {
 
       <h5>하지 않기</h5>
       <ul class="sg-logos sg-logos--dont">
-        <li class="on-light"><span class="sg-dont-art" style="transform:scaleX(1.5)">${logoSvg({ stroke: '#141414', size: 48 })}</span><span>늘리거나 줄여 비율 바꾸기</span></li>
-        <li class="on-light">${logoSvg({ mark: 'var(--ds-blue-700)', stroke: '#141414', size: 48 })}<span>다른 색으로 바꾸기</span></li>
-        <li class="on-light"><span class="sg-dont-art" style="transform:rotate(-15deg)">${logoSvg({ stroke: '#141414', size: 48 })}</span><span>돌리기</span></li>
-        <li class="on-mid">${logoSvg({ stroke: '#ffffff', size: 48 })}<span>대비가 낮은 바탕에 쓰기</span></li>
+        <li class="on-light"><span class="sg-dont-art" style="transform:scaleX(1.5)">${logoSvg({ variant: 'light', size: 48 })}</span><span>늘리거나 줄여 비율 바꾸기</span></li>
+        <li class="on-light">${logoSvg({ variant: 'wrong', size: 48 })}<span>다른 색으로 바꾸기</span></li>
+        <li class="on-light"><span class="sg-dont-art" style="transform:rotate(-15deg)">${logoSvg({ variant: 'light', size: 48 })}</span><span>돌리기</span></li>
+        <li class="on-mid">${logoSvg({ variant: 'dark', size: 48 })}<span>대비가 낮은 바탕에 쓰기</span></li>
       </ul>
       <p class="ds-help">로고 원본은 <code>index.html</code> 헤더 SVG와 파비콘, <code>og.png</code>에 있어요. 바꿀 때는 세 곳을 같이 바꿔요.</p>
     </section>
