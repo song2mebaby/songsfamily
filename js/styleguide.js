@@ -1,7 +1,7 @@
 // 관리 > 디자인 시스템 — 열둘 DS 기준 문서 (ds.css 값을 화면에서 읽어 보여 줌)
 import { esc } from './core.js';
 
-const VERSION = 'v0.2 · 2026-12-18 · 로고 1안 확정';
+const VERSION = 'v0.3 · 2026-12-18 · 전체 화면 적용';
 
 const PALETTES = [
   ['rose', '로즈 (키 컬러)', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]],
@@ -385,14 +385,23 @@ export function renderStyleguide(body) {
 
     <section id="sg-migrate" class="sg-sec">
       <h4>11. 기존 화면 옮기기</h4>
-      <p class="ds-help">지금 사이트는 아직 style.css의 옛 변수를 써요. 아래 표대로 화면별로 하나씩 바꿔요. 이 페이지가 기준이 되고, 바꾼 화면은 여기에 적어요.</p>
+      <p class="ds-help">style.css의 옛 변수 이름은 그대로 두고, 값만 아래 표처럼 ds 토큰에 연결했어요. 그래서 모든 화면이 이 기준을 따라요. 새로 만드는 화면은 옛 변수 대신 ds 토큰과 부품(.ds-*)을 바로 써요.</p>
       <div class="table-wrap"><table class="sg-table">
         <thead><tr><th scope="col">옛 변수</th><th scope="col">새 토큰</th></tr></thead>
         <tbody>${MIGRATE.map(([a, b]) => `<tr><td><code>${a}</code></td><td><code>${b}</code></td></tr>`).join('')}</tbody>
       </table></div>
       <h5>옮긴 화면</h5>
       <ul class="sg-check sg-todo">
+        <li>전체 화면 (2026-12-18): 색·글자 16px·굵기 400/500/700·버튼 44px·입력칸 44px·모서리·그림자</li>
+        <li>버튼 옆 글자 정렬: 한 줄이면 가운데, 이름표가 위에 있는 입력칸 줄이면 입력칸 아래 끝에 맞춤</li>
         <li>관리 › 디자인 시스템 (이 페이지)</li>
+      </ul>
+      <h5>정렬 기준</h5>
+      <ul class="sg-check">
+        <li>버튼·입력칸·글자가 한 줄에 있으면 <code>align-items: center</code></li>
+        <li>입력칸 위에 이름표가 있는 줄의 버튼·체크박스는 입력칸 높이(44px)에 맞춰 아래 끝 정렬</li>
+        <li>이름표(dt) 옆 값 칸에 버튼이 있으면 이름표를 버튼 가운데 높이에</li>
+        <li>표 칸 안의 글자 + 버튼은 한 줄 가운데 정렬, 좁으면 줄바꿈</li>
       </ul>
     </section>
 
