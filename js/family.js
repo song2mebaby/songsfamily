@@ -7,12 +7,12 @@ import {
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
 import { mountGallery, loadExtraPhotos, EXTRA_MAX } from './gallery.js';
-import { drawLens, drawTwelve } from './treeviews.js';
+import { drawTwelve } from './treeviews.js';
 import { maskPhone, maskEmail, maskText, secretVal, secretInput } from './secret.js';
 
 let zoom = 1;
 const BIRTH_ORDER = ['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째','여덟째','아홉째','열째','열한째','열두째'];
-let mode = 'tree';      // tree(전체보기) | map(확장형) | lens(방사형) | twelve(축약형) | list(호칭표)
+let mode = 'tree';      // tree(전체보기) | map(확장형) | twelve(축약형) | list(호칭표)
 let zoomTo = null;      // 확대 비율을 바꾸는 함수 (renderFamily 안에서 정함)
 const LOD = (z) => (z < 0.6 ? 'far' : z < 1.1 ? 'mid' : 'near');
 let kin = new Map();    // personId → 호칭
@@ -66,7 +66,6 @@ export async function renderFamily(view) {
       <div class="seg seg-views" role="group" aria-label="보기 방식">
         <button type="button" data-mode="tree" aria-pressed="${mode === 'tree'}">전체보기</button>
         <button type="button" data-mode="map" aria-pressed="${mode === 'map'}">확장형</button>
-        <button type="button" data-mode="lens" aria-pressed="${mode === 'lens'}">방사형</button>
         <button type="button" data-mode="twelve" aria-pressed="${mode === 'twelve'}">축약형</button>
         <button type="button" data-mode="list" aria-pressed="${mode === 'list'}">호칭표</button>
       </div>
@@ -310,8 +309,7 @@ export const TREE_GUIDE_HTML = `
   <ul class="dots">
     <li><strong>전체보기</strong>: 지금까지 쓰던 가계도예요. 윗대부터 아래로 모두 펼쳐 보여요.</li>
     <li><strong>확장형</strong>: 지도처럼 봐요. 멀리서는 세대 색 점, 보통 크기에서는 이름, 가까이 확대하면 사진·호칭·촌수·다가오는 생일까지 보여요.</li>
-    <li><strong>방사형</strong>: 호칭 기준 인물이 가운데에 있고, 가까운 촌수일수록 안쪽에 크게 보여요. 친가·외가·배우자 쪽만 골라 볼 수 있어요.</li>
-    <li><strong>축약형</strong>: 25세 집마다 아들(26세)에 번호를 매겨 열둘 갈래로 보여요. 딸은 같은 집 아래에 따로 보여요.</li>
+    <li><strong>축약형</strong>: 25세 집마다 자녀(아들·딸)를 출생 순서대로 번호 매겨 보여요. 번호는 집마다 1부터 시작해요.</li>
     <li><strong>호칭표</strong>: 기준 인물에서 본 호칭·촌수·한자 명칭을 표로 봐요.</li>
   </ul>
   <h3>PC에서</h3>
@@ -403,7 +401,8 @@ function drawTree() {
   const refId = computeKin();
   $('#refSelect').innerHTML = refOptions(refId);
   const list = mode === 'list';
-  const alt = mode === 'lens' || mode === 'twelve';
+  if (mode === 'lens') mode = 'tree';
+  const alt = mode === 'twelve';
   $('#treeStage').hidden = list || alt;
   $('#kinList').hidden = !list;
   $('#altView').hidden = !alt;
@@ -413,7 +412,7 @@ function drawTree() {
   if (list) return drawKinList(refId);
   if (alt) {
     const box = $('#altView');
-    $('#treeMeta').textContent = mode === 'lens' ? drawLens(box, refId, kinOf) : drawTwelve(box);
+    $('#treeMeta').textContent = drawTwelve(box);
     return;
   }
   if (!state.persons.length) {
@@ -530,7 +529,8 @@ export function openDetail(id) {
       </dl>
     </div>` : ''}
     <dl class="kv">
-      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time), p.sort_order > 0 ? `· ${BIRTH_ORDER[p.sort_order - 1] || p.sort_order + '째'}` : ''].filter(Boolean).join(' ')), 'birth')}
+      ${row('출생', esc([p.birth_year ? `${p.birth_year}년` : '', mdText(p.birth_md, p.birth_lunar), birthTimeText(p.birth_time)].filter(Boolean).join(' ')), 'birth')}
+      ${row('출생 순서', p.sort_order > 0 ? esc(BIRTH_ORDER[p.sort_order - 1] || p.sort_order + '째') : '')}
       ${row('결혼', esc([p.marriage_year ? `${p.marriage_year}년` : '', mdText(p.marriage_md, false), s && p.marriage_year ? `(배우자 ${s.name})` : ''].filter(Boolean).join(' ')), 'marriage')}
       ${p.is_deceased ? row('기일', esc([p.death_year ? `${p.death_year}년` : '', mdText(p.death_md, p.death_lunar)].filter(Boolean).join(' ')), 'death') : ''}
       ${p.is_deceased ? row('별세 장소', esc(p.death_place), 'death') : ''}
