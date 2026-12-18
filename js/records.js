@@ -1,5 +1,5 @@
 // 열둘모임 기록: 와비 글, 로고 의미, 2014년 시제 협의 + 관리자가 쌓는 모임 기록
-import { sb, $, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate } from './core.js';
+import { sb, $, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate, openLightbox } from './core.js';
 import { logoSvg } from './styleguide.js';
 
 const ROLES = [['고문', '송영집'], ['회장', '송주현'], ['재정', '송수현'], ['총무', '송신현']];
@@ -77,7 +77,13 @@ export async function renderRecords(view) {
         <thead><tr><th scope="col">항목</th><th scope="col">내용</th><th scope="col">담당</th></tr></thead>
         <tbody>${AGREED.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody>
       </table></div>
+    </section>
+
+    <section class="panel" id="graveRec" hidden>
+      <h3>가족묘지 조성 기록</h3>
+      <div class="rec-photos" id="graveRecPhotos"></div>
     </section>`;
+  loadGravePhotos();
 
   if (!admin) return;
   $('#recAdd').onclick = () => editRecord(view);
@@ -118,4 +124,16 @@ function editRecord(view, r = null) {
     toast('저장했어요.');
     renderRecords(view);
   };
+}
+
+// 가족묘지 조성 기록 사진: 비공개 저장소(board/records)에서 파일명 순서대로
+const GRAVE_PHOTOS = Array.from({ length: 16 }, (_, i) => `records/record-${String(i + 1).padStart(3, '0')}.jpg`);
+async function loadGravePhotos() {
+  const { data } = await sb.storage.from('board').createSignedUrls(GRAVE_PHOTOS, 3600);
+  const ok = (data || []).filter((d) => d.signedUrl);
+  const box = $('#graveRecPhotos');
+  if (!ok.length || !box) return;
+  box.innerHTML = ok.map((d, i) => `<button type="button" class="rec-photo" data-src="${esc(d.signedUrl)}" aria-label="가족묘지 조성 기록 ${i + 1} 크게 보기"><img src="${esc(d.signedUrl)}" alt="가족묘지 조성 기록 ${i + 1}" loading="lazy"></button>`).join('');
+  box.querySelectorAll('.rec-photo').forEach((b, i) => (b.onclick = () => openLightbox(b.dataset.src, `가족묘지 조성 기록 ${i + 1}`)));
+  $('#graveRec').hidden = false;
 }

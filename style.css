@@ -1035,3 +1035,6 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 .rec-table thead th { background: var(--ds-bg-layer-fill, #f6f3f5); font-size: var(--ds-t3); }
 .rec-table tbody th { width: 6.5em; font-weight: 700; }
 .rec-table td:last-child { white-space: nowrap; }
+.rec-photos { display: grid; gap: var(--ds-x3); }
+.rec-photo { display: block; padding: 0; border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r3); background: none; overflow: hidden; cursor: zoom-in; }
+.rec-photo img { display: block; width: 100%; height: auto; }
