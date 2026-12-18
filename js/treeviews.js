@@ -1,4 +1,4 @@
-// 가계도 추가 보기: 축약형 (25세 집별로 자녀를 번호 매겨 펼침)
+// 가계도 추가 보기: 축약형 (25세 가족별로 자녀를 번호 매겨 펼침)
 import { state, esc, photoUrl, genBadge } from './core.js';
 import { sortPersons } from './tree.js';
 
@@ -9,7 +9,7 @@ const avatar = (p, cls = '') => {
 };
 
 // ---------------- 축약형 ----------------
-// 25세 집마다 자녀(아들·딸 함께)를 번호 매겨 펼침. 번호는 집마다 1부터, 출생 순서(첫째·둘째…) 우선.
+// 25세 가족마다 자녀(아들·딸 함께)를 번호 매겨 펼침. 번호는 가족마다 1부터, 출생 순서(첫째·둘째…) 우선.
 export function drawTwelve(box) {
   const kids = (p) => state.persons.filter((c) => c.father_id === p.id || c.mother_id === p.id).sort(sortPersons);
   // 번호: '출생 순서'(첫째=1, 둘째=2…)가 있으면 그 번호를 먼저 쓰고,
@@ -42,7 +42,7 @@ export function drawTwelve(box) {
     total += ch.length;
     const sp = state.byId.get(h.spouse_id);
     return `<section class="tw-house">
-      <header class="tw-house-head">${genBadge(25, 'static')}<span>${nameBtn(h)}${sp ? ` <span class="muted">· ${esc(sp.name)}</span>` : ''} 집</span><span class="muted tw-cnt">자녀 ${ch.length}</span></header>
+      <header class="tw-house-head">${genBadge(25, 'static')}<span>${nameBtn(h)}${sp ? ` <span class="muted">· ${esc(sp.name)}</span>` : ''} 가족</span><span class="muted tw-cnt">자녀 ${ch.length}</span></header>
       <ol class="tw-sons">${numbered(ch).map(({ c, no }) => {
         const sp2 = state.byId.get(c.spouse_id);
         const gk = kids(c);
@@ -62,8 +62,8 @@ export function drawTwelve(box) {
     <div class="tw">
       ${top ? `<div class="tw-root">${genBadge(23, 'static')} ${nameBtn(top, 'strong')}${topSp ? ` <span class="muted">· ${esc(topSp.name)}</span>` : ''}${topSp2.map((w) => ` <span class="muted">· 계배 ${esc(w.name)}</span>`).join('')}</div>` : ''}
       ${root ? `<div class="tw-root">${genBadge(24, 'static')} ${nameBtn(root, 'strong')}${rootSp ? ` <span class="muted">· ${esc(rootSp.name)}</span>` : ''}</div>` : ''}
-      <p class="tw-title">25세 ${houses.length}형제 집 · 26세 자녀 <b>${total}명</b></p>
+      <p class="tw-title">25세 ${houses.length}형제 가족 · 26세 자녀 <b>${total}명</b></p>
       <div class="tw-houses">${houseHtml}</div>
     </div>`;
-  return `25세 집마다 자녀를 번호 매겨 펼쳤어요. 번호는 출생 순서(첫째·둘째…)를 먼저 따라요. 이름을 누르면 상세 정보가 열려요.`;
+  return `25세 가족마다 자녀를 번호 매겨 펼쳤어요. 번호는 출생 순서(첫째·둘째…)를 먼저 따라요. 이름을 누르면 상세 정보가 열려요.`;
 }
