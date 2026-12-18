@@ -684,3 +684,10 @@ label.inline select { max-width: 100%; }
 .stat-table .bar-cell { width: 25%; min-width: 60px; }
 .stat-bar { display: block; height: 8px; border-radius: 4px; background: var(--accent, #DE2682); min-width: 2px; }
 #adminBody h3 { margin: 20px 0 8px; font-size: 1rem; }
+
+.stat-guide { margin-top: 28px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); }
+.stat-guide h3 { margin-top: 0 !important; }
+.stat-guide dl { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 12px; margin: 0; font-size: .9rem; }
+.stat-guide dt { font-weight: 700; }
+.stat-guide dd { margin: 0; color: var(--sub); word-break: keep-all; }
+@media (max-width: 420px) { .stat-guide dl { grid-template-columns: 1fr; gap: 2px; } .stat-guide dd { margin-bottom: 8px; } }

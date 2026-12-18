@@ -283,7 +283,27 @@ async function stats(body, period = sessionStorage.getItem('statsPeriod') || '30
       <thead><tr><th scope="col">날짜</th><th scope="col" class="num">세션</th><th scope="col" class="num">UV</th><th scope="col" class="num">PV</th><th scope="col" class="num">평균 세션</th><th scope="col"><span class="sr-only">PV 막대</span></th></tr></thead>
       <tbody>${d.data.map((r) => `<tr><th scope="row" class="nowrap">${esc(fmtDate(r.day))}</th>
         <td class="num">${n(r.sessions)}</td><td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="num nowrap">${secText(r.avg_session_s)}</td><td class="bar-cell">${bar(r.pv, maxPv)}</td></tr>`).join('')
-        || '<tr><td colspan="6" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>`;
+        || '<tr><td colspan="6" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
+
+    <section class="stat-guide" aria-labelledby="statGuideTitle">
+      <h3 id="statGuideTitle">통계 기준 안내</h3>
+      <dl>
+        <dt>세션</dt>
+        <dd>마지막으로 화면을 연 뒤 30분 안에 다시 화면을 열면 같은 세션이에요. 30분 넘게 아무 화면도 열지 않으면 새 세션이 시작돼요. 휴대폰과 PC처럼 기기·브라우저가 다르면 따로 세요. 자정이 지나도 이어서 보면 1세션이에요.</dd>
+        <dt>UV</dt>
+        <dd>기간 안에 화면을 하나라도 본 사람 수예요. 같은 사람이 여러 번 들어와도 1명이에요.</dd>
+        <dt>PV</dt>
+        <dd>메뉴로 이동하거나 구성원 상세를 연 횟수예요. 같은 화면을 다시 그리는 경우(수정 취소·저장 등)는 세지 않아요.</dd>
+        <dt>체류 시간</dt>
+        <dd>화면이 실제로 보인 시간이에요. 다른 탭을 보거나 휴대폰 화면이 꺼진 동안은 빠지고, 한 화면은 최대 30분까지만 세요. 구성원 상세 창을 연 시간은 상세에, 창을 닫은 뒤 시간은 아래 메뉴에 들어가요.</dd>
+        <dt>세션 시간</dt>
+        <dd>한 세션 동안 본 화면들의 체류 시간을 더한 값이에요. 들어온 시각부터 나간 시각까지 잰 시간이 아니에요.</dd>
+        <dt>날짜</dt>
+        <dd>한국 시간 기준이에요. 자정을 넘긴 세션은 두 날짜에 각각 잡혀요.</dd>
+        <dt>기록 범위</dt>
+        <dd>승인된 구성원만 기록돼요(관리자 포함). 세션·체류 시간은 2026년 12월 18일부터 기록해요. 누가 누구를 봤는지는 화면에 보이지 않아요.</dd>
+      </dl>
+    </section>`;
   body.querySelector('#statPeriod').onchange = (e) => { sessionStorage.setItem('statsPeriod', e.target.value); stats(body, e.target.value); };
 }
 
