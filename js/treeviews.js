@@ -29,6 +29,10 @@ export function drawTwelve(box) {
   if (!houses.length) { box.innerHTML = '<p class="empty">25세 구성원이 아직 없어요.</p>'; return ''; }
   const root = state.byId.get(houses[0].father_id);
   const rootSp = root && state.byId.get(root.spouse_id);
+  // 24세 윗대(23세)도 함께 표시: 24세의 아버지, 없으면 23세 남성 구성원
+  const top = (root && state.byId.get(root.father_id))
+    || state.persons.filter((p) => p.generation === 23 && p.gender !== 'F').sort(sortPersons)[0];
+  const topSp = top && state.byId.get(top.spouse_id);
   const nameBtn = (p, cls = '') => `<button type="button" class="linkish tw-name ${cls}" data-pid="${esc(p.id)}">${esc(p.name)}</button>`;
   let total = 0;
 
@@ -55,6 +59,7 @@ export function drawTwelve(box) {
 
   box.innerHTML = `
     <div class="tw">
+      ${top ? `<div class="tw-root">${genBadge(23, 'static')} ${nameBtn(top, 'strong')}${topSp ? ` <span class="muted">· ${esc(topSp.name)}</span>` : ''}</div>` : ''}
       ${root ? `<div class="tw-root">${genBadge(24, 'static')} ${nameBtn(root, 'strong')}${rootSp ? ` <span class="muted">· ${esc(rootSp.name)}</span>` : ''}</div>` : ''}
       <p class="tw-title">25세 ${houses.length}형제 집 · 26세 자녀 <b>${total}명</b></p>
       <div class="tw-houses">${houseHtml}</div>
