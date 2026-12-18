@@ -7,10 +7,13 @@ import {
 import { buildForest, sortPersons } from './tree.js';
 import { kinTable } from './kinship.js';
 import { mountGallery, loadExtraPhotos, EXTRA_MAX } from './gallery.js';
+import { drawLens, drawTwelve } from './treeviews.js';
 
 let zoom = 1;
 const BIRTH_ORDER = ['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째','여덟째','아홉째','열째','열한째','열두째'];
-let mode = 'tree';      // tree | list
+let mode = 'tree';      // tree(전체보기) | map(확장형) | lens(방사형) | twelve(축약형) | list(호칭표)
+let zoomTo = null;      // 확대 비율을 바꾸는 함수 (renderFamily 안에서 정함)
+const LOD = (z) => (z < 0.6 ? 'far' : z < 1.1 ? 'mid' : 'near');
 let kin = new Map();    // personId → 호칭
 
 // ---------------- 호칭 기준 인물 ----------------
@@ -59,8 +62,11 @@ export async function renderFamily(view) {
     <div class="toolbar">
       <label class="refsel">호칭 기준
         <select id="refSelect"></select></label>
-      <div class="seg" role="group" aria-label="보기 방식">
-        <button type="button" data-mode="tree" aria-pressed="${mode === 'tree'}">트리</button>
+      <div class="seg seg-views" role="group" aria-label="보기 방식">
+        <button type="button" data-mode="tree" aria-pressed="${mode === 'tree'}">전체보기</button>
+        <button type="button" data-mode="map" aria-pressed="${mode === 'map'}">확장형</button>
+        <button type="button" data-mode="lens" aria-pressed="${mode === 'lens'}">방사형</button>
+        <button type="button" data-mode="twelve" aria-pressed="${mode === 'twelve'}">축약형</button>
         <button type="button" data-mode="list" aria-pressed="${mode === 'list'}">호칭표</button>
       </div>
     </div>
@@ -87,16 +93,25 @@ export async function renderFamily(view) {
         </div>
       </div>
     </div>
-    <div id="kinList" hidden></div>`;
+    <div id="kinList" hidden></div>
+    <div id="altView" class="alt-view" hidden></div>`;
 
   $('#refSelect').onchange = (e) => { setRef(e.target.value || null); drawTree(); };
   // 휴대폰: 가계도를 보다가 페이지 맨 위로 (가계도 안에서는 손가락이 가계도를 움직이므로)
   $('#treeTop').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   view.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => {
+    const prev = mode;
     mode = b.dataset.mode;
     view.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     drawTree();
+    if (prev !== mode) logView(`family-${mode}`); // 어떤 보기를 많이 쓰는지 통계로 확인
+    if (mode === 'map' && prev !== 'map') requestAnimationFrame(() => zoomTo?.(0.5)); // 확장형은 전체가 보이게 시작
+    if (mode === 'tree' && prev === 'map') requestAnimationFrame(() => zoomTo?.(1));
   }));
+  $('#altView').onclick = (e) => {
+    const b = e.target.closest('[data-pid]');
+    if (b) openDetail(b.dataset.pid);
+  };
   $('#kinList').onclick = (e) => {
     const b = e.target.closest('[data-pid]');
     if (b) openDetail(b.dataset.pid);
@@ -132,10 +147,12 @@ export async function renderFamily(view) {
     zoom = nz;
     $('#tree').style.setProperty('--zoom', zoom);
     $('#zoomReset').textContent = Math.round(zoom * 100) + '%';
+    $('#tree').dataset.lod = LOD(zoom);
     w.scrollLeft = cx * zoom - fx;
     w.scrollTop = cy * zoom - fy;
     updateMiniMap(true);
   };
+  zoomTo = (z) => setZoom(z);
   $('#zoomIn').onclick = () => setZoom(zoom + 0.1);
   $('#zoomOut').onclick = () => setZoom(zoom - 0.1);
   $('#zoomReset').onclick = () => setZoom(1);
@@ -288,6 +305,14 @@ function setupMiniMap() {
 
 // 이용 안내 팝업 (도움말 '가계도 이용 안내'와 같은 내용)
 export const TREE_GUIDE_HTML = `
+  <h3>보기 방식</h3>
+  <ul class="dots">
+    <li><strong>전체보기</strong>: 지금까지 쓰던 가계도예요. 윗대부터 아래로 모두 펼쳐 보여요.</li>
+    <li><strong>확장형</strong>: 지도처럼 봐요. 멀리서는 세대 색 점, 보통 크기에서는 이름, 가까이 확대하면 사진·호칭·촌수·다가오는 생일까지 보여요.</li>
+    <li><strong>방사형</strong>: 호칭 기준 인물이 가운데에 있고, 가까운 촌수일수록 안쪽에 크게 보여요. 친가·외가·배우자 쪽만 골라 볼 수 있어요.</li>
+    <li><strong>축약형</strong>: 25세 집마다 아들(26세)에 번호를 매겨 열둘 갈래로 보여요. 딸은 같은 집 아래에 따로 보여요.</li>
+    <li><strong>호칭표</strong>: 기준 인물에서 본 호칭·촌수·한자 명칭을 표로 봐요.</li>
+  </ul>
   <h3>PC에서</h3>
   <ul class="dots">
     <li><strong>끌어서 이동</strong>: 가계도 빈 곳을 마우스로 누른 채 끌면 움직여요.</li>
@@ -345,7 +370,23 @@ function personBtn(p) {
 
     ${yrs ? `<span class="yr">${esc(yrs)}</span>` : ''}
     ${ageText(p) ? `<span class="yr">${esc(ageText(p))}</span>` : ''}
+    ${mode === 'map' ? nearInfo(p, k, isRef) : ''}
   </button>`;
+}
+
+// 확장형: 가까이 확대했을 때만 보이는 정보 (촌수·반장·다가오는 생일)
+function nearInfo(p, k, isRef) {
+  const bits = [];
+  if (!isRef && k?.chon != null) bits.push(`${k.chon}촌`);
+  if (isLeader(p)) bits.push('반장');
+  if (!p.is_deceased && p.birth_md) {
+    const d = nextOccurrence(p.birth_md, p.birth_lunar);
+    if (d) {
+      const n = Math.round((d - today()) / 86400000);
+      if (n <= 60) bits.push(n === 0 ? '오늘 생일' : `생일 D-${n}`);
+    }
+  }
+  return bits.length ? `<span class="near" aria-hidden="true">${bits.map((b) => `<span>${esc(b)}</span>`).join('')}</span>` : '';
 }
 
 function nodeHtml(n) {
@@ -361,10 +402,19 @@ function drawTree() {
   const refId = computeKin();
   $('#refSelect').innerHTML = refOptions(refId);
   const list = mode === 'list';
-  $('#treeStage').hidden = list;
+  const alt = mode === 'lens' || mode === 'twelve';
+  $('#treeStage').hidden = list || alt;
   $('#kinList').hidden = !list;
-  $$('.zoom button, #searchInput').forEach((b) => (b.disabled = list));
+  $('#altView').hidden = !alt;
+  $$('.zoom button, #searchInput').forEach((b) => (b.disabled = list || alt));
+  el.classList.toggle('lod', mode === 'map');
+  el.dataset.lod = LOD(zoom);
   if (list) return drawKinList(refId);
+  if (alt) {
+    const box = $('#altView');
+    $('#treeMeta').textContent = mode === 'lens' ? drawLens(box, refId, kinOf) : drawTwelve(box);
+    return;
+  }
   if (!state.persons.length) {
     el.innerHTML = `<p class="empty">아직 등록된 구성원이 없어요.<br>‘구성원 추가’로 가장 윗대 어른(증조할아버지)부터 등록해 보세요.</p>`;
     $('#treeMeta').textContent = '';
@@ -373,8 +423,10 @@ function drawTree() {
   el.innerHTML = buildForest(state.persons).map((n) => `<div class="root"><ul><li>${nodeHtml(n)}</li></ul></div>`).join('');
   const alive = state.persons.filter((p) => !p.is_deceased).length;
   const ref = state.byId.get(refId);
-  $('#treeMeta').textContent = `구성원 ${state.persons.length}명 (생존 ${alive}명) · ` +
-    (ref ? `${ref.name} 기준 호칭으로 보고 있어요.` : '호칭 기준을 고르면 이름 위에 호칭이 나와요.');
+  $('#treeMeta').textContent = mode === 'map'
+    ? '확장형: 멀리서는 세대 색 점, 보통 크기에서는 이름, 가까이 확대하면 사진·호칭·촌수·생일까지 보여요. (휠·두 손가락·＋/− 로 확대)'
+    : `구성원 ${state.persons.length}명 (생존 ${alive}명) · ` +
+      (ref ? `${ref.name} 기준 호칭으로 보고 있어요.` : '호칭 기준을 고르면 이름 위에 호칭이 나와요.');
   applySearch();
   requestAnimationFrame(() => updateMiniMap(true));
 }
