@@ -78,7 +78,7 @@ const MIGRATE = [
   ['--ok', 'fg-positive'], ['--focus', 'stroke-focus'], ['--radius', 'r3'], ['--radius-lg', 'r4'],
 ];
 
-const SECTIONS = [['principle', '원칙'], ['color', '색'], ['role', '역할 색'], ['type', '글자'], ['space', '간격'], ['radius', '모서리·그림자'], ['comp', '부품'], ['voice', '문구'], ['a11y', '접근성'], ['migrate', '옮기기'], ['source', '출처']];
+const SECTIONS = [['principle', '원칙'], ['logo', '로고'], ['color', '색'], ['role', '역할 색'], ['type', '글자'], ['space', '간격'], ['radius', '모서리·그림자'], ['comp', '부품'], ['voice', '문구'], ['a11y', '접근성'], ['migrate', '옮기기'], ['source', '출처']];
 
 // ---------- 대비 계산 ----------
 function hex(v) {
@@ -93,6 +93,20 @@ function lum(h) {
     .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
 }
 function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+
+// ---------- 로고 ----------
+// 위: 로즈 삼각형 둘, 아래: 十 과 二 (열둘)
+function logoSvg({ mark = 'var(--ds-rose-500)', stroke = '#fff', size = 64, label = '' } = {}) {
+  return `<svg viewBox="0 0 32 32" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
+    <path d="M8.5 3 14.6 14H2.4Z" fill="${mark}" stroke="${mark}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M23.5 3 29.6 14H17.4Z" fill="${mark}" stroke="${mark}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M8.5 18.2V29.2M3 23.7H14M18.5 20.6H28.5M18.5 26.8H28.5" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+}
+function lockup(opts, textColor) {
+  return `<span class="sg-lockup" style="color:${textColor}">${logoSvg({ ...opts, size: 32 })}<b>송가네 열둘모임</b></span>`;
+}
 
 export function renderStyleguide(body) {
   const cs = getComputedStyle(document.documentElement);
@@ -141,8 +155,49 @@ export function renderStyleguide(body) {
       <p class="ds-help">화면 코드는 역할 토큰과 부품만 써요. 팔레트 값을 화면 코드에 바로 쓰지 않아요.</p>
     </section>
 
+
+    <section id="sg-logo" class="sg-sec">
+      <h4>2. 로고</h4>
+      <p class="ds-help">위의 로즈 삼각형 두 개와 아래 十 · 二 획으로 '열둘'을 나타내요. 삼각형은 키 컬러(rose-500), 획은 바탕에 따라 흰색이나 먹색을 써요.</p>
+
+      <h5>기본형</h5>
+      <ul class="sg-logos">
+        <li class="on-dark">${logoSvg({ stroke: '#ffffff', label: '송가네 열둘모임 로고, 어두운 바탕용' })}<span>어두운 바탕 · 헤더</span></li>
+        <li class="on-light">${logoSvg({ stroke: '#141414', label: '송가네 열둘모임 로고, 밝은 바탕용' })}<span>밝은 바탕 · 파비콘</span></li>
+        <li class="on-brand">${logoSvg({ mark: '#ffffff', stroke: '#ffffff', label: '송가네 열둘모임 로고, 흰색 한 색' })}<span>한 색 (흰색)</span></li>
+        <li class="on-light">${logoSvg({ mark: 'var(--ds-plum-900)', stroke: 'var(--ds-plum-900)', label: '송가네 열둘모임 로고, 먹색 한 색' })}<span>한 색 (먹색) · 인쇄</span></li>
+      </ul>
+
+      <h5>로고 + 이름</h5>
+      <ul class="sg-logos sg-logos--wide">
+        <li class="on-dark">${lockup({ stroke: '#ffffff' }, '#ffffff')}<span>헤더 (지금 사이트)</span></li>
+        <li class="on-light">${lockup({ stroke: '#141414' }, 'var(--ds-plum-900)')}<span>밝은 바탕</span></li>
+      </ul>
+      <p class="ds-help">이름은 로고 오른쪽에 두고, 로고와 이름 사이는 x2(8px)~x3(12px)을 띄워요. 글자는 Noto Sans KR 굵기 500~700이에요.</p>
+
+      <h5>크기 · 여백</h5>
+      <div class="sg-logo-rules">
+        <div class="sg-clear">${logoSvg({ stroke: '#141414', size: 80 })}</div>
+        <ul class="sg-check">
+          <li>여백: 로고 높이의 1/4 이상을 사방으로 비워요. (32px 로고면 8px)</li>
+          <li>가장 작게: 로고만 16px(파비콘), 로고 + 이름은 로고 24px</li>
+          <li>사이트 헤더: 로고 30px, 이름 t7(20px)</li>
+          <li>공유 이미지(og.png): 1200×630, 가운데 정렬</li>
+        </ul>
+      </div>
+
+      <h5>하지 않기</h5>
+      <ul class="sg-logos sg-logos--dont">
+        <li class="on-light"><span class="sg-dont-art" style="transform:scaleX(1.5)">${logoSvg({ stroke: '#141414', size: 48 })}</span><span>늘리거나 줄여 비율 바꾸기</span></li>
+        <li class="on-light">${logoSvg({ mark: 'var(--ds-blue-700)', stroke: '#141414', size: 48 })}<span>다른 색으로 바꾸기</span></li>
+        <li class="on-light"><span class="sg-dont-art" style="transform:rotate(-15deg)">${logoSvg({ stroke: '#141414', size: 48 })}</span><span>돌리기</span></li>
+        <li class="on-mid">${logoSvg({ stroke: '#ffffff', size: 48 })}<span>대비가 낮은 바탕에 쓰기</span></li>
+      </ul>
+      <p class="ds-help">로고 원본은 <code>index.html</code> 헤더 SVG와 파비콘, <code>og.png</code>에 있어요. 바꿀 때는 세 곳을 같이 바꿔요.</p>
+    </section>
+
     <section id="sg-color" class="sg-sec">
-      <h4>2. 색 팔레트</h4>
+      <h4>3. 색 팔레트</h4>
       <p class="ds-help">칸 아래 숫자는 흰 바탕 위에 그 색으로 글자를 썼을 때의 대비예요. AA는 본문 글자, 3:1은 큰 글자·선·아이콘에 쓸 수 있어요.</p>
       ${PALETTES.map(([fam, label, steps]) => `
         <h5>${label}</h5>
@@ -151,7 +206,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-role" class="sg-sec">
-      <h4>3. 역할 색</h4>
+      <h4>4. 역할 색</h4>
       ${ROLES.map(([g, list]) => `
         <h5>${g}</h5>
         <div class="table-wrap"><table class="sg-table">
@@ -163,7 +218,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-type" class="sg-sec">
-      <h4>4. 글자</h4>
+      <h4>5. 글자</h4>
       <p class="ds-help">글꼴은 Noto Sans KR. 굵기는 400 · 500 · 700 세 가지만 써요. 크기는 rem이라 휴대폰 글자 크기 설정을 따라가요.</p>
       <ul class="sg-type">
         ${TYPE.map(([t, use, w, sample]) => `<li>
@@ -175,7 +230,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-space" class="sg-sec">
-      <h4>5. 간격</h4>
+      <h4>6. 간격</h4>
       <p class="ds-help">4px 단위예요. 이름의 숫자에 4를 곱하면 픽셀이에요. (x3 = 12px)</p>
       <ul class="sg-space">
         ${SPACE.map(([t, px, use]) => `<li><code>${t}</code><span class="sg-bar" style="width:${px}px"></span><span>${px}px</span><span class="sg-use">${use}</span></li>`).join('')}
@@ -183,7 +238,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-radius" class="sg-sec">
-      <h4>6. 모서리 · 그림자</h4>
+      <h4>7. 모서리 · 그림자</h4>
       <ul class="sg-boxes">
         ${RADIUS.map(([t, px, use]) => `<li><span class="sg-box" style="border-radius:var(--ds-${t})"></span><code>${t}</code><span>${px}</span><small>${use}</small></li>`).join('')}
       </ul>
@@ -194,7 +249,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-comp" class="sg-sec">
-      <h4>7. 부품</h4>
+      <h4>8. 부품</h4>
 
       <h5>버튼</h5>
       <div class="sg-row">
@@ -280,7 +335,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-voice" class="sg-sec">
-      <h4>8. 문구</h4>
+      <h4>9. 문구</h4>
       <div class="table-wrap"><table class="sg-table">
         <thead><tr><th scope="col">기준</th><th scope="col">이렇게</th><th scope="col">이렇게 말고</th></tr></thead>
         <tbody>
@@ -293,7 +348,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-a11y" class="sg-sec">
-      <h4>9. 접근성 점검</h4>
+      <h4>10. 접근성 점검</h4>
       <ul class="sg-check">
         <li>본문 글자 대비 4.5:1 이상, 큰 글자·아이콘·입력칸 테두리 3:1 이상</li>
         <li>누르는 곳은 44×44px 이상 (KRDS · WCAG 2.5.5)</li>
@@ -306,7 +361,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-migrate" class="sg-sec">
-      <h4>10. 기존 화면 옮기기</h4>
+      <h4>11. 기존 화면 옮기기</h4>
       <p class="ds-help">지금 사이트는 아직 style.css의 옛 변수를 써요. 아래 표대로 화면별로 하나씩 바꿔요. 이 페이지가 기준이 되고, 바꾼 화면은 여기에 적어요.</p>
       <div class="table-wrap"><table class="sg-table">
         <thead><tr><th scope="col">옛 변수</th><th scope="col">새 토큰</th></tr></thead>
@@ -319,7 +374,7 @@ export function renderStyleguide(body) {
     </section>
 
     <section id="sg-source" class="sg-sec">
-      <h4>11. 출처</h4>
+      <h4>12. 출처</h4>
       <ul class="sg-check">
         <li>체계: <a href="https://seed-design.io" target="_blank" rel="noopener">당근 SEED Design</a> (Apache-2.0) — 글자·간격·모서리·그림자 단계와 역할 색 이름을 참고</li>
         <li>접근성: KRDS(대한민국 정부 디자인 시스템), KWCAG 2.2</li>
