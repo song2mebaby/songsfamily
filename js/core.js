@@ -27,15 +27,82 @@ export const uid = () => state.session?.user?.id;
 export * from './dates.js';
 
 // ---------- 공통 UI ----------
-// 방문 통계: 메뉴 이동·구성원 상세 열람 1건 기록 (같은 화면을 60초 안에 다시 열면 1번만)
-let lastView = { key: '', t: 0 };
-export function logView(page, target = null) {
-  if (!state.profile || state.profile.status !== 'approved') return;
-  const key = `${page}:${target || ''}`;
+// ---------- 방문 통계 ----------
+// 화면(메뉴·구성원 상세)마다 1건 기록하고, 실제로 보이는 동안의 체류 시간을 따로 보냄.
+// 세션: 30분 동안 아무 화면도 열지 않으면 새 세션 (이 기기·브라우저 기준).
+const SESSION_GAP = 30 * 60 * 1000;
+const MAX_VIEW_S = 1800;
+let curView = null;   // 지금 보고 있는 화면
+let underView = null; // 구성원 상세 창 아래에 있는 메뉴 화면
+
+function statSession() {
   const now = Date.now();
-  if (key === lastView.key && now - lastView.t < 60000) return;
-  lastView = { key, t: now };
-  sb.rpc('log_view', { p_page: page, p_target: target }).then(() => {}, () => {});
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('statSession') || 'null'); } catch { s = null; }
+  if (!s || !s.id || now - s.last > SESSION_GAP) s = { id: crypto.randomUUID(), last: now };
+  s.last = now;
+  try { localStorage.setItem('statSession', JSON.stringify(s)); } catch { /* 저장 못 해도 계속 */ }
+  return s.id;
+}
+const viewSecs = (v) => Math.min(MAX_VIEW_S, Math.round((v.ms + (v.since ? Date.now() - v.since : 0)) / 1000));
+function pauseView(v) { if (v?.since) { v.ms += Date.now() - v.since; v.since = 0; } }
+function resumeView(v) { if (v && !v.since && document.visibilityState === 'visible') v.since = Date.now(); }
+function sendView(v, beacon = false) {
+  if (!v) return;
+  const secs = viewSecs(v);
+  if (secs === v.sent) return;
+  v.sent = secs;
+  v.id.then((id) => {
+    if (!id) return;
+    const body = { p_id: id, p_secs: secs };
+    const token = state.session?.access_token;
+    if (beacon && token) {
+      // 창을 닫을 때도 전송되도록 keepalive
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/set_view_duration`, {
+        method: 'POST', keepalive: true,
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }).catch(() => {});
+    } else sb.rpc('set_view_duration', body).then(() => {}, () => {});
+  });
+}
+function endView(v) { pauseView(v); sendView(v); }
+
+let statBound = false;
+function bindStat() {
+  if (statBound) return;
+  statBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { pauseView(curView); sendView(curView, true); }
+    else { statSession(); resumeView(curView); }
+  });
+  window.addEventListener('pagehide', () => { pauseView(curView); sendView(curView, true); });
+  // 구성원 상세 창을 닫으면 아래 메뉴 화면 시간을 이어서 셈
+  document.getElementById('modal')?.addEventListener('close', () => {
+    if (curView?.page !== 'person') return;
+    endView(curView);
+    curView = underView;
+    underView = null;
+    resumeView(curView);
+  });
+}
+
+export function logView(page, target = null) {
+  if (!sb || !state.profile || state.profile.status !== 'approved') return;
+  bindStat();
+  // 같은 화면을 다시 그린 경우(수정 취소·저장 후 상세 등)는 이어서 셈
+  if (curView && curView.page === page && curView.target === target) return;
+  const v = { page, target, ms: 0, since: 0, sent: -1 };
+  v.id = sb.rpc('log_view', { p_page: page, p_target: target, p_session: statSession() }).then((r) => r.data ?? null, () => null);
+  if (page === 'person') {
+    if (curView && curView.page !== 'person') { endView(curView); underView = curView; }
+    else endView(curView);
+  } else {
+    endView(curView);
+    underView = null;
+  }
+  curView = v;
+  resumeView(v);
 }
 
 export function toast(msg, isErr = false) {

@@ -224,6 +224,14 @@ const PAGE_LABEL = {
 };
 const PERIODS = [['7', '최근 7일'], ['30', '최근 30일'], ['90', '최근 90일'], ['all', '전체']];
 
+const secText = (v) => {
+  if (v == null) return '—';
+  const t = Math.round(Number(v));
+  if (t < 60) return `${t}초`;
+  if (t < 3600) return `${Math.floor(t / 60)}분 ${t % 60}초`;
+  return `${Math.floor(t / 3600)}시간 ${Math.floor((t % 3600) / 60)}분`;
+};
+
 async function stats(body, period = sessionStorage.getItem('statsPeriod') || '30') {
   const from = period === 'all' ? '2000-01-01T00:00:00Z'
     : new Date(Date.now() - (Number(period) - 1) * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) + 'T00:00:00+09:00';
@@ -232,46 +240,50 @@ async function stats(body, period = sessionStorage.getItem('statsPeriod') || '30
   const [s, d, pg, pp] = await Promise.all([q('view_stats_summary'), q('view_stats_daily'), q('view_stats_pages'), q('view_stats_persons')]);
   const err = [s, d, pg, pp].find((r) => r.error);
   if (err) return (body.innerHTML = `<p class="msg">통계를 불러오지 못했어요: ${esc(err.error.message)}</p>`);
-  const sum = s.data[0] || { visits: 0, uv: 0, pv: 0 };
+  const sum = s.data[0] || {};
   const n = (v) => Number(v || 0).toLocaleString('ko-KR');
-  const maxPv = Math.max(1, ...d.data.map((r) => Number(r.pv)));
   const bar = (v, max) => `<span class="stat-bar" style="width:${Math.round((Number(v) / max) * 100)}%"></span>`;
+  const maxPv = Math.max(1, ...d.data.map((r) => Number(r.pv)));
   const maxPage = Math.max(1, ...pg.data.map((r) => Number(r.pv)));
+  const card = (label, value, note) => `<div class="stat-card"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`;
   body.innerHTML = `
     <div class="stat-head">
       <label>기간 <select id="statPeriod">${PERIODS.map(([v, l]) => `<option value="${v}" ${v === period ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <p class="meta">PV = 본 횟수, UV = 본 사람 수 · 한국 시간 기준</p>
+      <p class="meta">세션 = 한 번 들어와 이용한 묶음 (30분 넘게 쉬면 새 세션) · 체류 시간 = 화면이 실제로 보인 시간 · 한국 시간 기준</p>
     </div>
     <div class="stat-cards">
-      <div class="stat-card"><span>사이트 접속</span><strong>${n(sum.visits)}</strong><small>로그인·방문 세션</small></div>
-      <div class="stat-card"><span>UV</span><strong>${n(sum.uv)}</strong><small>들어온 사람</small></div>
-      <div class="stat-card"><span>PV</span><strong>${n(sum.pv)}</strong><small>화면 본 횟수</small></div>
+      ${card('세션', n(sum.sessions), '방문 묶음')}
+      ${card('UV', n(sum.uv), '들어온 사람')}
+      ${card('PV', n(sum.pv), '화면 본 횟수')}
+      ${card('평균 세션 시간', secText(sum.avg_session_s), '한 번 들어와 머문 시간')}
+      ${card('세션당 PV', sum.pv_per_session ?? '—', '한 번에 본 화면 수')}
+      ${card('평균 체류 시간', secText(sum.avg_view_s), '화면 하나에 머문 시간')}
     </div>
 
     <h3>메뉴별</h3>
     <div class="table-wrap"><table class="stat-table">
-      <caption class="sr-only">메뉴별 PV·UV</caption>
-      <thead><tr><th scope="col">메뉴</th><th scope="col">UV</th><th scope="col">PV</th><th scope="col"><span class="sr-only">비율</span></th></tr></thead>
+      <caption class="sr-only">메뉴별 UV, PV, 평균 체류 시간</caption>
+      <thead><tr><th scope="col">메뉴</th><th scope="col" class="num">UV</th><th scope="col" class="num">PV</th><th scope="col" class="num">평균 체류</th><th scope="col"><span class="sr-only">PV 막대</span></th></tr></thead>
       <tbody>${pg.data.map((r) => `<tr><th scope="row">${esc(PAGE_LABEL[r.page] || r.page)}</th>
-        <td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="bar-cell">${bar(r.pv, maxPage)}</td></tr>`).join('')
-        || '<tr><td colspan="4" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
+        <td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="num nowrap">${secText(r.avg_s)}</td><td class="bar-cell">${bar(r.pv, maxPage)}</td></tr>`).join('')
+        || '<tr><td colspan="5" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
 
     <h3>많이 본 구성원 상세</h3>
     <div class="table-wrap"><table class="stat-table">
-      <caption class="sr-only">구성원 상세 열람 순위</caption>
-      <thead><tr><th scope="col">순위</th><th scope="col">구성원</th><th scope="col">UV</th><th scope="col">PV</th></tr></thead>
+      <caption class="sr-only">구성원 상세 열람 순위: UV, PV, 평균 체류 시간</caption>
+      <thead><tr><th scope="col" class="num">순위</th><th scope="col">구성원</th><th scope="col" class="num">UV</th><th scope="col" class="num">PV</th><th scope="col" class="num">평균 체류</th></tr></thead>
       <tbody>${pp.data.map((r, i) => `<tr><td class="num">${i + 1}</td>
         <th scope="row">${esc(state.byId.get(r.person_id)?.name || '(삭제된 구성원)')}</th>
-        <td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td></tr>`).join('')
-        || '<tr><td colspan="4" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
+        <td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="num nowrap">${secText(r.avg_s)}</td></tr>`).join('')
+        || '<tr><td colspan="5" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>
 
     <h3>날짜별</h3>
     <div class="table-wrap"><table class="stat-table">
-      <caption class="sr-only">날짜별 접속·UV·PV</caption>
-      <thead><tr><th scope="col">날짜</th><th scope="col">접속</th><th scope="col">UV</th><th scope="col">PV</th><th scope="col"><span class="sr-only">PV 막대</span></th></tr></thead>
+      <caption class="sr-only">날짜별 세션, UV, PV, 평균 세션 시간</caption>
+      <thead><tr><th scope="col">날짜</th><th scope="col" class="num">세션</th><th scope="col" class="num">UV</th><th scope="col" class="num">PV</th><th scope="col" class="num">평균 세션</th><th scope="col"><span class="sr-only">PV 막대</span></th></tr></thead>
       <tbody>${d.data.map((r) => `<tr><th scope="row" class="nowrap">${esc(fmtDate(r.day))}</th>
-        <td class="num">${n(r.visits)}</td><td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="bar-cell">${bar(r.pv, maxPv)}</td></tr>`).join('')
-        || '<tr><td colspan="5" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>`;
+        <td class="num">${n(r.sessions)}</td><td class="num">${n(r.uv)}</td><td class="num">${n(r.pv)}</td><td class="num nowrap">${secText(r.avg_session_s)}</td><td class="bar-cell">${bar(r.pv, maxPv)}</td></tr>`).join('')
+        || '<tr><td colspan="6" class="muted">기록이 없어요.</td></tr>'}</tbody></table></div>`;
   body.querySelector('#statPeriod').onchange = (e) => { sessionStorage.setItem('statsPeriod', e.target.value); stats(body, e.target.value); };
 }
 

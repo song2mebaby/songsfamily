@@ -674,11 +674,13 @@ label.inline select { max-width: 100%; }
 .stat-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .stat-head .meta { margin: 0; }
 .stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+@media (max-width: 420px) { .stat-cards { grid-template-columns: repeat(2, 1fr); } }
 .stat-card { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .stat-card span { font-size: .85rem; color: var(--sub, #666); }
 .stat-card strong { font-size: 1.6rem; line-height: 1.2; }
 .stat-card small { font-size: .75rem; color: var(--sub, #666); }
-.stat-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.stat-table .bar-cell { width: 35%; }
+.stat-table .num, .stat-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.stat-table thead th { white-space: nowrap; }
+.stat-table .bar-cell { width: 25%; min-width: 60px; }
 .stat-bar { display: block; height: 8px; border-radius: 4px; background: var(--accent, #DE2682); min-width: 2px; }
 #adminBody h3 { margin: 20px 0 8px; font-size: 1rem; }
