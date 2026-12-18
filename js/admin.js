@@ -233,7 +233,7 @@ async function members(body) {
 // ---------- 통계 ----------
 const PAGE_LABEL = {
   dashboard: '대시보드', me: '내 정보', family: '가계도', person: '구성원 상세', records: '열둘모임 기록', origin: '지신공파 유래', hanja: '한자식 호칭',
-  notices: '공지·경조사', issues: '논의', polls: '설문', admin: '관리',
+  board: '게시판', notices: '게시판 글', issues: '논의 글', polls: '설문', admin: '관리',
   'family-tree': '가계도 · 전체보기', 'family-map': '가계도 · 확장형', 'family-lens': '가계도 · 방사형',
   'family-twelve': '가계도 · 축약형', 'family-list': '가계도 · 호칭표',
 };
@@ -363,7 +363,7 @@ async function changeLogs(body) {
 }
 
 // ---------- 백업 ----------
-const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'leaders', 'person_photos', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'change_logs', 'access_logs', 'page_views'];
+const BACKUP_TABLES = ['persons', 'profiles', 'edit_grants', 'leaders', 'person_photos', 'notices', 'issues', 'polls', 'poll_options', 'comments', 'reactions', 'change_logs', 'access_logs', 'page_views'];
 
 async function fetchAll(table) {
   const out = [];

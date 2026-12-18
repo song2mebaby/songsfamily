@@ -6,7 +6,7 @@ import { missingFields } from './me.js';
 
 let myKin = new Map();
 
-const CAT = { notice: '공지', event: '행사', happy: '경사', sad: '조사' };
+const CAT = { notice: '공지', free: '자유', event: '행사', happy: '경사', sad: '조사', issue: '논의' };
 export const catLabel = (c) => CAT[c] || c;
 
 // 월일까지 공개한 경우만 대시보드에 노출 (관리자·직계에게도 동일하게 적용)
@@ -151,11 +151,11 @@ export async function renderDashboard(view) {
           <span class="v">${n || 0}</span></li>`).join('')}</ul>` : '<p class="muted">구성원을 등록해 주세요.</p>'}
       </section>
       <section class="panel" aria-labelledby="hNotice">
-        <h3 id="hNotice">공지·경조사 <a class="more" href="#/notices">전체 보기</a></h3>
+        <h3 id="hNotice">게시판 최근 글 <a class="more" href="#/board">전체 보기</a></h3>
         <ul class="simple-list" id="dashNotices"><li class="muted">불러오는 중…</li></ul>
       </section>
       <section class="panel" aria-labelledby="hTalk">
-        <h3 id="hTalk">진행 중인 설문·논의</h3>
+        <h3 id="hTalk">진행 중인 논의·설문</h3>
         <ul class="simple-list" id="dashOpen"><li class="muted">불러오는 중…</li></ul>
       </section>
     </div>
@@ -170,7 +170,7 @@ export async function renderDashboard(view) {
 
   const [notices, polls, issues, myVotes] = await Promise.all([
     sb.from('notices').select('id,category,title,event_date,pinned,created_at').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(5),
-    sb.from('polls').select('id,title,closes_at,closed').eq('closed', false).order('created_at', { ascending: false }).limit(10),
+    sb.from('polls').select('id,issue_id,title,closes_at,closed').eq('closed', false).order('created_at', { ascending: false }).limit(10),
     sb.from('issues').select('id,title,created_at').eq('status', 'open').order('created_at', { ascending: false }).limit(5),
     sb.from('poll_votes').select('poll_id'),
   ]);
@@ -179,17 +179,18 @@ export async function renderDashboard(view) {
   view.querySelector('#dashNotices').innerHTML = nl.length
     ? nl.map((n) => `<li><a href="#/notices/${esc(n.id)}"><span class="badge c-${esc(n.category)}">${esc(catLabel(n.category))}</span> ${n.pinned ? '<span class="sr-only">고정</span>' : ''}${esc(n.title)}</a>
         <span class="muted">${n.event_date ? esc(fmtDate(n.event_date)) : esc(fmtDate(n.created_at))}</span></li>`).join('')
-    : '<li class="muted">등록된 공지가 없어요.</li>';
+    : '<li class="muted">등록된 글이 없어요.</li>';
 
   const voted = new Set((myVotes.data || []).map((v) => v.poll_id));
   const now = new Date();
   const openPolls = (polls.data || []).filter((p) => !p.closes_at || new Date(p.closes_at) > now);
-  const il = issues.data || [];
+  const pollIssues = new Set(openPolls.map((p) => p.issue_id));
+  const il = (issues.data || []).filter((i) => !pollIssues.has(i.id));
   const unvoted = openPolls.filter((p) => !voted.has(p.id)).length;
   view.querySelector('#statOpen').textContent = `${unvoted}건`;
   view.querySelector('#statVote').classList.toggle('hl', unvoted > 0);
   const items = [
-    ...openPolls.map((p) => `<li><a href="#/polls/${esc(p.id)}"><span class="badge">설문</span> ${esc(p.title)}</a>
+    ...openPolls.map((p) => `<li><a href="#/issues/${esc(p.issue_id)}"><span class="badge">설문</span> ${esc(p.title)}</a>
       <span class="muted">${voted.has(p.id) ? '참여함' : '<strong>미참여</strong>'}${p.closes_at ? ' · ~' + esc(fmtDate(p.closes_at)) : ''}</span></li>`),
     ...il.map((i) => `<li><a href="#/issues/${esc(i.id)}"><span class="badge">논의</span> ${esc(i.title)}</a>
       <span class="muted">${esc(fmtDate(i.created_at))}</span></li>`),

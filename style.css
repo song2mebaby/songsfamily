@@ -1039,3 +1039,22 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 .rec-photo { display: block; padding: 0; border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r3); background: none; overflow: hidden; cursor: zoom-in; }
 .rec-photo img { display: block; width: 100%; height: auto; }
 .help-back { display: flex; justify-content: center; width: 100%; margin: var(--ds-x8, 32px) 0; }
+
+/* ---------- 게시판 통합 (025) ---------- */
+.badge.c-free { background: var(--ds-plum-50); color: var(--ds-plum-900); box-shadow: inset 0 0 0 1px var(--line); }
+.badge.c-issue { background: #fff4e0; color: #6b4200; }
+.new {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 4px; vertical-align: 2px;
+  border-radius: 50%; background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; line-height: 1;
+}
+.post-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 16px; }
+.post-foot .actions { margin: 0; }
+.btn.react[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+.btn.react .n { font-weight: 700; }
+.poll-box { margin: 18px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--ds-plum-50); }
+.poll-box h3 { margin: 0 0 4px; font-size: 1.05rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.poll-box .poll-opts { margin: 12px 0; }
+.poll-attach { margin: 12px 0; border: 1px dashed var(--line-strong); border-radius: 8px; padding: 10px 14px; }
+.poll-attach summary { cursor: pointer; font-weight: 700; }
+.poll-attach[open] summary { margin-bottom: 10px; }
+.ev-fields[hidden] { display: none; }

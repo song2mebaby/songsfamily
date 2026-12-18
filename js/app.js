@@ -2,7 +2,7 @@ import { SITE_TITLE } from '../config.js';
 import { sb, configured, state, $, $$, esc, toast, loadPersons, loadMembers, isAdmin, closeModal, openModal, logView } from './core.js';
 import { renderDashboard } from './dashboard.js';
 import { renderFamily } from './family.js';
-import { renderNotices, renderIssues } from './board.js';
+import { renderBoard, renderNotices, renderIssues } from './board.js';
 import { renderPolls } from './polls.js';
 import { renderAdmin } from './admin.js';
 import { renderOrigin } from './origin.js';
@@ -269,6 +269,7 @@ const ROUTES = {
   records: renderRecords,
   origin: renderOrigin,
   hanja: renderHanja,
+  board: renderBoard,
   notices: renderNotices,
   issues: renderIssues,
   polls: renderPolls,
@@ -281,7 +282,8 @@ async function route() {
   const fn = ROUTES[name] || renderDashboard;
   $$('#mainNav a').forEach((a) => {
     const target = a.getAttribute('href').replace(/^#\/?/, '');
-    if (target === name) a.setAttribute('aria-current', 'page');
+    const cur = ['notices', 'issues', 'polls'].includes(name) ? 'board' : name;
+    if (target === cur) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   const view = $('#view');
