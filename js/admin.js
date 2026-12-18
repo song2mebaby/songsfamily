@@ -1,6 +1,7 @@
 import { sb, state, $, esc, uid, toast, fmtDateTime, fmtDate, ymd, confirmBox, openModal, closeModal, isSuper } from './core.js';
 import { renderRoster, confirmSensitive } from './roster.js';
 import { maskEmail, secretVal } from './secret.js';
+import { CONSENT_VERSION } from './consent.js';
 import { fieldLabel } from './family.js';
 import { sortPersons } from './tree.js';
 import { renderStyleguide } from './styleguide.js';
@@ -67,7 +68,7 @@ async function members(body) {
     <p class="meta">${isSuper() ? '슈퍼관리자로 보고 있어요. 탈퇴 처리와 슈퍼관리자 지정은 슈퍼관리자만 할 수 있어요.' : '탈퇴 처리는 슈퍼관리자만 할 수 있어요.'}</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">가입자 목록</caption>
-      <thead><tr><th scope="col">이름</th><th scope="col">가입자 ID</th><th scope="col">상태</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">임시 편집 권한 <span class="muted small">(형제·하위 자손)</span></th><th scope="col">처리</th></tr></thead>
+      <thead><tr><th scope="col">이름</th><th scope="col">가입자 ID</th><th scope="col">상태</th><th scope="col">약관 동의</th><th scope="col">권한</th><th scope="col">가계도 속 본인</th><th scope="col">임시 편집 권한 <span class="muted small">(형제·하위 자손)</span></th><th scope="col">처리</th></tr></thead>
       <tbody>${data.map((u) => {
         const self = u.id === uid();
         return `<tr data-uid="${esc(u.id)}">
@@ -75,6 +76,9 @@ async function members(body) {
             ${u.join_reason ? `<p class="join-reason"><span class="sr-only">가입 신청 사유: </span>${esc(u.join_reason)}</p>` : '<p class="join-reason muted">사유 없음</p>'}</td>
           <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${u.email ? secretVal('로그인 이메일', maskEmail(u.email), esc(u.email)) : '—'}</span></td>
           <td class="st-${esc(u.status)}">${ST[u.status]}</td>
+          <td class="consent-cell">${u.terms_agreed_at
+            ? `<span class="tag ${u.consent_version === CONSENT_VERSION ? 'ok' : ''}" title="이용약관·개인정보 수집·이용·만 14세 이상">✓ 동의 v${esc(u.consent_version || '')}</span><br><small class="muted">${esc(fmtDateTime(u.terms_agreed_at))}</small>${u.consent_version !== CONSENT_VERSION ? '<br><small class="st-pending">새 약관 동의 필요</small>' : ''}`
+            : '<span class="tag">미동의</span><br><small class="muted">다음 로그인 때 동의</small>'}</td>
           <td>${u.role === 'superadmin' && !isSuper() ? '<span class="tag role-super">슈퍼관리자</span>' : `<label class="sr-only" for="r-${esc(u.id)}">권한</label>
             <select id="r-${esc(u.id)}" data-f="role" ${self ? 'disabled' : ''}>
               <option value="member" ${u.role === 'member' ? 'selected' : ''}>구성원</option>

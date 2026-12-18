@@ -1021,3 +1021,18 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 .field-secret .eye-btn { margin: 0; flex: none; width: 44px; height: 44px; border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r2); }
 .temp-pw .secret code, .temp-pw .secret { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .uid-cell .secret { word-break: break-all; }
+
+/* 약관 동의 */
+.consent { margin: var(--ds-x3) 0; padding: var(--ds-x2) var(--ds-x4) var(--ds-x3); }
+.consent .check { display: flex; margin: var(--ds-x2) 0; font-size: var(--ds-t4); align-items: center; }
+.consent .consent-all { padding-bottom: var(--ds-x2); margin-bottom: var(--ds-x1); border-bottom: 1px solid var(--ds-stroke-subtle); }
+.consent-link { display: inline-block; margin: -4px 0 4px 26px; font-size: var(--ds-t3); color: var(--ds-fg-brand); }
+.consent-more { margin: -4px 0 4px 26px; font-size: var(--ds-t3); }
+.consent-more summary { cursor: pointer; color: var(--ds-fg-brand); }
+.consent-more .table-wrap { margin: var(--ds-x2) 0; }
+.consent-table th[scope=row] { white-space: nowrap; width: 5em; background: var(--ds-plum-50); }
+.consent-table td, .consent-table th { font-size: var(--ds-t3); padding: 6px 8px; vertical-align: top; }
+.kakao-note { text-align: center; margin: var(--ds-x2) 0 0; }
+.consent-cell { white-space: nowrap; }
+.legal .legal-sec h2 { font-size: var(--ds-t7); }
+.legal .help-body .table-wrap { margin: var(--ds-x2) 0; }

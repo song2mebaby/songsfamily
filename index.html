@@ -93,11 +93,13 @@
         <label>가입 신청 사유 <span class="muted small">(한글·영문·숫자만, 200자까지)</span>
           <textarea name="reason" id="signupReason" rows="3" maxlength="200" required placeholder="예: 송영보 아들 송승현이에요"></textarea></label>
         <p class="muted small reason-count" id="reasonCount" aria-live="polite">0 / 200</p>
+        <div id="signupConsent"></div>
         <button type="submit" class="btn primary block">가입 신청</button>
         <p class="muted">가입 후 관리자가 승인하면 들어올 수 있어요.</p>
       </form>
       <div class="divider"><span>또는</span></div>
       <button type="button" id="btnKakao" class="btn kakao block">카카오로 시작하기</button>
+      <p class="muted small kakao-note">카카오로 처음 시작하면 로그인한 뒤 약관 동의를 받아요.</p>
       <p id="authMsg" class="msg" role="status" aria-live="polite"></p>
       <p class="help-link">처음이신가요? <a href="help.html#start">가입·로그인 방법 보기</a></p>
     </section>
@@ -124,8 +126,8 @@
     <p class="ft-links">
       <a href="help.html">도움말</a>
       <span aria-hidden="true">·</span> <a href="https://www.band.us/band/50306494/post" target="_blank" rel="noopener">송가네 밴드<span class="sr-only"> (새 창)</span></a>
-      <span aria-hidden="true">·</span> <span>이용약관 (준비 중)</span>
-      <span aria-hidden="true">·</span> <span>개인정보처리방침 (준비 중)</span>
+      <span aria-hidden="true">·</span> <a href="terms.html">이용약관</a>
+      <span aria-hidden="true">·</span> <a href="privacy.html"><b>개인정보처리방침</b></a>
     </p>
     <p>가족회장 송주현 <span aria-hidden="true">|</span> 개인정보보호책임자 송승현 (<a href="mailto:song2mebaby@gmail.com">song2mebaby@gmail.com</a>)</p>
     <p class="copy">Copyright © SongsFamily All rights reserved.</p>

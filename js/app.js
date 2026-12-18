@@ -11,6 +11,7 @@ import { renderMe } from './me.js';
 import { openForgot, openNewPassword } from './password.js';
 import { touch, idleExpired, idleLogout, startIdleWatch } from './idle.js';
 import { bindSecrets } from './secret.js';
+import { CONSENT_VERSION, consentFields, bindConsent, consentError, needsConsent, openConsentGate } from './consent.js';
 
 document.title = SITE_TITLE;
 $('#siteTitle').textContent = SITE_TITLE;
@@ -31,6 +32,8 @@ if (!configured) {
 }
 
 function init() {
+  $('#signupConsent').innerHTML = consentFields('signup');
+  bindConsent($('#formSignup'));
   startIdleWatch();
   bindSecrets();
   const redirectTo = location.origin + location.pathname;
@@ -70,10 +73,12 @@ function init() {
     const reason = String(f.get('reason') || '').trim();
     const bad = reasonCheck(reason);
     if (bad) { setMsg(bad); return $('#signupReason').focus(); }
+    const cBad = consentError($('#formSignup'));
+    if (cBad) return setMsg(cBad);
     setMsg('가입 신청 중…', true);
     const { data, error } = await sb.auth.signUp({
       email: f.get('email'), password: f.get('password'),
-      options: { data: { display_name: f.get('name'), join_reason: reason }, emailRedirectTo: redirectTo },
+      options: { data: { display_name: f.get('name'), join_reason: reason, consent_version: CONSENT_VERSION }, emailRedirectTo: redirectTo },
     });
     if (error) return setMsg(error.message);
     if (!data.session) setMsg('확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.', true);
@@ -143,6 +148,9 @@ async function boot() {
   $('#whoami').textContent = profile ? `${profile.display_name}${profile.role === 'superadmin' ? ' · 슈퍼관리자' : profile.role === 'admin' ? ' · 관리자' : ''}` : '';
 
   logAccess();
+
+  // 약관 동의가 없거나 약관이 바뀐 경우: 동의해야 계속 (승인 대기 중인 사람 포함)
+  if (profile && needsConsent(profile)) await openConsentGate();
 
   if (error || !profile || profile.status !== 'approved') {
     show('viewPending');

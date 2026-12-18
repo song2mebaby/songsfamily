@@ -665,6 +665,7 @@ const FIELD_LABEL = {
   father_name: '아버지(직접 입력)', mother_name: '어머니(직접 입력)',
   father_id: '아버지', mother_id: '어머니', spouse_id: '배우자', bio: '소개', photo_path: '사진',
   phone: '휴대전화', region: '거주지', email: '이메일', kakao_id: '카카오톡', vis: '공개 설정', sort_order: '출생 순서',
+  consent_version: '약관 버전', terms_agreed_at: '이용약관 동의', privacy_agreed_at: '개인정보 동의', age14_confirmed: '만 14세 이상 확인',
 };
 export const fieldLabel = (k) => FIELD_LABEL[k] || k;
 
