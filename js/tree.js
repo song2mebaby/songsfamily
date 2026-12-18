@@ -19,7 +19,9 @@ export function sortPersons(a, b) {
  * - 부부는 한 노드로 묶음 (남성이 왼쪽)
  * - 부모가 없는 사람 중, 배우자도 부모가 없는 경우만 최상위
  */
-export function buildForest(persons) {
+export function buildForest(persons, second = new Map()) {
+  // second: 남편 id → [계배] (23세만 예외로 두 번째 부인)
+  const secondIds = new Set([...second.values()].flat().map((w) => w.id));
   const byId = new Map(persons.map((p) => [p.id, p]));
   const childrenOf = new Map();
   for (const p of persons) {
@@ -48,10 +50,13 @@ export function buildForest(persons) {
     }
     visited.add(primary.id);
     if (spouse) visited.add(spouse.id);
+    const spouse2 = (second.get(primary.id) || []).filter((w) => !visited.has(w.id));
+    spouse2.forEach((w) => visited.add(w.id));
 
     const kids = [
       ...(childrenOf.get(primary.id) || []),
       ...(spouse ? childrenOf.get(spouse.id) || [] : []),
+      ...spouse2.flatMap((w) => childrenOf.get(w.id) || []),
     ]
       .filter((k, i, arr) => arr.indexOf(k) === i)
       .filter((k) => !visited.has(k.id))
@@ -59,16 +64,16 @@ export function buildForest(persons) {
 
     const children = [];
     for (const k of kids) if (!visited.has(k.id)) children.push(node(k));
-    return { person: primary, spouse, children };
+    return { person: primary, spouse, spouse2, children };
   }
 
   const forest = [];
   const roots = persons
-    .filter((p) => !hasParents(p) && !hasParents(spouseOf(p)))
+    .filter((p) => !secondIds.has(p.id) && !hasParents(p) && !hasParents(spouseOf(p)))
     .sort(sortPersons);
   for (const r of roots) if (!visited.has(r.id)) forest.push(node(r));
   // 순환 등으로 빠진 사람 보정
-  for (const p of [...persons].sort(sortPersons)) if (!visited.has(p.id)) forest.push(node(p));
+  for (const p of [...persons].sort(sortPersons)) if (!visited.has(p.id) && !secondIds.has(p.id)) forest.push(node(p));
   return forest;
 }
 

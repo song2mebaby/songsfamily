@@ -102,7 +102,7 @@ export async function renderDashboard(view) {
     gens[d] = (gens[d] || 0) + 1 + (n.spouse ? 1 : 0);
     n.children.forEach((c) => walk(c, d + 1));
   };
-  buildForest(state.persons).forEach((n) => walk(n, 0));
+  buildForest(state.persons, state.secondWives).forEach((n) => walk(n, 0));
   const gmax = Math.max(1, ...gens.filter(Boolean));
 
   view.innerHTML = `

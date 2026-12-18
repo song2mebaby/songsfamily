@@ -1059,3 +1059,11 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 .poll-attach[open] summary { margin-bottom: 10px; }
 .ev-fields[hidden] { display: none; }
 .tw-root + .tw-root { margin-top: var(--ds-x2); }
+
+/* 계배(23세 두 번째 부인) — 026 */
+.sp2-wrap { position: relative; display: inline-flex; }
+.sp2-tag {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%); z-index: 1;
+  padding: 0 6px; border-radius: 999px; font-size: 11px; line-height: 18px; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--ds-gold-300); color: var(--ds-fg-accent);
+}

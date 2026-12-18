@@ -389,8 +389,11 @@ function nearInfo(p, k, isRef) {
 }
 
 function nodeHtml(n) {
-  const head = n.spouse
-    ? `<div class="couple" role="group" aria-label="${esc(n.person.name)}·${esc(n.spouse.name)} 부부">${personBtn(n.person)}<span class="link" aria-hidden="true"></span>${personBtn(n.spouse)}</div>`
+  const s2 = n.spouse2 || [];
+  const wives = [n.spouse, ...s2].filter(Boolean);
+  const head = wives.length
+    ? `<div class="couple" role="group" aria-label="${esc([n.person, ...wives].map((x) => x.name).join('·'))} 부부">${personBtn(n.person)}${wives.map((w) =>
+      `<span class="link" aria-hidden="true"></span>${s2.includes(w) ? `<span class="sp2-wrap"><span class="sp2-tag" aria-hidden="true">계배</span>${personBtn(w)}</span>` : personBtn(w)}`).join('')}</div>`
     : personBtn(n.person);
   return head + (n.children.length ? `<ul>${n.children.map((c) => `<li>${nodeHtml(c)}</li>`).join('')}</ul>` : '');
 }
@@ -420,7 +423,7 @@ function drawTree() {
     $('#treeMeta').textContent = '';
     return;
   }
-  el.innerHTML = buildForest(state.persons).map((n) => `<div class="root"><ul><li>${nodeHtml(n)}</li></ul></div>`).join('');
+  el.innerHTML = buildForest(state.persons, state.secondWives).map((n) => `<div class="root"><ul><li>${nodeHtml(n)}</li></ul></div>`).join('');
   const alive = state.persons.filter((p) => !p.is_deceased).length;
   const ref = state.byId.get(refId);
   $('#treeMeta').textContent = mode === 'map'
@@ -505,6 +508,9 @@ export function openDetail(id) {
   const f = state.byId.get(p.father_id);
   const m = state.byId.get(p.mother_id);
   const s = state.byId.get(p.spouse_id);
+  const sHus = state.byId.get(state.secondOf?.get(p.id)); // 내가 계배일 때 남편
+  const sWives = state.secondWives?.get(p.id) || [];      // 내가 23세 남편일 때 계배
+  const canSecond = isAdmin() && p.generation === 23 && p.gender === 'M';
   const kids = state.persons.filter((x) => x.father_id === p.id || x.mother_id === p.id).sort(sortPersons);
   const img = photoUrl(p);
   const row = (k, v, key) => (v ? `<dt>${k}</dt><dd>${v}${key ? lock(p, key) : ''}</dd>` : '');
@@ -541,6 +547,8 @@ export function openDetail(id) {
       <dt>아버지</dt><dd>${f ? relBtn(f) : p.father_name ? `${esc(p.father_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
       <dt>어머니</dt><dd>${m ? relBtn(m) : p.mother_name ? `${esc(p.mother_name)} <span class="muted">(가계도 밖)</span>` : '—'}</dd>
       ${s ? `<dt>배우자</dt><dd>${relBtn(s)}</dd>` : ''}
+      ${sWives.length ? `<dt>계배</dt><dd>${sWives.map(relBtn).join(', ')}</dd>` : ''}
+      ${sHus ? `<dt>배우자</dt><dd>${relBtn(sHus)} <span class="muted">(계배)</span></dd>` : ''}
       ${kids.length ? `<dt>자녀</dt><dd>${kids.map(relBtn).join(', ')}</dd>` : ''}
     </dl>
     ${p.bio ? `<p class="note">${nl2br(p.bio)}</p>` : ''}
@@ -550,7 +558,8 @@ export function openDetail(id) {
       ${p.can_edit ? `<button type="button" class="btn" data-act="history">변경 이력</button>` : ''}
       ${refId !== p.id ? `<button type="button" class="btn" data-act="setref">이 사람 기준으로 호칭 보기</button>` : ''}
       <button type="button" class="btn" data-act="child">자녀 추가</button>
-      ${!s ? `<button type="button" class="btn" data-act="spouse">배우자 추가</button>` : ''}
+      ${!s && !sHus ? `<button type="button" class="btn" data-act="spouse">배우자 추가</button>` : ''}
+      ${canSecond ? `<button type="button" class="btn" data-act="second">계배 연결</button>` : ''}
       ${p.can_edit ? `<button type="button" class="btn primary" data-act="edit">수정</button>` : ''}
       <button type="button" class="btn ghost" data-act="close">닫기</button>
     </div>`);
@@ -579,6 +588,7 @@ export function openDetail(id) {
       const g = (father || mother)?.generation ?? p.generation;
       return openEdit(null, { father_id: father?.id, mother_id: mother?.id, generation: g ? g + 1 : null });
     }
+    if (act === 'second') return editSecond(p);
     if (act === 'spouse') return openEdit(null, { spouse_id: p.id, gender: p.gender === 'M' ? 'F' : p.gender === 'F' ? 'M' : null, marriage_year: p.marriage_year, marriage_md: p.marriage_md });
     if (act === 'delete') {
       if (!confirmBox(`${p.name} 님을 가계도에서 삭제할까요?\n부모·배우자·자녀 연결도 함께 끊어집니다.\n(변경 로그에는 기록이 남아요)`)) return;
@@ -1219,4 +1229,43 @@ async function savePerson(form, p, opts = {}) {
 async function refresh() {
   await loadPersons();
   drawTree();
+}
+
+// ---------- 계배 연결 (23세 남성만, 관리자) ----------
+function editSecond(h) {
+  const linked = state.secondWives?.get(h.id) || [];
+  const cands = state.persons
+    .filter((x) => x.id !== h.id && x.gender !== 'M' && !x.spouse_id && !state.secondOf?.has(x.id))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const body = openModal(`
+    <form id="secForm">
+      <h2>${esc(h.name)} 계배 연결</h2>
+      <p class="muted small">두 번째 부인을 연결해요. 23세에서만 쓸 수 있고, 다른 구성원에는 영향이 없어요.
+        먼저 <strong>구성원 추가</strong>로 그분을 등록(배우자·부모 칸은 비워 두기)한 뒤 여기서 골라 주세요.</p>
+      ${linked.length ? `<ul class="simple-list">${linked.map((w) => `<li>${esc(w.name)}
+        <button type="button" class="linkish sm" data-unlink="${esc(w.id)}">연결 해제</button></li>`).join('')}</ul>` : ''}
+      <label>연결할 분 <select name="wife" required>
+        <option value="">선택</option>
+        ${cands.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.birth_year ? ` (${x.birth_year})` : ''}</option>`).join('')}
+      </select></label>
+      <p class="msg" role="alert" id="secMsg"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-x>닫기</button><button type="submit" class="btn primary">연결</button></div>
+    </form>`);
+  const done = async () => { await loadPersons(); closeModal(); drawTree(); openDetail(h.id); };
+  body.querySelector('[data-x]').onclick = closeModal;
+  body.querySelectorAll('[data-unlink]').forEach((b) => (b.onclick = async () => {
+    if (!confirmBox('계배 연결을 해제할까요?')) return;
+    const { error } = await sb.from('second_spouses').delete().eq('person_id', b.dataset.unlink);
+    if (error) return toast(error.message, true);
+    done();
+  }));
+  body.querySelector('#secForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const wife = e.target.wife.value;
+    if (!wife) return;
+    const { error } = await sb.from('second_spouses').insert({ person_id: wife, husband_id: h.id });
+    if (error) { body.querySelector('#secMsg').textContent = error.message; return; }
+    toast('계배로 연결했어요');
+    done();
+  };
 }

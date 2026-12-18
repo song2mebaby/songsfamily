@@ -33,6 +33,7 @@ export function drawTwelve(box) {
   const top = (root && state.byId.get(root.father_id))
     || state.persons.filter((p) => p.generation === 23 && p.gender !== 'F').sort(sortPersons)[0];
   const topSp = top && state.byId.get(top.spouse_id);
+  const topSp2 = (top && state.secondWives?.get(top.id)) || [];
   const nameBtn = (p, cls = '') => `<button type="button" class="linkish tw-name ${cls}" data-pid="${esc(p.id)}">${esc(p.name)}</button>`;
   let total = 0;
 
@@ -59,7 +60,7 @@ export function drawTwelve(box) {
 
   box.innerHTML = `
     <div class="tw">
-      ${top ? `<div class="tw-root">${genBadge(23, 'static')} ${nameBtn(top, 'strong')}${topSp ? ` <span class="muted">· ${esc(topSp.name)}</span>` : ''}</div>` : ''}
+      ${top ? `<div class="tw-root">${genBadge(23, 'static')} ${nameBtn(top, 'strong')}${topSp ? ` <span class="muted">· ${esc(topSp.name)}</span>` : ''}${topSp2.map((w) => ` <span class="muted">· 계배 ${esc(w.name)}</span>`).join('')}</div>` : ''}
       ${root ? `<div class="tw-root">${genBadge(24, 'static')} ${nameBtn(root, 'strong')}${rootSp ? ` <span class="muted">· ${esc(rootSp.name)}</span>` : ''}</div>` : ''}
       <p class="tw-title">25세 ${houses.length}형제 집 · 26세 자녀 <b>${total}명</b></p>
       <div class="tw-houses">${houseHtml}</div>

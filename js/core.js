@@ -163,6 +163,17 @@ export async function loadPersons() {
   if (error) throw error;
   state.persons = data || [];
   state.byId = new Map(state.persons.map((p) => [p.id, p]));
+  // 계배(23세 두 번째 부인): 부인 id → 남편 id, 남편 id → [부인들]
+  const { data: sec } = await sb.from('second_spouses').select('person_id, husband_id');
+  state.secondOf = new Map();
+  state.secondWives = new Map();
+  (sec || []).forEach((r) => {
+    const w = state.byId.get(r.person_id);
+    if (!w || !state.byId.has(r.husband_id)) return;
+    state.secondOf.set(r.person_id, r.husband_id);
+    if (!state.secondWives.has(r.husband_id)) state.secondWives.set(r.husband_id, []);
+    state.secondWives.get(r.husband_id).push(w);
+  });
   // 반장: 부모(아버지 우선) → 반장 인물
   const { data: lead } = await sb.from('leaders').select('parent_id, person_id');
   state.leaders = new Map((lead || []).map((l) => [l.parent_id, l.person_id]));
