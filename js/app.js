@@ -1,5 +1,5 @@
 import { SITE_TITLE } from '../config.js';
-import { sb, configured, state, $, $$, esc, toast, loadPersons, loadMembers, isAdmin, closeModal, logView } from './core.js';
+import { sb, configured, state, $, $$, esc, toast, loadPersons, loadMembers, isAdmin, closeModal, openModal, logView } from './core.js';
 import { renderDashboard } from './dashboard.js';
 import { renderFamily } from './family.js';
 import { renderNotices, renderIssues } from './board.js';
@@ -71,9 +71,9 @@ function init() {
   };
   // 가입 신청 사유: 한글·영문·숫자·띄어쓰기만, 200자까지
   const REASON_OK = /^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9\s]*$/;
-  const reasonCheck = (v) => !v.trim() ? '가입 신청 사유를 적어 주세요.'
-    : v.length > 200 ? '가입 신청 사유는 200자까지 적을 수 있어요.'
-    : !REASON_OK.test(v) ? '가입 신청 사유에는 한글·영문·숫자만 쓸 수 있어요. 특수문자와 한자는 빼 주세요.' : '';
+  const reasonCheck = (v) => !v.trim() ? '가입 신청 메모를 적어 주세요. 예: 송영보의 아들 송승현입니다'
+    : v.length > 200 ? '가입 신청 메모는 200자까지 적을 수 있어요.'
+    : !REASON_OK.test(v) ? '가입 신청 메모에는 한글·영문·숫자만 쓸 수 있어요. 특수문자와 한자는 빼 주세요.' : '';
   $('#signupReason').oninput = (e) => {
     const v = e.target.value;
     $('#reasonCount').textContent = `${v.length} / 200${REASON_OK.test(v) ? '' : ' · 특수문자·한자는 쓸 수 없어요'}`;
@@ -171,6 +171,7 @@ async function boot() {
       : profile?.status === 'rejected'
         ? '가입이 승인되지 않았어요. 관리자에게 문의해 주세요.'
         : '관리자가 가입을 승인하면 들어올 수 있어요.';
+    $('#pendingKakao').hidden = profile?.status === 'rejected';
     // 사유가 없으면(카카오 가입 등) 여기서 적게 함
     const rf = $('#formReason');
     rf.hidden = !profile || profile.status === 'rejected' || !!profile.join_reason;
@@ -180,7 +181,7 @@ async function boot() {
       const bad = reasonCheck(v);
       if (bad) { $('#reasonMsg').textContent = bad; return rf.reason.focus(); }
       const { error: er } = await sb.rpc('set_join_reason', { p_reason: v });
-      $('#reasonMsg').textContent = er ? '저장하지 못했어요. ' + er.message : '저장했어요. 관리자가 확인 후 승인해요.';
+      $('#reasonMsg').textContent = er ? '저장하지 못했어요. ' + er.message : '저장했어요. 카카오톡 채팅방에도 알려 주세요.';
       if (!er) rf.hidden = true;
     };
     return;
@@ -201,7 +202,31 @@ async function boot() {
     toast('구성원 정보를 불러오지 못했어요: ' + e.message, true);
   }
   refreshPending();
-  route();
+  await route();
+  if (!state.session.user.user_metadata?.must_change_pw) showWelcome();
+}
+
+// 가입 승인 후 처음 들어왔을 때 한 번: 내 정보·가족 정보 등록 안내
+const WELCOME_VER = '1';
+function showWelcome(force = false) {
+  const key = 'welcomeSeen:' + state.session.user.id;
+  try { if (!force && localStorage.getItem(key) === WELCOME_VER) return; } catch { /* 저장소 못 쓰면 그냥 보여 줌 */ }
+  const body = openModal(`
+    <h2>환영해요! 가족 정보를 채워 주세요</h2>
+    <p>송가네 열둘모임은 가족이 함께 채워 가는 가계도예요. 다른 가족들을 위해 아래를 꼭 부탁드려요.</p>
+    <ol class="welcome-list">
+      <li><b>생년월일은 꼭 적어 주세요.</b><br><span class="muted small">생일 알림과 나이·항렬 확인에 쓰여요.</span></li>
+      <li><b>사진 등록을 권장해요.</b><br><span class="muted small">오랜만에 만나도 서로 알아볼 수 있어요.</span></li>
+      <li><b>직계 가족 정보를 꼼꼼히 확인해 주세요.</b><br><span class="muted small">부모님과 자녀들이 빠짐없이, 이름·생년월일이 맞게 등록되어 있는지 보고 없거나 틀리면 고쳐 주세요.</span></li>
+    </ol>
+    <div class="actions">
+      <button type="button" class="btn" id="wcLater">나중에 할게요</button>
+      <button type="button" class="btn primary" id="wcGo">내 정보 채우러 가기</button>
+    </div>`);
+  const done = () => { try { localStorage.setItem(key, WELCOME_VER); } catch { /* 무시 */ } closeModal(); };
+  body.querySelector('#wcLater').onclick = done;
+  body.querySelector('#wcGo').onclick = () => { done(); location.hash = '#/me'; };
+  $('#modal').addEventListener('close', () => { try { localStorage.setItem(key, WELCOME_VER); } catch { /* 무시 */ } }, { once: true });
 }
 
 function logAccess() {

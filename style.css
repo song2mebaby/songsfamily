@@ -1036,3 +1036,12 @@ input[data-masked]:not(.is-shown) { -webkit-text-security: disc; text-security: 
 .consent-cell { white-space: nowrap; }
 .legal .legal-sec h2 { font-size: var(--ds-t7); }
 .legal .help-body .table-wrap { margin: var(--ds-x2) 0; }
+
+/* 가입 안내 · 환영 안내 */
+.join-guide { margin: 4px 0 12px; }
+.join-guide p { margin: 4px 0; }
+.join-guide ul { margin: 4px 0; padding-left: 1.2em; }
+.join-guide li { margin: 2px 0; }
+#viewPending .join-guide { margin: 12px 0; }
+.welcome-list { padding-left: 1.3em; margin: 12px 0 0; }
+.welcome-list li { margin: 0 0 12px; line-height: 1.5; }

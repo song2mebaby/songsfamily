@@ -73,7 +73,7 @@ async function members(body) {
         const self = u.id === uid();
         return `<tr data-uid="${esc(u.id)}">
           <td>${esc(u.display_name || '—')}<br><small class="muted">가입 ${esc(fmtDateTime(u.created_at))}</small>
-            ${u.join_reason ? `<p class="join-reason"><span class="sr-only">가입 신청 사유: </span>${esc(u.join_reason)}</p>` : '<p class="join-reason muted">사유 없음</p>'}</td>
+            ${u.join_reason ? `<p class="join-reason"><span class="sr-only">가입 신청 메모: </span>${esc(u.join_reason)}</p>` : '<p class="join-reason muted">메모 없음</p>'}</td>
           <td class="uid-cell"><span class="tag">${u.provider === 'kakao' ? '카카오' : '이메일'}</span> <span class="login-id">${u.email ? secretVal('로그인 이메일', maskEmail(u.email), esc(u.email)) : '—'}</span></td>
           <td class="st-${esc(u.status)}">${ST[u.status]}</td>
           <td class="consent-cell">${u.terms_agreed_at
