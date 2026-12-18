@@ -136,6 +136,44 @@ function tokWord(tok, fromP, toP) {
 }
 const gw = (p, male, female, neutral) => (p?.gender === 'M' ? male : p?.gender === 'F' ? female : neutral);
 
+/** 관계 설명 줄이기: 아버지의 아버지 → 할아버지, 아버지의 아버지의 아버지 → 증조할아버지,
+ *  아들의 아들 → 손자. 윗대는 (아버지|어머니) + 아버지… + (어머니) 묶음만 줄임:
+ *  어머니로 시작하면 외-, 아버지의 어머니의 아버지처럼 중간에 어머니가 끼면 끊어서 '할머니의 아버지'. */
+const LEVEL = (n) => (n === 2 ? '' : n === 3 ? '증조' : n === 4 ? '고조' : `${n}대조`);
+const DOWN = (n) => (n === 2 ? '' : n === 3 ? '증' : n === 4 ? '고' : `${n}대 `);
+export function shortDesc(toks, words) {
+  const out = [];
+  for (let i = 0; i < toks.length;) {
+    const t = toks[i];
+    if (t === 'f' || t === 'm') {
+      let j = i + 1;
+      while (toks[j] === 'f') j++;
+      if (toks[j] === 'm') j++;
+      const n = j - i;
+      if (n >= 2) {
+        const last = toks[j - 1] === 'f' ? '할아버지' : '할머니';
+        out.push(`${t === 'm' ? '외' : ''}${LEVEL(n)}${n === 2 ? last : last}`);
+        i = j;
+        continue;
+      }
+    }
+    if (t === 's' || t === 'd' || t === 'c') {
+      let j = i + 1;
+      while (['s', 'd', 'c'].includes(toks[j])) j++;
+      const n = j - i;
+      if (n >= 2) {
+        const last = { s: '손자', d: '손녀', c: '손주' }[toks[j - 1]];
+        out.push(`${t === 'd' ? '외' : ''}${DOWN(n)}${last}`);
+        i = j;
+        continue;
+      }
+    }
+    out.push(words[i]);
+    i++;
+  }
+  return out;
+}
+
 /** 다른 이름(한자 명칭): 나이 표시를 빼고, s/d 그대로 → 자녀를 c 로 묶어 차례로 찾음 */
 export function altName(toks, egoG) {
   const noAge = toks.map((t) => t.replace(/^[ey]([BZ])$/, '$1'));
@@ -258,7 +296,7 @@ export function kinTerm(graph, prev, refId, targetId) {
   const tgt = byId.get(targetId);
   const egoG = ego?.gender || (toks[0] === 'w' ? 'M' : toks[0] === 'h' ? 'F' : '');
   const key = toks.join('.');
-  const desc = toks.map((t, i) => tokWord(t, byId.get(nodes[i]), byId.get(nodes[i + 1]))).join('의 ');
+  const desc = shortDesc(toks, toks.map((t, i) => tokWord(t, byId.get(nodes[i]), byId.get(nodes[i + 1])))).join('의 ');
   const chon = chonOf(toks);
   const side = toks[0] === 'm' ? '외가' : SPOUSE.has(toks[0]) ? (egoG === 'F' ? '시가' : egoG === 'M' ? '처가' : '배우자 쪽') : '친가';
 

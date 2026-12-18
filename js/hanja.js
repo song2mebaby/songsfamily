@@ -1,6 +1,7 @@
 // 한자식 호칭: ① 우리 가족 한자 명칭(기준 인물 기준) ② 촌수와 한자 명칭(참고표)
 import { state, esc, loadPersons } from './core.js';
 import { KIN_ALT, TOKEN_WORD } from './kinship-data.js';
+import { shortDesc } from './kinship.js';
 import { computeKin, kinOf, getRef, setRef, refOptions } from './family.js';
 
 const WORD = { ...TOKEN_WORD, eB: '손위 남자 형제', eZ: '손위 여자 형제', yB: '손아래 남자 형제', yZ: '손아래 여자 형제', B: '남자 형제', Z: '여자 형제', c: '자녀' };
@@ -15,7 +16,7 @@ function refRows() {
     const inlaw = t.some((x) => x === 'h' || x === 'w');
     const chon = inlaw ? null : t.reduce((n, x) => n + (/[BZ]$/.test(x) ? 2 : 1), 0);
     const g = t[0] === 'm' ? '외가' : t[0] === 'w' ? '처가' : t[0] === 'h' ? '시가' : 'sdc'.includes(t[0]) ? '자손·사돈' : '친가';
-    return { g, chon, desc: t.map((x) => WORD[x] || x).join('의 '), who, alt };
+    return { g, chon, desc: shortDesc(t, t.map((x) => WORD[x] || x)).join('의 '), who, alt };
   }).sort((a, b) => GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g) || (a.chon ?? 99) - (b.chon ?? 99));
 }
 
