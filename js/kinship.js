@@ -205,6 +205,12 @@ function lookup(key, egoG) {
 /** 규칙으로 만든 호칭(사촌 형, 5촌 아저씨, 육촌 동생 …)을 실제로 부를 때 하는 말 */
 function ruleCall(t) {
   if (!t) return '';
+  if (/형수·제수$/.test(t)) return '형수님 / 제수씨 (나이에 따라)';
+  if (/매형·매제$/.test(t)) return '매형 / 매제 (나이에 따라)';
+  if (/형부·제부$/.test(t)) return '형부 / 제부 (나이에 따라)';
+  if (/ 형제$/.test(t)) return '형 / 동생 이름 (나이에 따라)';
+  if (/ 자매$/.test(t)) return '누나·언니 / 동생 이름 (나이에 따라)';
+  if (/ 형제자매$/.test(t)) return '나이에 따라 형·누나 / 동생 이름';
   if (/(형수)$/.test(t)) return '형수님 / 아주머님';
   if (/ 매형$/.test(t)) return '매형';
   if (/ 형부$/.test(t)) return '형부';
@@ -263,7 +269,8 @@ function bloodTerm(toks, ego, tgt) {
       prefix = (outer ? '외' : '') + (up === 2 ? '육촌' : up === 3 ? '팔촌' : `${chon}촌`);
     }
     const w = sibWord(ego?.gender, tgt?.gender, compareAge(tgt, ego));
-    return w ? `${prefix} ${w}` : prefix;
+    // 생년·출생 순서가 없어 손위·손아래를 모르면 '육촌 형제 / 육촌 자매'
+    return `${prefix} ${w || gw(tgt, '형제', '자매', '형제자매')}`;
   }
   if (gen < 0) { // 윗항렬
     const g = -gen;
@@ -311,7 +318,9 @@ export function kinTerm(graph, prev, refId, targetId) {
     const base = lookup(baseToks.join('.'), egoG)?.term || bloodTerm(baseToks, ego, byId.get(nodes[nodes.length - 2]));
     if (base) {
       const sp = toks[toks.length - 1];
-      const t = /(형|오빠)$/.test(base) && sp === 'w' ? base.replace(/(형|오빠)$/, (m) => (m === '형' ? ' 형수' : ' 올케'))
+      const t = / 형제$/.test(base) && sp === 'w' ? base.replace(/형제$/, egoG === 'F' ? '올케' : '형수·제수')
+        : / 자매$/.test(base) && sp === 'h' ? base.replace(/자매$/, egoG === 'F' ? '형부·제부' : '매형·매제')
+        : /(형|오빠)$/.test(base) && sp === 'w' ? base.replace(/(형|오빠)$/, (m) => (m === '형' ? ' 형수' : ' 올케'))
         : /(누나|언니)$/.test(base) && sp === 'h' ? base.replace(/(누나|언니)$/, (m) => (m === '누나' ? ' 매형' : ' 형부'))
         : /아저씨$/.test(base) && sp === 'w' ? base.replace(/아저씨$/, '아주머니')
         : /할아버지$/.test(base) && sp === 'w' ? base.replace(/할아버지$/, '할머니')
