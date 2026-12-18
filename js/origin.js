@@ -14,8 +14,9 @@ export const HANGNYEOL = [
 // 5번째 값: 집안에서 바꿔 쓰는 항렬자 (예: 27세 燮 → 炫)
 // 항렬자 부수 (오행 순환: 금 → 수 → 목 → 화 → 토)
 // 가승(家乘) 계보: 시조부터 22세까지는 가승 비석, 23·24세는 가계도 구성원 기준
+// 넷째 값: 위키백과 문서. 송송례만 인물 문서가 있고, 유익·분·린은 '여산 송씨' 문서에 소개돼 있어요.
 const GASEUNG = [
-  [1, '유익'], [2, '숙문'], [3, '희식'], [4, '송례'], [5, '분'], [6, '린', '지신공파의 파조'],
+  [1, '유익', '', '여산_송씨'], [2, '숙문'], [3, '희식'], [4, '송례', '', '송송례'], [5, '분', '', '여산_송씨'], [6, '린', '지신공파의 파조', '여산_송씨'],
   [7, '교'], [8, '희'], [9, '계성'], [10, '복형'], [11, '위'], [12, '인지'], [13, '백용'], [14, '종문'],
   [15, '태우'], [16, '유후'], [17, '두상'], [18, '시택'], [19, '사길'], [20, '덕명'], [21, '성재'], [22, '지순'], [23, '형옥'], [24, '종균'],
 ];
@@ -81,9 +82,15 @@ export function renderOrigin(view) {
     <section class="panel origin" id="o-gaseung" aria-labelledby="h-gaseung">
       <h3 id="h-gaseung">가승(家乘) 계보</h3>
       <p class="muted">시조부터 24세까지 (22세까지는 가승 비석, 23·24세는 가계도 기준)</p>
-      <ol class="gaseung">${GASEUNG.map(([se, name, note]) => `<li${note ? ' class="mine"' : ''}>
+      <ol class="gaseung">${GASEUNG.map(([se, name, note, wiki]) => {
+        const doc = wiki === '송송례' ? '송송례 문서' : '여산 송씨 문서';
+        return `<li class="${[note ? 'mine' : '', wiki ? 'has-wiki' : ''].filter(Boolean).join(' ')}">
         <span class="gs-se">${se === 1 ? '시조' : `${se}세`}</span>
-        <strong class="gs-name">${name}</strong>${note ? `<span class="gs-note">${note}</span>` : ''}</li>`).join('')}</ol>
+        ${wiki
+          ? `<a class="gs-name wiki" href="https://ko.wikipedia.org/wiki/${encodeURIComponent(wiki)}" target="_blank" rel="noopener" title="위키백과 ${doc}">${name}<span class="sr-only"> (위키백과 ${doc}, 새 창)</span></a>`
+          : `<strong class="gs-name">${name}</strong>`}${note ? `<span class="gs-note">${note}</span>` : ''}</li>`;
+      }).join('')}</ol>
+      <p class="muted small gs-foot">밑줄 친 이름은 위키백과로 연결돼요. 송례는 인물 문서(송송례), 유익·분·린은 '여산 송씨' 문서에 소개돼 있어요.</p>
     </section>
 
     <section class="panel origin" id="o-place" aria-labelledby="h-place">
