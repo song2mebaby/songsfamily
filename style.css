@@ -702,3 +702,8 @@ label.inline select { max-width: 100%; }
   .tree-corner { right: 6px; bottom: 6px; }
   .tree-top { display: block; }
 }
+
+/* 가승 계보 */
+table.gaseung { max-width: 420px; }
+table.gaseung th[scope=row] { width: 5em; white-space: nowrap; color: var(--sub); font-weight: 600; }
+table.gaseung tr.mine td, table.gaseung tr.mine th { background: var(--accent-soft); }

@@ -13,6 +13,13 @@ export const HANGNYEOL = [
 ];
 // 5번째 값: 집안에서 바꿔 쓰는 항렬자 (예: 27세 燮 → 炫)
 // 항렬자 부수 (오행 순환: 금 → 수 → 목 → 화 → 토)
+// 가승(家乘) 계보: 시조부터 22세까지
+const GASEUNG = [
+  [1, '유익'], [2, '숙문'], [3, '희식'], [4, '송례'], [5, '분'], [6, '린', '지신공파의 파조'],
+  [7, '교'], [8, '희'], [9, '계성'], [10, '복형'], [11, '위'], [12, '인지'], [13, '백용'], [14, '종문'],
+  [15, '태우'], [16, '유후'], [17, '두상'], [18, '시택'], [19, '사길'], [20, '덕명'], [21, '성재'], [22, '지순'],
+];
+
 const OHAENG = { 鍾: '金', 浩: '水', 榮: '木', 燮: '火', 基: '土', 鉉: '金', 洛: '水', 和: '木', 炯: '火', 均: '土',
   錫: '金', 洙: '水', 秉: '木', 熙: '火', 奎: '土', 鎭: '金', 漢: '水', 相: '木' };
 
@@ -23,7 +30,7 @@ export function renderOrigin(view) {
       밑줄 친 인물·지명을 누르면 위키백과가 새 창으로 열려요.</p>
 
     <nav class="origin-toc" aria-label="이 페이지 목차">
-      <a href="#o-root">유래와 시조</a><a href="#o-branch">분파</a><a href="#o-place">여산 지역 유래</a><a href="#o-hang">지신공파 항렬표</a>
+      <a href="#o-root">유래와 시조</a><a href="#o-branch">분파</a><a href="#o-gaseung">가승 계보</a><a href="#o-place">여산 지역 유래</a><a href="#o-hang">지신공파 항렬표</a>
     </nav>
 
     <section class="panel origin" id="o-root" aria-labelledby="h-root">
@@ -69,6 +76,18 @@ export function renderOrigin(view) {
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="panel origin" id="o-gaseung" aria-labelledby="h-gaseung">
+      <h3 id="h-gaseung">가승(家乘) 계보</h3>
+      <p class="muted">시조부터 22세까지</p>
+      <div class="table-wrap"><table class="gaseung">
+        <caption class="sr-only">가승 계보: 시조부터 22세까지 세와 이름</caption>
+        <thead><tr><th scope="col">세(世)</th><th scope="col">이름</th></tr></thead>
+        <tbody>${GASEUNG.map(([se, name, note]) => `<tr${note ? ' class="mine"' : ''}>
+          <th scope="row">${se === 1 ? '시조' : `${se}세`}</th>
+          <td><strong>${name}</strong>${note ? ` <span class="tag">${note}</span>` : ''}</td></tr>`).join('')}</tbody>
+      </table></div>
     </section>
 
     <section class="panel origin" id="o-place" aria-labelledby="h-place">
