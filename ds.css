@@ -1,7 +1,7 @@
 /* =========================================================
-   송가네 열둘모임 디자인 시스템 (열둘 DS) v0.1
+   송가네 열두 모임 디자인 시스템 (열두 모임 DS) v0.1
    - 구조: 당근 SEED Design 기초 체계를 참고 (Apache-2.0, NOTICE 참고)
-   - 색: 열둘모임 A안 (로즈 · 금빛 · 자두빛 회색)
+   - 색: 열두 모임 A안 (로즈 · 금빛 · 자두빛 회색)
    - 접두어 --ds- : 기존 style.css 변수와 겹치지 않게 분리
    - 3계층: 팔레트(값) → 역할(의미) → 부품(.ds-*)
    ========================================================= */
@@ -168,7 +168,7 @@
 .ds-card--raised { border-color: transparent; box-shadow: var(--ds-s1); }
 .ds-panel { background: var(--ds-bg-layer-default); border: 1px solid var(--ds-stroke-weak); border-radius: var(--ds-r4); padding: var(--ds-x5) var(--ds-x6); }
 
-/* 인물 카드 (열둘모임 전용) */
+/* 인물 카드 (열두 모임 전용) */
 .ds-person { display: flex; align-items: center; gap: var(--ds-x3); }
 .ds-avatar { width: 48px; height: 48px; border-radius: var(--ds-r-full); background: var(--ds-bg-brand-weak); color: var(--ds-fg-brand-contrast); display: grid; place-items: center; font-weight: var(--ds-weight-bold); flex: none; }
 .ds-avatar--accent { background: var(--ds-bg-accent-weak); color: var(--ds-fg-accent); }

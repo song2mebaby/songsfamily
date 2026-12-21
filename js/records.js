@@ -1,4 +1,4 @@
-// 열둘모임 기록: 와비 글, 로고 의미, 2014년 시제 협의 + 관리자가 쌓는 모임 기록
+// 열두 모임 기록: 와비 글, 로고 의미, 2014년 시제 협의 + 관리자가 쌓는 모임 기록
 import { sb, $, esc, nl2br, isAdmin, toast, openModal, closeModal, confirmBox, fmtDate, openLightbox, resizeImage, uid } from './core.js';
 import { logoSvg } from './styleguide.js';
 
@@ -35,8 +35,8 @@ export async function renderRecords(view) {
     </li>`).join('');
 
   view.innerHTML = `
-    <div class="page-head"><h2>열둘모임 기록</h2></div>
-    <p class="lead">26세 열두 형제가 선영을 한곳에 모시며 시작된 열둘모임의 기록이에요.</p>
+    <div class="page-head"><h2>열두 모임 기록</h2></div>
+    <p class="lead">26세 열두 형제가 선영을 한곳에 모시며 시작된 열두 모임의 기록이에요.</p>
 
     <section class="panel">
       <div class="sec-head"><h3>모임 기록</h3>${admin ? '<button type="button" class="btn primary sm" id="recAdd">기록 추가</button>' : ''}</div>
@@ -46,7 +46,7 @@ export async function renderRecords(view) {
     </section>
 
     <section class="panel rec-wabi">
-      <h3>열둘모임 와비(臥碑)</h3>
+      <h3>열두 모임 와비(臥碑)</h3>
       <blockquote>
         <p>여산송 시조 유익 할아버지의 후손으로 우리 제26세 열두형제(사촌간)는 제23세, 제24세, 제25세의 선영을 이곳에 모시게 되었다.</p>
         <p>우리 열두형제도 이곳에 함께 할 것이다.</p>

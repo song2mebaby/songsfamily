@@ -57,7 +57,7 @@ export function openConsentGate() {
     const changed = !!state.profile?.consent_version;
     const body = openModal(`
       <h2>${changed ? '약관이 바뀌었어요' : '약관 동의가 필요해요'}</h2>
-      <p>${esc(state.profile?.display_name || '')}님, 송가네 열둘모임을 계속 이용하려면 아래 내용에 동의해 주세요.
+      <p>${esc(state.profile?.display_name || '')}님, 송가네 열두 모임을 계속 이용하려면 아래 내용에 동의해 주세요.
         ${changed ? `(버전 ${esc(state.profile.consent_version)} → ${CONSENT_VERSION})` : ''}</p>
       <form id="gateForm" novalidate>
         ${consentFields('gate')}

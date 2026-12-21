@@ -158,7 +158,7 @@ async function members(body) {
       const fail = err ? (await err.context?.json?.().catch(() => null))?.error || err.message : r?.error;
       if (fail || !r?.temp_password) { ev.target.disabled = false; m.querySelector('#tpMsg').textContent = '발급하지 못했어요. ' + (fail || ''); return; }
       const site = location.origin + location.pathname;
-      const text = `[송가네 열둘모임] ${u.display_name || ''}님 임시 비밀번호: ${r.temp_password}\n${site} 에서 이메일(${u.email})과 임시 비밀번호로 로그인한 뒤 새 비밀번호를 정해 주세요.`;
+      const text = `[송가네 열두 모임] ${u.display_name || ''}님 임시 비밀번호: ${r.temp_password}\n${site} 에서 이메일(${u.email})과 임시 비밀번호로 로그인한 뒤 새 비밀번호를 정해 주세요.`;
       const mailLine = !m.querySelector('#tpMail').checked ? ''
         : r.mail?.sent ? '<p class="ok-text">재설정 안내 메일을 보냈어요. (스팸함도 확인하라고 알려 주세요)</p>'
         : `<p class="msg">메일은 보내지 못했어요${r.mail?.error ? ` (${esc(r.mail.error)})` : ''}. 아래 내용을 복사해서 직접 전해 주세요.</p>`;
@@ -232,7 +232,7 @@ async function members(body) {
 
 // ---------- 통계 ----------
 const PAGE_LABEL = {
-  dashboard: '대시보드', me: '내 정보', family: '가계도', person: '구성원 상세', records: '열둘모임 기록', origin: '지신공파 유래', hanja: '한자식 호칭',
+  dashboard: '대시보드', me: '내 정보', family: '가계도', person: '구성원 상세', records: '열두 모임 기록', origin: '지신공파 유래', hanja: '한자식 호칭',
   board: '게시판', notices: '게시판 글', issues: '논의 글', polls: '설문', admin: '관리',
   'family-tree': '가계도 · 전체보기', 'family-map': '가계도 · 확장형', 'family-lens': '가계도 · 방사형',
   'family-twelve': '가계도 · 축약형', 'family-list': '가계도 · 호칭표',

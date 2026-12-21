@@ -227,7 +227,7 @@ function showWelcome(force = false) {
   try { if (!force && localStorage.getItem(key) === WELCOME_VER) return; } catch { /* 저장소 못 쓰면 그냥 보여 줌 */ }
   const body = openModal(`
     <h2>환영해요! 가족 정보를 채워 주세요</h2>
-    <p>송가네 열둘모임은 가족이 함께 채워 가는 가계도예요. 다른 가족들을 위해 아래를 꼭 부탁드려요.</p>
+    <p>송가네 열두 모임은 가족이 함께 채워 가는 가계도예요. 다른 가족들을 위해 아래를 꼭 부탁드려요.</p>
     <ol class="welcome-list">
       <li><b>생년월일은 꼭 적어 주세요.</b><br><span class="muted small">생일 알림과 나이·항렬 확인에 쓰여요.</span></li>
       <li><b>사진 등록을 권장해요.</b><br><span class="muted small">오랜만에 만나도 서로 알아볼 수 있어요.</span></li>

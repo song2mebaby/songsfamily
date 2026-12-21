@@ -91,10 +91,10 @@ Deno.serve(async (req) => {
       auth: { user: smtpUser, pass: smtpPass },
     });
     await tx.sendMail({
-      from: `"${Deno.env.get('SMTP_FROM') || '송가네 열둘모임'}" <${smtpUser}>`,
+      from: `"${Deno.env.get('SMTP_FROM') || '송가네 열두 모임'}" <${smtpUser}>`,
       to: smtpUser,
       bcc: to,
-      subject: `[송가네 열둘모임] ${who} 관리자가 ${what}을(를) 내려받았어요`,
+      subject: `[송가네 열두 모임] ${who} 관리자가 ${what}을(를) 내려받았어요`,
       text: [
         `${who} (${user.email}) 관리자가 ${what} 내려받기를 요청했어요.`,
         '',

@@ -1,4 +1,4 @@
--- 024. 열둘모임 기록: 시제·벌초·모임 기록 (승인된 가족 모두 읽기, 관리자만 쓰기)
+-- 024. 열두 모임 기록: 시제·벌초·모임 기록 (승인된 가족 모두 읽기, 관리자만 쓰기)
 create table if not exists public.records (
   id          uuid primary key default gen_random_uuid(),
   held_on     date not null,

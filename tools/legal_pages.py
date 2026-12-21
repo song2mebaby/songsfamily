@@ -8,7 +8,7 @@ foot = '  <footer class="site-footer">' + help_html.split('<footer class="site-f
 VERSION, DATE = '1.0', '2026년 12월 18일'
 
 def page(fname, title, lead, sections):
-    h = head.replace('<title>도움말 · 송가네 열둘모임</title>', f'<title>{title} · 송가네 열둘모임</title>')
+    h = head.replace('<title>도움말 · 송가네 열두 모임</title>', f'<title>{title} · 송가네 열두 모임</title>')
     toc = ''.join(f'<li><a href="#{sid}">{st}</a></li>' for sid, st, _ in sections)
     body = ''.join(f'''
       <section id="{sid}" class="panel legal-sec">
@@ -22,7 +22,7 @@ def page(fname, title, lead, sections):
     </nav>
     <article class="help-body">
       <p class="today">버전 {VERSION} · 시행 {DATE}</p>
-      <h1 class="hello">송가네 열둘모임 <em>{title}</em></h1>
+      <h1 class="hello">송가네 열두 모임 <em>{title}</em></h1>
       <p class="lead">{lead}</p>
 {body}
       <p class="meta">버전 {VERSION} · {DATE}부터 시행해요. 바뀌면 시행 7일 전에 사이트 공지로 알리고, 다음 로그인 때 다시 동의를 받아요.</p>
@@ -32,9 +32,9 @@ def page(fname, title, lead, sections):
     (ROOT / fname).write_text(out)
 
 terms = [
- ('t1', '제1조 목적', '''        <p>이 약관은 송가네 가족이 친목을 위해 함께 운영하는 비공개 사이트 「송가네 열둘모임」(이하 '사이트')을 이용할 때 지킬 약속을 정해요.</p>'''),
+ ('t1', '제1조 목적', '''        <p>이 약관은 송가네 가족이 친목을 위해 함께 운영하는 비공개 사이트 「송가네 열두 모임」(이하 '사이트')을 이용할 때 지킬 약속을 정해요.</p>'''),
  ('t2', '제2조 뜻풀이', '''        <ul class="dots">
-          <li><b>모임</b>: 여산 송씨 지신공파 송가네 가족의 친목 모임 '열둘모임'이에요. 영리를 목적으로 하지 않아요.</li>
+          <li><b>모임</b>: 여산 송씨 지신공파 송가네 가족의 친목 모임 '열두 모임'이에요. 영리를 목적으로 하지 않아요.</li>
           <li><b>구성원</b>: 가입을 신청하고 관리자의 승인을 받은 가족이에요.</li>
           <li><b>관리자·슈퍼관리자</b>: 가입 승인과 사이트 관리를 맡은 구성원이에요. 탈퇴 처리와 슈퍼관리자 지정은 슈퍼관리자만 해요.</li>
           <li><b>가족 정보</b>: 가계도에 등록한 사람의 이름, 생년월일, 가족 관계, 사진, 연락처 같은 정보예요.</li>
@@ -87,7 +87,7 @@ terms = [
 ]
 
 privacy = [
- ('p0', '들어가며', '''        <p>「송가네 열둘모임」은 가족 친목 모임이라 「개인정보 보호법」 제58조 제3항에 따라 일부 조항(수집·이용 근거, 처리방침 공개, 보호책임자 지정)은 적용되지 않아요. 그래도 가족의 정보를 안전하게 다루기 위해 스스로 이 방침을 정해 지켜요.</p>'''),
+ ('p0', '들어가며', '''        <p>「송가네 열두 모임」은 가족 친목 모임이라 「개인정보 보호법」 제58조 제3항에 따라 일부 조항(수집·이용 근거, 처리방침 공개, 보호책임자 지정)은 적용되지 않아요. 그래도 가족의 정보를 안전하게 다루기 위해 스스로 이 방침을 정해 지켜요.</p>'''),
  ('p1', '1. 처리 목적', '''        <ul class="dots">
           <li>가족인지 확인하고 가입을 승인하며, 로그인과 계정을 관리해요.</li>
           <li>가계도와 호칭(촌수)을 보여 주고, 가족 정보를 함께 채우고 고쳐요.</li>

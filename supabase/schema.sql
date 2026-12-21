@@ -1,5 +1,5 @@
 -- =========================================================
--- 송가네 열둘모임 v2 - Supabase 스키마
+-- 송가네 열두 모임 v2 - Supabase 스키마
 -- Supabase 대시보드 > SQL Editor 에 전체 붙여넣고 Run
 -- (이전 버전을 실행했다면 맨 아래 [초기화] 부분을 먼저 실행하세요)
 -- =========================================================
@@ -1536,7 +1536,7 @@ begin
   end if;
   return jsonb_build_object('error', jsonb_build_object(
     'http_code', 403,
-    'message', '보안을 위해 송가네 열둘모임 로그인 화면에서 로그인해 주세요.'));
+    'message', '보안을 위해 송가네 열두 모임 로그인 화면에서 로그인해 주세요.'));
 end $$;
 grant usage on schema public to supabase_auth_admin;
 grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
@@ -1544,7 +1544,7 @@ revoke execute on function public.custom_access_token_hook(jsonb) from authentic
 grant select, delete on public.login_tickets to supabase_auth_admin;
 create policy login_tickets_auth_admin on public.login_tickets as permissive for all to supabase_auth_admin using (true);
 
--- 024. 열둘모임 기록: 시제·벌초·모임 기록 (승인된 가족 모두 읽기, 관리자만 쓰기)
+-- 024. 열두 모임 기록: 시제·벌초·모임 기록 (승인된 가족 모두 읽기, 관리자만 쓰기)
 create table if not exists public.records (
   id          uuid primary key default gen_random_uuid(),
   held_on     date not null,

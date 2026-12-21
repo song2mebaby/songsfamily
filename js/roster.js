@@ -172,7 +172,7 @@ function saveXlsx(XLSX, persons, at) {
   ws['!cols'] = Object.keys(rows[0] || { 이름: '' }).map((k) => ({ wch: ['소개'].includes(k) ? 40 : ['이메일', '등록일', '수정일'].includes(k) ? 20 : 12 }));
   ws['!autofilter'] = { ref: ws['!ref'] };
   const info = XLSX.utils.aoa_to_sheet([
-    ['송가네 열둘모임 구성원 명단'],
+    ['송가네 열두 모임 구성원 명단'],
     ['내려받은 사람', state.profile?.display_name || ''],
     ['내려받은 시각', at || ''],
     ['인원', `${rows.length}명`],

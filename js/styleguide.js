@@ -1,4 +1,4 @@
-// 관리 > 디자인 시스템 — 열둘 DS 기준 문서 (ds.css 값을 화면에서 읽어 보여 줌)
+// 관리 > 디자인 시스템 — 열두 모임 DS 기준 문서 (ds.css 값을 화면에서 읽어 보여 줌)
 import { esc } from './core.js';
 
 const VERSION = 'v0.4 · 2026-12-18 · 로고 BB1';
@@ -120,7 +120,7 @@ export function logoSvg({ variant = 'light', size = 64, label = '' } = {}) {
   </svg>`;
 }
 function lockup(variant, textColor) {
-  return `<span class="sg-lockup" style="color:${textColor}">${logoSvg({ variant, size: 32 })}<b>송가네 열둘모임</b></span>`;
+  return `<span class="sg-lockup" style="color:${textColor}">${logoSvg({ variant, size: 32 })}<b>송가네 열두 모임</b></span>`;
 }
 
 export function renderStyleguide(body) {
@@ -144,8 +144,8 @@ export function renderStyleguide(body) {
   <div class="sg ds">
     <header class="sg-head">
       <p class="sg-ver">${VERSION}</p>
-      <h3>열둘 디자인 시스템</h3>
-      <p>송가네 열둘모임의 화면 기준이에요. 당근 SEED의 체계를 뼈대로, A안 로즈·금빛 색과 어르신도 읽기 쉬운 기준을 더했어요.
+      <h3>열두 모임 디자인 시스템</h3>
+      <p>송가네 열두 모임의 화면 기준이에요. 당근 SEED의 체계를 뼈대로, A안 로즈·금빛 색과 어르신도 읽기 쉬운 기준을 더했어요.
       값은 <code>ds.css</code> 한 파일에 있고, 이 페이지는 그 파일을 그대로 읽어서 보여 줘요.</p>
       <nav class="sg-toc" aria-label="디자인 시스템 목차">
         ${SECTIONS.map(([id, l]) => `<a href="#sg-${id}" data-sg="${id}">${l}</a>`).join('')}
@@ -185,10 +185,10 @@ export function renderStyleguide(body) {
 
       <h5>기본형</h5>
       <ul class="sg-logos">
-        <li class="on-dark">${logoSvg({ variant: 'dark', label: '송가네 열둘모임 로고, 어두운 바탕용' })}<span>어두운 바탕 · 헤더</span></li>
-        <li class="on-light">${logoSvg({ variant: 'light', label: '송가네 열둘모임 로고, 밝은 바탕용' })}<span>밝은 바탕 · 파비콘</span></li>
-        <li class="on-brand">${logoSvg({ variant: 'white', label: '송가네 열둘모임 로고, 흰색 한 색' })}<span>한 색 (흰색)</span></li>
-        <li class="on-light">${logoSvg({ variant: 'ink', label: '송가네 열둘모임 로고, 먹색 한 색' })}<span>한 색 (먹색) · 인쇄</span></li>
+        <li class="on-dark">${logoSvg({ variant: 'dark', label: '송가네 열두 모임 로고, 어두운 바탕용' })}<span>어두운 바탕 · 헤더</span></li>
+        <li class="on-light">${logoSvg({ variant: 'light', label: '송가네 열두 모임 로고, 밝은 바탕용' })}<span>밝은 바탕 · 파비콘</span></li>
+        <li class="on-brand">${logoSvg({ variant: 'white', label: '송가네 열두 모임 로고, 흰색 한 색' })}<span>한 색 (흰색)</span></li>
+        <li class="on-light">${logoSvg({ variant: 'ink', label: '송가네 열두 모임 로고, 먹색 한 색' })}<span>한 색 (먹색) · 인쇄</span></li>
       </ul>
 
       <h5>로고 + 이름</h5>
@@ -411,7 +411,7 @@ export function renderStyleguide(body) {
         <li>체계: <a href="https://seed-design.io" target="_blank" rel="noopener">당근 SEED Design</a> (Apache-2.0) — 글자·간격·모서리·그림자 단계와 역할 색 이름을 참고</li>
         <li>접근성: KRDS(대한민국 정부 디자인 시스템), KWCAG 2.2</li>
         <li>문구: 토스 화면의 말투 원칙을 참고 (코드·UI 키트는 쓰지 않음)</li>
-        <li>색: 열둘모임 A안 (로즈 · 금빛 · 자두빛 회색)</li>
+        <li>색: 열두 모임 A안 (로즈 · 금빛 · 자두빛 회색)</li>
       </ul>
     </section>
   </div>`;

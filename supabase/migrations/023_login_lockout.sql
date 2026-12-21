@@ -50,7 +50,7 @@ begin
   end if;
   return jsonb_build_object('error', jsonb_build_object(
     'http_code', 403,
-    'message', '보안을 위해 송가네 열둘모임 로그인 화면에서 로그인해 주세요.'));
+    'message', '보안을 위해 송가네 열두 모임 로그인 화면에서 로그인해 주세요.'));
 end $$;
 grant usage on schema public to supabase_auth_admin;
 grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
