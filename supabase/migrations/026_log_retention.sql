@@ -1,4 +1,4 @@
--- 025. 접속·변경·방문·내려받기 기록 보관 기간 2년 (매일 새벽 자동 정리)
+-- 026. 접속·변경·방문·내려받기 기록 보관 기간 2년 (매일 새벽 자동 정리)
 create extension if not exists pg_cron;
 
 create or replace function public.purge_old_logs() returns void
