@@ -887,9 +887,8 @@ export function openEdit(p, preset = {}, opts = {}) {
           <label>한자 이름 <input type="text" name="name_hanja" lang="zh" placeholder="예: 宋承賢" value="${esc(v.name_hanja)}"></label>
         </div>
         <div class="grid2">
-          <label>세(世) · 항렬 <input type="number" name="generation" inputmode="numeric" min="20" max="32" placeholder="예: 27" value="${esc(v.generation)}" aria-describedby="genHelp"></label>
+          <label>세(世) · 항렬 <input type="number" name="generation" inputmode="numeric" min="20" max="32" placeholder="예: 27" value="${esc(v.generation)}"></label>
         </div>
-        <p class="muted small" id="genHelp">나이가 아니에요. 시조부터 몇 번째 자손인지예요. 예: 영(榮) 자 항렬이 26세, 그 자녀는 27세. 부모를 고르면 자동으로 채워져요.</p>
         <div class="radios" role="radiogroup" aria-label="성별 (필수)" id="genderGroup">
           <span class="radios-label">성별 <span class="req">(필수)</span></span>
           <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
