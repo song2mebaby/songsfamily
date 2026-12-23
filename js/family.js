@@ -778,11 +778,6 @@ function setupPickers(form, selfId, selfGen) {
       pk.querySelector('.pk-val').innerHTML = curHtml(cur, textEl ? text : '');
       openBtn.textContent = cur || text ? '변경' : '선택';
       clearBtn.hidden = !(cur || text);
-      // 부모를 고르면 세(世)를 부모 세 +1로 채움
-      if (cur && (hidden.name === 'father_id' || hidden.name === 'mother_id') && form.generation) {
-        const pg = cur.generation ?? state.byId.get(cur.spouse_id)?.generation;
-        if (pg) form.generation.value = pg + 1;
-      }
     };
     pk._set = set;
     pk._val = () => hidden.value || (textEl?.value || '');
