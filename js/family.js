@@ -659,7 +659,7 @@ function ddayHtml(p) {
 
 // ---------------- 변경 이력 ----------------
 const FIELD_LABEL = {
-  name: '이름', name_hanja: '한자 이름', generation: '세(世)', death_place: '별세 장소', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력', birth_time: '생시',
+  name: '이름', name_hanja: '한자 이름', generation: '세(世) · 항렬', death_place: '별세 장소', gender: '성별', birth_year: '출생연도', birth_md: '출생월일', birth_lunar: '출생 음력', birth_time: '생시',
   is_deceased: '작고', death_year: '사망연도', death_md: '기일', death_lunar: '기일 음력',
   marriage_year: '결혼연도', marriage_md: '결혼기념일',
   father_name: '아버지(직접 입력)', mother_name: '어머니(직접 입력)',
@@ -778,6 +778,11 @@ function setupPickers(form, selfId, selfGen) {
       pk.querySelector('.pk-val').innerHTML = curHtml(cur, textEl ? text : '');
       openBtn.textContent = cur || text ? '변경' : '선택';
       clearBtn.hidden = !(cur || text);
+      // 부모를 고르면 세(世)를 부모 세 +1로 채움
+      if (cur && (hidden.name === 'father_id' || hidden.name === 'mother_id') && form.generation) {
+        const pg = cur.generation ?? state.byId.get(cur.spouse_id)?.generation;
+        if (pg) form.generation.value = pg + 1;
+      }
     };
     pk._set = set;
     pk._val = () => hidden.value || (textEl?.value || '');
@@ -882,8 +887,9 @@ export function openEdit(p, preset = {}, opts = {}) {
           <label>한자 이름 <input type="text" name="name_hanja" lang="zh" placeholder="예: 宋承賢" value="${esc(v.name_hanja)}"></label>
         </div>
         <div class="grid2">
-          <label>세(世) <input type="number" name="generation" inputmode="numeric" min="1" max="99" placeholder="예: 25" value="${esc(v.generation)}"></label>
+          <label>세(世) · 항렬 <input type="number" name="generation" inputmode="numeric" min="20" max="32" placeholder="예: 27" value="${esc(v.generation)}" aria-describedby="genHelp"></label>
         </div>
+        <p class="muted small" id="genHelp">나이가 아니에요. 시조부터 몇 번째 자손인지예요. 예: 영(榮) 자 항렬이 26세, 그 자녀는 27세. 부모를 고르면 자동으로 채워져요.</p>
         <div class="radios" role="radiogroup" aria-label="성별 (필수)" id="genderGroup">
           <span class="radios-label">성별 <span class="req">(필수)</span></span>
           <label><input type="radio" name="gender" value="M" ${v.gender === 'M' ? 'checked' : ''}> 남</label>
@@ -1141,7 +1147,12 @@ async function savePerson(form, p, opts = {}) {
   for (const [f, k] of [['phone', 'phone'], ['email', 'email'], ['kakao_id', 'kakao']]) {
     if (contactLocked(p, k)) { delete row[f]; row.vis[k] = contactLevel(p.vis, k); }
   }
-  if (row.generation != null && (row.generation < 1 || row.generation > 99)) return fail('세(世)는 1~99 사이 숫자로 입력해 주세요.', form.generation);
+  if (row.generation != null && (row.generation < 20 || row.generation > 32)) return fail('나이를 입력하신 것 같아요. 세(世)는 나이가 아니라 대수예요. 우리 가족은 20~32세 사이예요 (예: 영(榮) 자 항렬 26세, 그 자녀 27세).', form.generation);
+  {
+    const par = state.byId.get(row.father_id) || state.byId.get(row.mother_id);
+    const pg = par?.generation ?? (par && state.byId.get(par.spouse_id)?.generation);
+    if (pg && row.generation != null && row.generation !== pg + 1) return fail(`부모님(${par.name})이 ${pg}세라서 ${pg + 1}세가 맞아요.`, form.generation);
+  }
   if (row.birth_year && row.death_year && row.death_year < row.birth_year) return fail('사망연도가 출생연도보다 빨라요.', form.death_year);
   const photoFile = form.photo.files[0];
   const photoErr = photoFile && checkPhoto(photoFile);
